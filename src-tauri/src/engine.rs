@@ -5,7 +5,7 @@ use crate::audio::Features;
 use crate::model::*;
 use crate::zigbee::{self, Zigbee};
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
@@ -73,6 +73,8 @@ struct RouteState {
     last_tick: Option<Instant>,
     /// Beat position (beats + phase) when the route last fired.
     fire_beat: f32,
+    /// Sixteenths a predicting route has fired for lately.
+    fired: VecDeque<u64>,
     /// "Also move" channels with a trigger of their own: channel -> its hits.
     side: HashMap<String, Hits>,
 }
@@ -100,7 +102,8 @@ struct Switched {
 fn detect(src: &str, feat: &Features, last_counter: &mut u64, last_level: &mut f32) -> bool {
     if let Some(c) = source_counter(src, feat) {
         if c != *last_counter {
-            let t = *last_counter != 0 || c == 1;
+            // (counting starts again when the input changes: that's not a hit)
+            let t = c > *last_counter && (*last_counter != 0 || c == 1);
             *last_counter = c;
             return t;
         }
@@ -112,6 +115,43 @@ fn detect(src: &str, feat: &Features, last_counter: &mut u64, last_level: &mut f
     } else {
         false
     }
+}
+
+/// The longest a predicting route may fire ahead of its hit.
+pub const MAX_LEAD_MS: u32 = 300;
+
+/// For a route that predicts: should it fire now? True when a hit is due (less the route's
+/// lead time), and for real hits (`hit`) that weren't expected. Each hit fires it once.
+pub fn fire_ahead(route: &Route, feat: &Features, fired: &mut VecDeque<u64>, hit: bool) -> bool {
+    const PER_BEAT: f64 = 4.0;
+    // Frames see things half a frame late on average.
+    let half_frame = 0.5 / FPS as f64;
+    let beats = |secs: f64| secs * feat.bpm.max(1.0) as f64 / 60.0;
+    let pos = feat.beats as f64 + feat.beat_phase as f64;
+    let mut fire = |slot: u64| {
+        if fired.contains(&slot) {
+            return false;
+        }
+        fired.push_back(slot);
+        if fired.len() > 8 {
+            fired.pop_front();
+        }
+        true
+    };
+    let heard = hit && fire(((pos - beats(crate::rhythm::DELAY_S + half_frame)) * PER_BEAT).round().max(0.0) as u64);
+
+    let due = pos + beats(route.lead_ms.min(MAX_LEAD_MS) as f64 / 1000.0 + half_frame);
+    let slot = (due * PER_BEAT) as u64;
+    let expected = match route.source.as_str() {
+        // The beat clock already knows when these come.
+        "beat" => slot % 4 == 0,
+        "bar" => slot % 16 == 0,
+        id => feat.band(id).is_some_and(|b| b.ready && b.pattern.get((slot % 16) as usize).is_some_and(|c| *c >= crate::rhythm::EXPECTED)),
+    };
+    // Only as it comes due: a route that has just started doesn't fire for a hit gone by.
+    let fresh = due - slot as f64 / PER_BEAT < beats(0.06);
+    let ahead = expected && fresh && fire(slot);
+    heard || ahead
 }
 
 /// Keep up with a sound without firing (a route that isn't running), so it doesn't fire
@@ -145,7 +185,7 @@ struct Runtime {
 }
 
 impl Engine {
-    pub fn start(app: AppHandle, show: Arc<RwLock<Show>>, features: Arc<Mutex<Features>>, zb: Arc<Zigbee>) -> Self {
+    pub fn start(app: AppHandle, show: Arc<RwLock<Show>>, features: Arc<Mutex<Features>>, zb: Arc<Zigbee>, dark: Arc<AtomicBool>) -> Self {
         let manual = Arc::new(Mutex::new(HashMap::new()));
         let blackout = Arc::new(AtomicBool::new(false));
         let master = Arc::new(std::sync::atomic::AtomicU32::new(1.0f32.to_bits()));
@@ -156,7 +196,7 @@ impl Engine {
         let (s, m, b, ms, pv, sec, sc, br) = (show.clone(), manual.clone(), blackout.clone(), master.clone(), preview.clone(), section.clone(), scene.clone(), browsing.clone());
         std::thread::Builder::new()
             .name("engine".into())
-            .spawn(move || run(app, s, features, m, b, ms, pv, sec, sc, br, zb))
+            .spawn(move || run(app, s, features, m, b, ms, pv, sec, sc, br, zb, dark))
             .expect("spawn engine");
         Self { show, manual, blackout, master, preview, section, scene, browsing }
     }
@@ -174,9 +214,11 @@ fn run(
     scene: Arc<Mutex<Option<(String, Instant)>>>,
     browsing: Arc<Mutex<HashMap<String, Instant>>>,
     zb: Arc<Zigbee>,
+    dark: Arc<AtomicBool>,
 ) {
     let mut sender = ArtNetSender::new().ok();
     let mut rt = Runtime::default();
+    let mut rt_dark = Runtime::default();
     let period = Duration::from_micros(1_000_000 / FPS);
     let mut next = Instant::now();
     let mut tick: u64 = 0;
@@ -195,15 +237,19 @@ fn run(
             b.retain(|_, seen| seen.elapsed() < PREVIEW_TTL);
             b.keys().cloned().collect()
         };
-        let (universes, fixtures_out) = {
+        // Rehearsing: the screen gets the show, the real lights a blacked-out one.
+        let keep_dark = dark.load(Ordering::Relaxed);
+        let (universes, fixtures_out, lights_out) = {
             let show = show.read().unwrap();
             let m = f32::from_bits(master.load(Ordering::Relaxed)).clamp(0.0, 1.0);
             let sec = SECTIONS.get(section.load(Ordering::Relaxed) as usize).copied().unwrap_or("groove");
             let sc = scene.lock().unwrap().clone();
-            compute(&show, &feat, &manual_now, &preview_now, bo, m, sec, sc.as_ref().map(|(id, t)| (id.as_str(), *t)), &mut rt)
+            let sc = sc.as_ref().map(|(id, t)| (id.as_str(), *t));
+            let mut values = |bo: bool, rt: &mut Runtime| compute(&show, &feat, &manual_now, &preview_now, bo, m, sec, sc, rt);
+            show_and_lights(&mut values, bo, keep_dark, &mut rt, &mut rt_dark)
         };
         let switched: HashMap<String, bool> = rt.switched.iter().map(|(k, v)| (k.clone(), v.on)).collect();
-        zb.set_desired(zigbee_states(&show.read().unwrap(), &fixtures_out));
+        zb.set_desired(zigbee_states(&show.read().unwrap(), &lights_out));
         let mut send_errors = vec![];
         if let Some(s) = sender.as_mut() {
             let show = show.read().unwrap();
@@ -229,6 +275,26 @@ fn run(
         } else {
             next = now;
         }
+    }
+}
+
+type Values = HashMap<String, Vec<u8>>;
+
+/// What goes to Art-Net, what the screen shows, and what the lights get. With `dark`, the
+/// screen shows the show while everything sent out is blacked out.
+fn show_and_lights(
+    values: &mut dyn FnMut(bool, &mut Runtime) -> (HashMap<String, [u8; 512]>, Values),
+    blackout: bool,
+    dark: bool,
+    rt: &mut Runtime,
+    rt_dark: &mut Runtime,
+) -> (HashMap<String, [u8; 512]>, Values, Values) {
+    let (universes, shown) = values(blackout, rt);
+    if dark {
+        let (universes, lights) = values(true, rt_dark);
+        (universes, shown, lights)
+    } else {
+        (universes, shown.clone(), shown)
     }
 }
 
@@ -383,6 +449,9 @@ fn compute(
 
         // trigger detection
         let mut triggered = detect(&route.source, feat, &mut st.last_counter, &mut st.last_level);
+        if route.predict && source_counter(&route.source, feat).is_some() {
+            triggered = fire_ahead(route, feat, &mut st.fired, triggered);
+        }
         if triggered {
             st.events += 1;
             let every = route.every.max(1) as u64;
@@ -1086,6 +1155,77 @@ mod tests {
     }
     fn run_once(s: &Show, feat: &Features, rt: &mut Runtime) -> HashMap<String, Vec<u8>> {
         compute(s, feat, &HashMap::new(), &HashMap::new(), false, 1.0, "groove", None, rt).1
+    }
+
+    #[test]
+    fn counters_starting_again_are_not_hits() {
+        for src in ["kick", "beat", "bar"] {
+            let (mut c, mut l) = (0, 0.0);
+            detect(src, &kick_features(40.0, 9, true), &mut c, &mut l);
+            assert!(!detect(src, &kick_features(0.0, 0, true), &mut c, &mut l), "{src}: a new input");
+            let first = if src == "bar" { 4.0 } else { 1.0 };
+            assert!(detect(src, &kick_features(first, 1, true), &mut c, &mut l), "{src}: its first hit");
+        }
+    }
+
+    #[test]
+    fn rehearsing_keeps_real_lights_dark_but_shows_the_show() {
+        let s = effect_show(RouteAction::Palette { palette: "pal-club".into(), mode: "spread".into(), fade_ms: 0, brightness: 255 }, "beat");
+        let run = |dark: bool| {
+            let mut values = |bo: bool, rt: &mut Runtime| compute(&s, &Features::default(), &HashMap::new(), &HashMap::new(), bo, 1.0, "groove", None, rt);
+            show_and_lights(&mut values, false, dark, &mut Runtime::default(), &mut Runtime::default())
+        };
+        let (_, shown, lights) = run(false);
+        assert_eq!((shown["a"][0], lights["a"][0]), (255, 255));
+        let (universes, shown, lights) = run(true);
+        assert_eq!(shown["a"][0], 255);
+        // Exactly what the Blackout button sends.
+        let blackout = compute(&s, &Features::default(), &HashMap::new(), &HashMap::new(), true, 1.0, "groove", None, &mut Runtime::default());
+        assert_eq!((universes, &lights), (blackout.0, &blackout.1));
+        assert_eq!(lights["a"][0], 0);
+    }
+
+    /// A kick on every beat at 120 BPM.
+    fn kick_features(pos: f64, hits: u64, ready: bool) -> Features {
+        let pattern = (0..16).map(|i| if i % 4 == 0 { 0.9 } else { 0.0 }).collect();
+        Features {
+            beats: pos as u64,
+            beat_phase: pos.fract() as f32,
+            bpm: 120.0,
+            bands: vec![crate::audio::BandOut { id: "kick".into(), hits, pattern, ready, ..Default::default() }],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn predicting_routes_fire_once_per_hit_and_fall_back_to_real_ones() {
+        let route = |source: &str, lead_ms| Route { source: source.into(), predict: true, lead_ms, ..Default::default() };
+        // Fires for each position (in beats), with a real hit where marked.
+        let run = |r: &Route, ready: bool, steps: &[(f64, bool)]| -> Vec<bool> {
+            let mut fired = VecDeque::new();
+            steps.iter().map(|&(pos, hit)| fire_ahead(r, &kick_features(pos, 0, ready), &mut fired, hit)).collect()
+        };
+        // 100 ms early is 0.2 beats; the real hit, 40 ms after the beat, doesn't fire it again.
+        let steps = [(3.7, false), (3.8, false), (3.9, false), (4.0, false), (4.08, true), (4.15, false)];
+        assert_eq!(run(&route("kick", 100), true, &steps), [false, true, false, false, false, false]);
+        assert_eq!(run(&route("kick", 0), true, &steps), [false, false, false, true, false, false]);
+        assert_eq!(run(&route("kick", 100), false, &steps), [false, false, false, false, true, false], "not reliable: the real hit");
+        assert_eq!(run(&route("kick", 0), true, &[(4.58, true)]), [true], "a fill");
+        assert_eq!(run(&route("bar", 100), false, &[(3.8, false), (4.0, false), (4.8, false), (7.8, false)]), [true, false, false, true]);
+        assert_eq!(run(&route("kick", 0), true, &[(4.2, false)]), [false], "started after the beat");
+    }
+
+    #[test]
+    fn only_routes_that_ask_predict() {
+        let mut s = effect_show(RouteAction::Palette { palette: "pal-club".into(), mode: "all".into(), fade_ms: 0, brightness: 255 }, "kick");
+        for (predict, moved) in [(false, false), (true, true)] {
+            s.routes[0].predict = predict;
+            let mut rt = Runtime::default();
+            run_once(&s, &kick_features(3.5, 5, true), &mut rt);
+            let before = rt.routes[&s.routes[0].id].events;
+            run_once(&s, &kick_features(4.0, 5, true), &mut rt);
+            assert_eq!(rt.routes[&s.routes[0].id].events > before, moved);
+        }
     }
 
     #[test]

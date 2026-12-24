@@ -58,6 +58,7 @@ Click **+ MIDI control** or **+ Keyboard key**. Learn starts straight away: touc
 | Release all manual control | Clears every manual value | – |
 | Autopilot on/off | Switches the [autopilot](scenes.md#autopilot) | Top half on, bottom half off |
 | Hold a section | Plays as if that [section](scenes.md#sections) were heard (use *While held* for a pad you hold) | Top half on |
+| Tempo | Tap tempo, set the 1, half time, double time or follow the music (see [Tempo and the beat](audio.md#tempo-and-the-beat)) | – |
 
 **Set a channel** uses the same room → group/device → channel picker as routes, so one fader can dim *All brightness channels* in *Front pars*.
 

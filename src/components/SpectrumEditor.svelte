@@ -96,7 +96,7 @@
 
 {#if sel}
   <div class="trace-head row small muted">
-    <span class="grow">{sel.name}: {sel.detect === "level" ? "level" : "onset strength"} (solid) vs. trigger threshold (dashed). Marks are hits.</span>
+    <span class="grow">{sel.name}: {sel.detect === "transient" ? "onset strength" : sel.detect === "kick" ? "loudness" : "level"} (solid) vs. trigger threshold (dashed). Marks are hits.</span>
   </div>
   <svg viewBox="0 0 {W} {TH}" class="trace" aria-label="Onset trace">
     {#each trace as t, i}{#if t.hit}<line x1={tx(i)} x2={tx(i)} y1="0" y2={TH} stroke={sel.color} stroke-opacity="0.5" />{/if}{/each}

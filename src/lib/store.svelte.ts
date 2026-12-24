@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import type { AutopilotStatus, ChannelDef, ControlState, Fixture, Frame, MidiEvent, Profile, ProjectInfo, Show } from "./types";
+import type { AutopilotStatus, ChannelDef, ControlState, Fixture, Frame, MidiEvent, Profile, ProjectInfo, RehearsalStatus, Show } from "./types";
 import { mergeInto } from "./library";
 
 export const app = $state({
@@ -28,6 +28,8 @@ export const app = $state({
   learning: null as string | null,
   /** When Learn started; MIDI received before this doesn't count. */
   learnStarted: 0,
+  /** The rehearsal player: files playing in place of the live input. */
+  rehearsal: null as RehearsalStatus | null,
   /** What the autopilot hears and plays; updated every bar. */
   autopilot: null as AutopilotStatus | null,
 });

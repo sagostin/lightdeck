@@ -130,6 +130,14 @@
   };
 
   /** Hover help for each field. */
+  /** Whether a predicting route is acting on expected hits right now. */
+  function predictText(r: Route): string {
+    if (r.source === "beat" || r.source === "bar") return "follows the beat clock";
+    const o = app.frame?.features.bands.find((b) => b.id === r.source);
+    if (!o?.pattern.length) return "waiting for a beat: using real hits";
+    return o.ready ? `predicting (${pct(o.accuracy)} right lately)` : "rhythm not clear yet: using real hits";
+  }
+
   const TIP = {
     when: "The sound that drives this route. Hits (kick, snare, beat, bar…) fire once per hit; levels (bass level, energy…) are a smooth 0–100% that follows the music, and count as a hit when they rise past 60%.",
     action: "What the route does to its fixtures when the sound fires (or continuously, for levels). The grey text under the route explains the chosen action.",
@@ -138,6 +146,8 @@
     every: "Act on every Nth hit only. 1 = every hit, 2 = every other hit, 4 on a Beat source = once a bar.",
     cooldown: "After acting, ignore hits for this long. Stops fast sounds (hi-hats, busy kicks) from firing it too often. 0 = no wait.",
     chance: "Each time a hit gets past Every and Cooldown, the route acts only this often, at random. 100% = always. 50% = about half the hits, never in a predictable pattern. Use it for variety: a look that changes on some kicks, a strobe that only sometimes joins in. Switches, and moved channels restarting on this route's hits, follow the same hits.",
+    predict: "When heard: fires once LightDeck hears the hit. When expected: learns the sound's rhythm and fires as the next hit is due, so the light lands on it. It fires on the real hit instead while the rhythm is unclear, and for hits it didn't expect.",
+    lead: "How long before the hit to fire, to make up for lights that react late. Try 0 for DMX and about 100 ms for Zigbee, then adjust by eye.",
     sections: "Run this route only in these parts of a track, as heard by the autopilot's section detector (or a held section). None selected = always.",
     alsoMove: "Other channels on this route's fixtures that move as well, each with a sweep, steps, random values, a list, catalogued values or following a level. They can restart on each hit of this route, or on a sound of their own, without making a separate route. A moved channel replaces what the action set for it.",
     switches: "Each time this route acts (after Every, Cooldown and Chance), switch other routes on, off or over (toggle). For a number of beats, then back to how they were, or 0 = until something else changes them. Nothing is saved: a scene, a pad or you switching the route by hand ends it.",
@@ -559,6 +569,21 @@
               <input type="number" min="1" max="100" step="5" value={Math.round((r.probability > 0 ? r.probability : 1) * 100)}
                 onchange={(e) => (r.probability = Math.min(1, Math.max(0.01, +e.currentTarget.value / 100)))} /> %
               <span class="small faint">{timingText(r)}</span>
+            </div>
+          {/if}
+          {#if isTriggerSource(r.source, show.audio.bands)}
+            <div class="timing row flow">
+              <label for="fire-{r.id}">Fire</label><Tip text={TIP.predict} />
+              <select id="fire-{r.id}" value={r.predict ? "expected" : "heard"} onchange={(e) => (r.predict = e.currentTarget.value === "expected")}>
+                <option value="heard">When the hit is heard</option>
+                <option value="expected">When the hit is expected</option>
+              </select>
+              {#if r.predict}
+                <label for="lead-{r.id}">Early by</label><Tip text={TIP.lead} />
+                <input id="lead-{r.id}" type="number" min="0" max="300" step="10" value={r.lead_ms ?? 0}
+                  onchange={(e) => { const v = Math.round(Math.min(300, Math.max(0, +e.currentTarget.value || 0))); r.lead_ms = v; e.currentTarget.value = String(v); }} /> ms
+                <span class="small faint">{predictText(r)}</span>
+              {/if}
             </div>
           {/if}
           <div class="also col">

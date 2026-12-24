@@ -76,8 +76,8 @@ A list of songs or sets, each with its own genre tuning and scene list, stepped 
 ### Phone and tablet remote
 A simple web control surface served on the local network: scenes, master, blackout, strobe and fog buttons. Usable from a phone behind the decks with no app install, and locked by a PIN.
 
-### Rehearsal mode
-Play an audio file or playlist instead of a live input. You see the show on the room plan, tune bands against the actual tracks, and the AI designer or genre presets can analyse a track's tempo and energy before the gig.
+### Rehearsal mode, next steps
+[Rehearsal mode](audio.md#rehearse-with-your-own-tracks) plays your tracks in place of the live input. Still to do: let the AI designer and genre presets analyse a track's tempo and energy before the gig, and save playlists with the project.
 
 ### 3D preview
 A 3D view of the rooms with beams, haze and footprints drawn from the aiming data, for checking a design before you get to the venue.

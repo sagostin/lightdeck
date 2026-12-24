@@ -82,7 +82,7 @@ How LightDeck works
 - "channel": a channel key, or "@<type>" for every channel of that type (types: intensity, color, pan, tilt, pattern, beam, effect, speed, strobe, mode, fog, other). Needed for modulate/flash/random/node_hop/cycle. Ignored ("") for palette/twinkle/wave/strobe (they drive brightness+colour of whole fixtures) and look.
 - "focus": a focus point id effects centre on ("" = centre of targets); "falloff": dim with distance from it.
 - Routes are organised by "group" (a folder name). Use groups as SCENES ("Warm-up", "Groove", "Build", "Drop", "Breakdown", "Always on").
-- Route fields: id, name, group, enabled, source, rooms, fixtures, groups, channel, focus, falloff, action, cooldown_ms, every (fire every Nth event, >=1), probability (0..1), motions:{channel key or "@type": motion (as in the motion action)} (other channels this route also moves on its fixtures, e.g. a kick look route with {"p1_zoom": {kind:"sweep", ranges:[[0,127]], clock:"beat", period:1, shape:"up", retrigger:true, once:true}} opens the zoom on each kick, or a slow rotation sweep on top of any look; a motion here may add trigger:"<hit source>" to restart and count on that sound instead of the route's, e.g. a kick flash whose zoom restarts on each "bar"), switches:[{route:"<route id>", to:"on"|"off"|"toggle", beats}] (each time this route fires, switch other routes for that many beats, 0 = until changed again; e.g. a "build" snare route switching a strobe route on for 8 beats, or a bar route toggling a wave route every bar. A route with switches needs no channel or targets of its own), sections:[...] (run only during these parts of a track: "breakdown", "groove", "build", "drop"; [] = always). One scene can follow the whole track with section-only routes, e.g. a strobe route with sections ["drop"] and a gentle wave with ["breakdown"].
+- Route fields: id, name, group, enabled, source, rooms, fixtures, groups, channel, focus, falloff, action, cooldown_ms, every (fire every Nth event, >=1), probability (0..1), predict (true = fire when a hit is expected from the learned rhythm instead of when it's heard; only for hit sources, leave false unless lights react late), lead_ms (with predict: how many ms before the hit to fire, 0..300, e.g. 100 for slow Zigbee lights; otherwise 0), motions:{channel key or "@type": motion (as in the motion action)} (other channels this route also moves on its fixtures, e.g. a kick look route with {"p1_zoom": {kind:"sweep", ranges:[[0,127]], clock:"beat", period:1, shape:"up", retrigger:true, once:true}} opens the zoom on each kick, or a slow rotation sweep on top of any look; a motion here may add trigger:"<hit source>" to restart and count on that sound instead of the route's, e.g. a kick flash whose zoom restarts on each "bar"), switches:[{route:"<route id>", to:"on"|"off"|"toggle", beats}] (each time this route fires, switch other routes for that many beats, 0 = until changed again; e.g. a "build" snare route switching a strobe route on for 8 beats, or a bar route toggling a wave route every bar. A route with switches needs no channel or targets of its own), sections:[...] (run only during these parts of a track: "breakdown", "groove", "build", "drop"; [] = always). One scene can follow the whole track with section-only routes, e.g. a strobe route with sections ["drop"] and a gentle wave with ["breakdown"].
 - Actions (field "type"):
   modulate {min,max 0-255, smoothing 0..0.98}            level source -> channel value
   flash {on, off 0-255, decay_ms}                         trigger -> jump to on, decay to off
@@ -97,9 +97,9 @@ How LightDeck works
   look {set:"" or look-set id, include_defaults, tags:[...], looks:[look names, or [] for any], mode:"random"|"cycle", hold_ms (stay at least), max_ms (change anyway after, 0 = only on hits), follow_section (bool: prefer looks tagged with the section playing, e.g. "drop"), rest (0..1 chance a change shows no look), rest_ms, heads:[...]}  applies saved looks (lasers/patterns) chosen by tags. Use source "bar" with every N to change every N bars.
 - Presets (scenes): {id, name, color "#rrggbb", values:[{fixture, channel, value}], routes:{route_id: true|false}, exclusive, sections:[...], looks:[{target:{rooms,groups,fixtures}, look: a saved look's name from own_looks, heads:[] (empty = the head it was saved on)}], base:[{fixture, channel, value}]}. "looks" put fixtures in a fixed look while the scene plays and "base" sets channel values; both sit UNDER the routes (routes still change those channels), so use them for a scene's resting state, e.g. lasers on a calm look with a rotation route on top. "sections" lists the parts of a track the AUTOPILOT may use the scene for: "breakdown" (quiet, no kick), "groove" (steady main part), "build" (rising tension), "drop" (loudest, full kick). A preset with routes switches those routes; every generated route NOT listed in a scene preset is switched OFF by it, so list the ones that should be on. Keep "values" empty unless a fixed static look is wanted.
 - Controls: {id, name, enabled, color "#rrggbb" or "" (pad light colour on controllers with RGB pads; "" = automatic), trigger:{source:"midi"|"key", kind:"note"|"cc"|"program", channel 0-16 (0 = any), number 0-127, key (lower-case KeyboardEvent.key for source "key"), mode:"toggle"|"momentary"|"on"|"off"|"fader"}, action}.
-  Control actions (field "type"): routes {routes:[ids]}, route_group {group}, bands {bands:[band ids]} (mute), blackout {}, master {} (fader = master brightness), preset {preset}, release_manual {}, channel_value {target:{rooms,groups,fixtures}, channel, min, max}, band_sensitivity {band} (fader), autopilot {} (switch the autopilot on/off), force_section {section} (hold to play as if that section were heard).
+  Control actions (field "type"): routes {routes:[ids]}, route_group {group}, bands {bands:[band ids]} (mute), blackout {}, master {} (fader = master brightness), preset {preset}, release_manual {}, channel_value {target:{rooms,groups,fixtures}, channel, min, max}, band_sensitivity {band} (fader), autopilot {} (switch the autopilot on/off), force_section {section} (hold to play as if that section were heard), tempo {op} (op: tap = tap the beat, downbeat = mark the first beat of the bar, half, double, auto = follow the music again).
   Faders/knobs: kind "cc", mode "fader". Pads/buttons: kind "note"; scene presets use mode "on"; momentary effects (strobe, fog blast) use "momentary".
-- Bands: {id (lower-case slug), name, enabled, ranges:[{lo_hz, hi_hz, weight}], detect:"transient"|"level", level_threshold, gain_db, sensitivity 0..1, min_gap_ms, release 0..0.98, color}. Bands are MERGED by id: reuse existing ids to retune them; new ids add bands. Never rename ids existing routes use.
+- Bands: {id (lower-case slug), name, enabled, ranges:[{lo_hz, hi_hz, weight}], detect:"kick" (kick drums, ignoring bass notes)|"transient" (other drums)|"level" (swells), level_threshold, gain_db, sensitivity 0..1, min_gap_ms, release 0..0.98, color}. Bands are MERGED by id: reuse existing ids to retune them; new ids add bands. Never rename ids existing routes use.
 
 Design rules
 - Only use ids, channel keys, look tags and look sets that exist in the rig (or that you create in this plan). Prefer groups and "@type" channels over long fixture lists.
@@ -545,7 +545,7 @@ pub fn sanitize(show: &Show, raw: &Value) -> (Plan, Vec<String>) {
                 }
             }
         }
-        if b.detect != "level" {
+        if !["kick", "level"].contains(&b.detect.as_str()) {
             b.detect = "transient".into();
         }
         b.sensitivity = b.sensitivity.clamp(0.0, 1.0);
@@ -629,6 +629,7 @@ pub fn sanitize(show: &Show, raw: &Value) -> (Plan, Vec<String>) {
             r.probability = 1.0;
         }
         r.probability = r.probability.min(1.0);
+        r.lead_ms = r.lead_ms.min(crate::engine::MAX_LEAD_MS);
         r.sections = clean_sections(&r.sections);
         r.motions.values_mut().for_each(fix_motion);
         r.scene.clear();
@@ -849,6 +850,7 @@ pub fn sanitize(show: &Show, raw: &Value) -> (Plan, Vec<String>) {
             ControlAction::BandSensitivity { band } => band_ids.contains(band.as_str()),
             ControlAction::Blackout {} | ControlAction::Master {} | ControlAction::ReleaseManual {} | ControlAction::Autopilot {} => true,
             ControlAction::ForceSection { section } => SECTIONS.contains(&section.as_str()),
+            ControlAction::Tempo { op } => TEMPO_OPS.contains(&op.as_str()),
         };
         if !c.color.is_empty() && !hex_ok(&c.color) {
             c.color.clear();
@@ -1038,6 +1040,7 @@ mod tests {
             ControlAction::BandSensitivity { .. } => "band_sensitivity",
             ControlAction::Autopilot {} => "autopilot",
             ControlAction::ForceSection { .. } => "force_section",
+            ControlAction::Tempo { .. } => "tempo",
         }
     }
 
@@ -1070,6 +1073,7 @@ mod tests {
             ControlAction::BandSensitivity { band: String::new() },
             ControlAction::Autopilot {},
             ControlAction::ForceSection { section: String::new() },
+            ControlAction::Tempo { op: String::new() },
         ]
     }
 

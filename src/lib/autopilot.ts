@@ -43,7 +43,7 @@ const NAMES: [Section[], RegExp][] = [
 ];
 
 const HIT_SOURCES = new Set(["beat"]);
-const isHitSource = (show: Show, src: string) => HIT_SOURCES.has(src) || show.audio.bands.some((b) => b.id === src && b.detect === "transient");
+const isHitSource = (show: Show, src: string) => HIT_SOURCES.has(src) || show.audio.bands.some((b) => b.id === src && b.detect !== "level");
 
 /** A guess at a scene's sections, with why. Offline: name first, then what the scene switches on. */
 export function guessSections(show: Show, p: Preset): { sections: Section[]; why: string } {

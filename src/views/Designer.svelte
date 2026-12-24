@@ -26,6 +26,7 @@
 
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
+  import { TEMPO_OPS } from "../lib/tempo";
   import { onMount } from "svelte";
   import { app, toast } from "../lib/store.svelte";
   import { GENRES, applyGenre, currentGenre } from "../lib/genres";
@@ -196,6 +197,7 @@
       case "blackout": return "blackout";
       case "autopilot": return "autopilot on/off";
       case "force_section": return `hold ${a.section}`;
+      case "tempo": return TEMPO_OPS.find((o) => o.id === a.op)?.name.toLowerCase() ?? "tempo";
       case "master": return "master brightness";
       case "preset": return `scene: ${[...show.presets, ...(plan?.presets ?? [])].find((p) => p.id === a.preset)?.name ?? a.preset}`;
       case "release_manual": return "release manual";

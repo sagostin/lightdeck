@@ -16,7 +16,7 @@ LightDeck protects the network with a **paced sender**:
 - It never sends more than **Max messages per second** (default 10) across all Zigbee lights.
 - Each slot goes to the light that's most out of date; on/off changes go first.
 - Tiny changes are skipped, and colour is only resent when it changes.
-- **Fade on each change** asks bulbs to fade over that time, which hides the lag on washes.
+- **Fade on each change** asks bulbs to fade over that time, which hides the lag on washes. For hits, set the route to [fire on expected hits](routes.md#firing-on-expected-hits), about 100 ms early.
 
 The Zigbee screen shows messages per second and how many lights are **waiting**. If the waiting count stays up, use fewer lights or slower routes; raising the rate past what your network handles makes bulbs miss commands.
 

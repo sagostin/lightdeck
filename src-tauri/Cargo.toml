@@ -23,6 +23,7 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 tauri-plugin-dialog = "2"
 rumqttc = "0.25.1"
 midir = "0.11.1"
+symphonia = { version = "0.5", default-features = false, features = ["mp3", "aac", "isomp4", "alac", "flac", "wav", "aiff", "pcm", "adpcm", "ogg", "vorbis"] }
 
 [profile.dev.package."*"]
 opt-level = 2

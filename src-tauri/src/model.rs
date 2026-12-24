@@ -246,7 +246,12 @@ pub enum ControlAction {
     Autopilot {},
     /// Play as if this section were heard (hold or toggle), e.g. a drop the detector missed.
     ForceSection { section: String },
+    /// Steer the beat clock: one of `TEMPO_OPS`.
+    Tempo { op: String },
 }
+
+/// Tap the beat, mark the first beat of the bar, halve or double the tempo, or follow the music again.
+pub const TEMPO_OPS: [&str; 5] = ["tap", "downbeat", "half", "double", "auto"];
 
 impl Default for ControlAction {
     fn default() -> Self {
@@ -689,7 +694,8 @@ pub struct BandDef {
     /// One or more frequency ranges, combined by weight
     /// (e.g. snare body 150-250 Hz + crack 2-5 kHz).
     pub ranges: Vec<BandRange>,
-    /// "transient": hits on sudden rises (drums).
+    /// "kick": hits on kick drums, not bass notes.
+    /// "transient": hits on sudden rises (other drums).
     /// "level": hits when the level crosses `level_threshold` (bass swells, vocals).
     pub detect: String,
     /// 0..1, used by "level" detection.
@@ -746,7 +752,7 @@ pub fn default_bands() -> Vec<BandDef> {
         ..Default::default()
     };
     vec![
-        b("kick", "Kick", &[(35.0, 150.0)], "transient", 0.5, 140, 0.85, "#ff5c6c"),
+        b("kick", "Kick", &[(35.0, 150.0)], "kick", 0.5, 140, 0.85, "#ff5c6c"),
         b("bass", "Bass", &[(60.0, 250.0)], "level", 0.35, 220, 0.92, "#ff9a4d"),
         b("snare", "Snare", &[(150.0, 250.0), (1800.0, 5000.0)], "transient", 0.5, 140, 0.85, "#f2b54a"),
         b("vocals", "Vocals", &[(300.0, 3000.0)], "level", 0.3, 250, 0.93, "#45d39a"),
@@ -754,7 +760,7 @@ pub fn default_bands() -> Vec<BandDef> {
     ]
 }
 
-pub const SHOW_VERSION: u32 = 3;
+pub const SHOW_VERSION: u32 = 4;
 
 impl Show {
     /// Upgrade shows saved by older versions. Safe to run repeatedly.
@@ -784,6 +790,14 @@ impl Show {
             b.hi_hz = None;
             if b.detect.is_empty() {
                 b.detect = "transient".into();
+            }
+        }
+        if self.version < 4 {
+            // v4 added kick detection. Kick bands set to listen above the bass stay as they are.
+            for b in self.audio.bands.iter_mut().filter(|b| b.id == "kick" && b.detect == "transient") {
+                if b.ranges.iter().any(|r| r.lo_hz.min(r.hi_hz) < 100.0) {
+                    b.detect = "kick".into();
+                }
             }
         }
         self.version = SHOW_VERSION;
@@ -897,6 +911,11 @@ pub struct Route {
     pub every: u32,
     /// 0..1 chance a trigger fires.
     pub probability: f32,
+    /// Fire when a hit is expected rather than when it's heard, while the sound's rhythm is
+    /// reliable. Hit sources only.
+    pub predict: bool,
+    /// With `predict`: how much earlier than the hit to fire, to make up for slow lights.
+    pub lead_ms: u32,
     /// Sections the route runs in ("breakdown", "groove", "build", "drop"); empty = always.
     pub sections: Vec<String>,
     /// The scene (preset id) that made this route and owns it; "" = made by hand.
@@ -1087,6 +1106,19 @@ mod tests {
         // old shows without the fields still load
         let old: Fixture = serde_json::from_str(r#"{"id":"x","x":1,"y":2,"z":3,"rotation":90}"#).unwrap();
         assert_eq!((old.tilt, old.beam_deg, old.spot), (None, None, None));
+    }
+
+    #[test]
+    fn migrates_kick_detection_once() {
+        let show = |version, lo: f32, hi: f32| {
+            let mut s = Show { version, ..Default::default() };
+            s.audio.bands = vec![BandDef { id: "kick".into(), ranges: vec![BandRange { lo_hz: lo, hi_hz: hi, weight: 1.0 }], ..Default::default() }];
+            s.migrate();
+            s.audio.bands[0].detect.clone()
+        };
+        assert_eq!(show(3, 35.0, 150.0), "kick");
+        assert_eq!(show(3, 144.0, 234.0), "transient", "tuned to listen above the bass");
+        assert_eq!(show(4, 35.0, 150.0), "transient", "your choice since then stands");
     }
 
     #[test]

@@ -159,9 +159,22 @@ Hit-based actions also have these, applied in this order. The route sums them up
 | Every | Only act on every Nth hit (2 = every other kick, 4 on *Beat* = once a bar) |
 | Cooldown | Ignore hits for this long after acting, so busy sounds don't fire it too often |
 | Chance | Of the hits that get past Every and Cooldown, act on only this percentage, at random. 100% = always; 50% = about half, never in a predictable pattern. Good for variety: a look that changes on some kicks, a strobe that sometimes joins in |
+| Fire | *When the hit is heard*, or *when the hit is expected* (see [Firing on expected hits](#firing-on-expected-hits)). Hit sounds only |
 | plays in | Run only in these sections of a track (breakdown, groove, build, drop). None = always |
 
 Route switches, and moved channels that restart on the route's own hits, follow the same hits: a route at 50% chance switches its routes and restarts those channels on about half the hits. A channel with **hits from** set to another sound follows that sound instead.
+
+### Firing on expected hits
+
+Hearing a hit takes a moment, and some lights add more: Zigbee especially. With **Fire: when the hit is expected**, LightDeck uses the rhythm it has learned for the sound (the arcs on the [radar](audio.md#the-radar)) to fire as the next hit is due.
+
+- **Early by** fires that much sooner, up to 300 ms, to make up for slow lights. Start at 0 for DMX and about 100 ms for Zigbee, then adjust by eye.
+- **It needs a clear rhythm:** a locked beat, a few bars to learn, and at least four expected hits in a row that came. Until then, the route fires on real hits. The text next to the setting says which it's doing.
+- **When the sound stops** (a breakdown), the route can fire once more, occasionally twice with fast patterns or a long lead. After the first missing hit it goes back to real hits until the pattern returns.
+- **Fills and surprises** still fire when they're heard, without the lead. A hit that was expected never fires the route twice.
+- **Beat** and **Bar** follow the beat clock, so they're always expected.
+
+Leave it on *when the hit is heard* for anything that must never go off without a real hit.
 
 ## How routes combine
 

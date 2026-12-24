@@ -13,6 +13,9 @@
   import Zigbee from "./views/Zigbee.svelte";
   import Control from "./views/Control.svelte";
   import Scenes from "./views/Scenes.svelte";
+  import TempoButtons from "./components/TempoButtons.svelte";
+  import { TEMPO_STATES } from "./lib/tempo";
+  import RehearsalBar from "./components/RehearsalBar.svelte";
   import Learn from "./components/Learn.svelte";
   import { invoke } from "@tauri-apps/api/core";
 
@@ -90,10 +93,12 @@
     <header>
       <div class="row">
         <span class="bpm mono">{f ? Math.round(f.bpm) : "--"}</span><span class="muted small">BPM</span>
-        <div class="beats">
+        <div class="beats" class:unsure={f?.tempo !== "locked"} title={f && TEMPO_STATES[f.tempo] ? `${TEMPO_STATES[f.tempo].name}: ${TEMPO_STATES[f.tempo].hint.toLowerCase()}` : ""}>
           {#each [0, 1, 2, 3] as i}<span class:lit={i === beat}></span>{/each}
         </div>
+        <TempoButtons />
         <div class="meter lvl"><i style="width:{(f?.level ?? 0) * 100}%"></i></div>
+        {#if app.rehearsal?.active && !app.rehearsal.lights}<span class="tag warn" title="Rehearsing: real lights are kept dark. Change this in the player below.">Lights dark</span>{/if}
         {#if f && !f.running}<span class="tag warn">Audio off{f.error ? `: ${f.error}` : ""}</span>{/if}
         {#if app.frame?.send_errors.length}<span class="tag blocked" title={app.frame.send_errors.join("\n")}>Art-Net error</span>{/if}
       </div>
@@ -133,6 +138,7 @@
       {/if}
       {#if app.toast}<div class="toast">{app.toast}</div>{/if}
     </section>
+    {#if app.show}<RehearsalBar />{/if}
   </main>
 </div>
 
@@ -151,6 +157,8 @@
   .beats { display: flex; gap: 5px; margin: 0 6px; }
   .beats span { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--line-2); }
   .beats span.lit { background: var(--accent); border-color: var(--accent); }
+  .beats span:first-child { border-color: var(--accent-2); }
+  .beats.unsure { opacity: 0.45; }
   .lvl { width: 120px; }
   .master { display: flex; align-items: center; gap: 6px; }
   .master input { width: 110px; }

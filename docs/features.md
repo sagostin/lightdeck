@@ -47,21 +47,24 @@ Everything LightDeck does today, by area. Each heading links to the guide with t
 
 ## Audio detection ([guide](audio.md))
 
+- **Rehearsal mode.** Play your own tracks in place of the live input, with seeking and a playlist, and watch the show on screen while the real lights stay dark.
 - **Live input.** Any audio input, with gain, including music playing on the Mac itself via a loopback device.
 - **Detection bands on a live spectrum.** Kick, Bass, Snare, Vocals and Hi-hat by default.
   - Add your own bands, rename and recolour them, or mute them.
   - Drag a band's ranges on the spectrum. A band can listen to several ranges, each with its own weight.
-- **Two ways to detect hits:**
-  - *transient*, for sudden rises (kicks, snares);
+- **Three ways to detect hits:**
+  - *transient*, for sudden rises (snares, hats);
+  - *kick drum*, which ignores bass notes;
   - *level crossing*, with hysteresis (bass, vocals).
-  - Both have per-band gain, sensitivity, minimum gap, release and threshold.
+  - All have per-band gain, sensitivity, minimum gap, release and threshold.
 - **Every band produces two sources:** a hit and a smooth 0–1 level.
 - **Musical sources:**
-  - BPM and a beat clock, driven by the first band;
+  - BPM and a beat clock, driven by the first two bands, that keeps time through breakdowns, with tap tempo, *Set the 1*, half and double time;
   - *Beat* and *Bar* hits;
   - *Overall level*;
   - *Energy*, which rises on builds and drops;
   - *Beat phase*.
+- **Radar.** The bands around a circle, with a trigger ring you drag to tune each one, and arcs that close in as the next expected hits approach. LightDeck learns each band's rhythm and shows how often it's right.
 - **Onset trace** for tuning hits by eye.
 - **Genre presets** (10 genres, from techno and house to drum and bass, rock, pop and ambient). Each one is a complete band setup.
   - You preview every change before it's applied, confirm before anything is overwritten, and can undo.
@@ -90,6 +93,7 @@ Everything LightDeck does today, by area. Each heading links to the guide with t
   - **Twinkle:** sparkles over a dim base that cluster near a focus point.
   - **Wave:** moves left to right, front to back, out from a focus point, around it, or low to high, in time with the beat.
   - **Fade with distance:** any effect lights an area around a focus point instead of the whole room.
+- **Fire on expected hits.** A route can fire as a hit is due instead of when it's heard, up to 300 ms early for slow lights such as Zigbee. It goes back to real hits whenever the rhythm isn't clear.
 - **Timing and chance.** Act on every Nth hit, with a cooldown, with a chance (as a percentage), and only in some sections of a track (**plays in**). A route that's switched on waits for the next hit rather than firing on a stale one.
 - **Palettes.** Six built-in palettes (Club, Sunset, Ice, Rainbow, Forest, White), plus your own.
 - **Organisation:**
@@ -102,7 +106,7 @@ Everything LightDeck does today, by area. Each heading links to the guide with t
 
 - **Presets.** Save hand-set channel values (Patch sliders, pattern browser, channel faders), optionally with route states, and recall them from a pad or key. Scenes are on the [Scenes screen](scenes.md).
 - **MIDI and keyboard mappings** with Learn:
-  - **Actions:** route or group on/off, recall a scene or preset, autopilot on/off, hold a section, blackout, master, set a channel (or move it with a fader), mute bands, band sensitivity, release manual control.
+  - **Actions:** route or group on/off, recall a scene or preset, autopilot on/off, hold a section, tempo (tap, set the 1, half, double), blackout, master, set a channel (or move it with a fader), mute bands, band sensitivity, release manual control.
   - **Button modes:** toggle, while held, on, off or fader.
 - **Controller setup.**
   - One-click mapping for known controllers (Akai APC mini, Novation Launchpad, Korg nanoKONTROL2) or your own learned layouts.
@@ -138,4 +142,4 @@ Everything LightDeck does today, by area. Each heading links to the guide with t
 
 - **Native desktop app.** Built with Tauri 2: a Rust engine and a Svelte 5 UI.
 - **Installers.** macOS (Apple Silicon and Intel), Windows and Linux, built by GitHub Actions on every `v*` tag.
-- **Tests.** TypeScript tests for the designer, genres, scenes, controllers, templates, blocks, library and aiming. Rust tests for the engine, effects, importer, Zigbee, MIDI, pad feedback, autopilot and AI designer.
+- **Tests.** TypeScript tests for the designer, genres, scenes, controllers, templates, blocks, library and aiming. Rust tests for the engine, effects, importer, Zigbee, MIDI, pad feedback, autopilot, beat clock, audio detection and AI designer.

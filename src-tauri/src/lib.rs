@@ -1,6 +1,8 @@
 mod ai;
 mod autopilot;
+mod beat;
 mod feedback;
+mod deck;
 mod designer;
 mod artnet;
 mod audio;
@@ -9,7 +11,10 @@ mod midi;
 mod engine;
 mod model;
 mod project;
+mod punch;
 mod qxf;
+mod rehearsal;
+mod rhythm;
 mod zigbee;
 
 use ai::AiSettings;
@@ -27,6 +32,7 @@ use tauri_plugin_dialog::DialogExt;
 struct AppState {
     engine: Engine,
     audio: Audio,
+    rehearsal: rehearsal::Rehearsal,
     ai: Mutex<AiSettings>,
     prefs: Mutex<Prefs>,
     zigbee: Arc<zigbee::Zigbee>,
@@ -436,6 +442,32 @@ fn restart_audio(state: State<AppState>) {
     state.audio.select_device(dev);
 }
 
+/// Ask for audio files and add them to the rehearsal playlist.
+#[tauri::command]
+async fn rehearsal_add(app: AppHandle, state: State<'_, AppState>) -> Result<rehearsal::Status, String> {
+    let picked = app.dialog().file().set_title("Add music to rehearse with").add_filter("Audio", &deck::EXTENSIONS).blocking_pick_files();
+    if let Some(files) = picked {
+        state.rehearsal.add(files.into_iter().filter_map(|f| f.into_path().ok()).collect());
+    }
+    Ok(state.rehearsal.status())
+}
+
+#[tauri::command]
+fn rehearsal_command(state: State<AppState>, op: String, value: Option<f64>) {
+    state.rehearsal.command(&op, value.unwrap_or(0.0));
+}
+
+#[tauri::command]
+fn rehearsal_status(state: State<AppState>) -> rehearsal::Status {
+    state.rehearsal.status()
+}
+
+/// Steer the beat clock: "tap", "downbeat", "half", "double" or "auto".
+#[tauri::command]
+fn tempo(state: State<AppState>, op: String) {
+    state.audio.params.tempo(&op);
+}
+
 #[tauri::command]
 fn set_manual(state: State<AppState>, fixture: String, channel: String, value: Option<u8>) {
     let mut m = state.engine.manual.lock().unwrap();
@@ -633,6 +665,8 @@ fn default_show() -> Show {
             cooldown_ms: 0,
             every: 1,
             probability: 1.0,
+            predict: false,
+            lead_ms: 0,
             sections: vec![],
             scene: String::new(),
             motions: Default::default(),
@@ -654,6 +688,8 @@ fn default_show() -> Show {
             cooldown_ms: 0,
             every: 1,
             probability: 1.0,
+            predict: false,
+            lead_ms: 0,
             sections: vec![],
             scene: String::new(),
             motions: Default::default(),
@@ -726,7 +762,9 @@ pub fn run() {
             let zb = zigbee::Zigbee::start(show.zigbee.clone(), dir.clone(), helper_dir);
             let show = Arc::new(RwLock::new(show));
             let midi_settings = show.read().unwrap().midi.clone();
-            let engine = Engine::start(app.handle().clone(), show, audio.features.clone(), zb.clone());
+            let dark = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let engine = Engine::start(app.handle().clone(), show, audio.features.clone(), zb.clone(), dark.clone());
+            let rehearsal = rehearsal::Rehearsal::start(audio.features.clone(), audio.params.clone(), audio.commands(), dark);
             let pilot = autopilot::Autopilot::new(engine.section.clone());
             let (controls, control_tx) = control::Controls::start(
                 engine.show.clone(),
@@ -761,6 +799,7 @@ pub fn run() {
             app.manage(AppState {
                 engine,
                 audio,
+                rehearsal,
                 ai: Mutex::new(ai),
                 prefs: Mutex::new(prefs),
                 zigbee: zb,
@@ -777,6 +816,10 @@ pub fn run() {
             save_show,
             list_audio_devices,
             restart_audio,
+            tempo,
+            rehearsal_add,
+            rehearsal_command,
+            rehearsal_status,
             set_manual,
             clear_manual,
             get_manual,

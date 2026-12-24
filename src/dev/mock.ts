@@ -14,6 +14,9 @@ export function installMocks(demo = false) {
   const manual: Record<string, Record<string, number>> = {};
   let userControllers: unknown[] = [];
   let library: unknown[] = [];
+  const quiet = () => ({ active: false, playing: false, tracks: [] as { name: string; duration: number }[], current: 0, position: 0, volume: 0.8, lights: false, error: null });
+  let player = quiet();
+  setInterval(() => { if (player.playing) player.position += 0.25; }, 250);
   mockIPC((cmd, args) => {
     const a = (args ?? {}) as Record<string, unknown>;
     switch (cmd) {
@@ -51,6 +54,21 @@ export function installMocks(demo = false) {
         return demo ? new Promise((r) => setTimeout(() => r(demoDesign()), 1200)) : Promise.reject("AI isn't available in the browser preview (try ?demo)");
       case "get_ai_settings": return { schema: "anthropic", base_url: "https://api.anthropic.com", api_key: demo ? "demo" : "", model: "claude-opus-5-5", auth: "x-api-key", extra_headers: {}, max_tokens: 16000 };
       case "zigbee_profiles": return [];
+      case "rehearsal_status": return structuredClone(player);
+      case "rehearsal_add":
+        player.tracks.push({ name: "Opening track", duration: 372 }, { name: "A much longer title for the second track (extended mix)", duration: 4105 });
+        return structuredClone(player);
+      case "rehearsal_command": {
+        const v = a.value as number;
+        if (a.op === "play") Object.assign(player, { active: true, playing: true, current: v, position: 0 });
+        else if (a.op === "pause" || a.op === "resume") player.playing = a.op === "resume";
+        else if (a.op === "seek") player.position = v;
+        else if (a.op === "volume") player.volume = v;
+        else if (a.op === "lights") player.lights = v > 0;
+        else if (a.op === "remove") player.tracks.splice(v, 1);
+        if (a.op === "close" || !player.tracks.length) player = quiet();
+        return null;
+      }
       case "autopilot_status": return null; // the demo feed fills it in
       case "autopilot_set": return null;
       case "autopilot_resume": return null;

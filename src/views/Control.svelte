@@ -7,6 +7,7 @@
   import ControllerSetup from "../components/ControllerSetup.svelte";
   import { isScene } from "../lib/scenes";
   import { SECTIONS } from "../lib/autopilot";
+  import { TEMPO_OPS } from "../lib/tempo";
   import { app, uid, toast, modeChannels, startLearn } from "../lib/store.svelte";
   import { FEEDBACK_STYLES, type ControlAction, type ControlMapping, type MidiStatus, type Preset } from "../lib/types";
 
@@ -32,6 +33,7 @@
     { type: "release_manual", label: "Release all manual control", fader: false, make: () => ({ type: "release_manual" }) },
     { type: "autopilot", label: "Autopilot on/off", fader: false, make: () => ({ type: "autopilot" }) },
     { type: "force_section", label: "Hold a section", fader: false, make: () => ({ type: "force_section", section: "drop" }) },
+    { type: "tempo", label: "Tempo", fader: false, make: () => ({ type: "tempo", op: "tap" }) },
   ];
   /** The colour a pad lights in when the control has none of its own (matches control.rs). */
   function autoColor(m: ControlMapping): string {
@@ -46,6 +48,7 @@
       case "channel_value": return a.channel === "@fog" ? "#4fd8ff" : "#f2b54a";
       case "autopilot": return "#7c5cff";
       case "force_section": return SECTIONS.find((s) => s.id === a.section)?.color ?? "#ff5c6c";
+      case "tempo": return "#4fb3ff";
       default: return "#f2b54a";
     }
   }
@@ -236,7 +239,7 @@
             <select value={m.action.type} onchange={(e) => setAction(m, (e.target as HTMLSelectElement).value)}>
               {#each ACTIONS as a}<option value={a.type}>{a.label}</option>{/each}
             </select>
-            {#if !(isFader(m) && m.trigger.mode === "fader") && m.action.type !== "release_manual"}
+            {#if !(isFader(m) && m.trigger.mode === "fader") && m.action.type !== "release_manual" && m.action.type !== "tempo"}
               <select bind:value={m.trigger.mode} title="How the button behaves">
                 <option value="toggle">Toggle</option>
                 <option value="momentary">While held</option>
@@ -284,6 +287,10 @@
             {:else if m.action.type === "force_section"}
               <select bind:value={m.action.section}>{#each SECTIONS as x}<option value={x.id}>{x.name}</option>{/each}</select>
               <span class="small faint">While on, plays as if this section were heard.</span>
+            {:else if m.action.type === "tempo"}
+              {@const act = m.action}
+              <select bind:value={act.op}>{#each TEMPO_OPS as o}<option value={o.id}>{o.name}</option>{/each}</select>
+              <span class="small faint">{TEMPO_OPS.find((o) => o.id === act.op)?.hint}</span>
             {:else if m.action.type === "preset"}
               <select bind:value={m.action.preset}>
                 <option value="">Choose a scene or preset…</option>

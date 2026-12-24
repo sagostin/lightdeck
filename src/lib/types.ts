@@ -109,6 +109,10 @@ export interface Route {
   /** Effects dim with distance from the focus, reaching zero at its radius. */
   falloff: boolean;
   action: RouteAction; cooldown_ms: number; every: number; probability: number;
+  /** Fire when a hit is expected instead of when it's heard, while the rhythm is reliable (hit sources only). */
+  predict?: boolean;
+  /** With `predict`: ms before the hit to fire, 0..300. */
+  lead_ms?: number;
   /** Runs only during these sections; empty or missing = always. */
   sections?: Section[];
   /** The scene (preset id) that built this route; "" or missing = made by hand. */
@@ -122,11 +126,17 @@ export interface Route {
 export interface RouteSwitch { route: string; to: "on" | "off" | "toggle"; beats: number }
 export interface BandRange { lo_hz: number; hi_hz: number; weight: number }
 export interface BandDef {
-  id: string; name: string; enabled: boolean; ranges: BandRange[]; detect: "transient" | "level"; level_threshold: number;
+  id: string; name: string; enabled: boolean; ranges: BandRange[]; detect: "kick" | "transient" | "level"; level_threshold: number;
   gain_db: number; sensitivity: number; min_gap_ms: number; release: number; color: string;
 }
 export interface AudioSettings { device: string | null; gain_db: number; sensitivity: number; bands: BandDef[] }
-export interface BandOut { id: string; level: number; flux: number; threshold: number; hits: number }
+export interface BandOut { id: string; level: number; flux: number; threshold: number; hits: number;
+  /** Chance of a hit on each sixteenth of the bar; empty until there's a beat to follow. */
+  pattern: number[];
+  /** How often the pattern has been right lately, 0..1. */
+  accuracy: number;
+  /** Reliable enough for predicting routes to act on. */
+  ready: boolean }
 export interface Show {
   version: number; profiles: Profile[]; fixtures: Fixture[]; rooms: Room[]; outputs: ArtNetOutput[];
   routes: Route[]; audio: AudioSettings; zigbee: ZigbeeSettings; groups: FixtureGroup[];
@@ -150,10 +160,14 @@ export interface AutopilotStatus {
 }
 /** An autopilot set-up suggested by the AI, checked against the show. */
 export interface AutopilotPlan { sections: Record<string, Section[]>; settings: AutopilotSettings; notes: string; warnings: string[] }
+export type TempoState = "locked" | "holding" | "set" | "searching";
+export type TempoOp = "tap" | "downbeat" | "half" | "double" | "auto";
 export interface Features {
   running: boolean; device: string; sample_rate: number; error: string | null;
   level: number; energy: number; bands: BandOut[];
   beats: number; bpm: number; beat_phase: number;
+  /** How sure the beat clock is. */
+  tempo: TempoState;
   spectrum: number[];
 }
 export interface Frame { features: Features; fixtures: Record<string, number[]>; blackout: boolean; send_errors: string[]; switched?: Record<string, boolean> }
@@ -188,7 +202,7 @@ const P = (name: string, ranges: [number, number][], detect: BandDef["detect"], 
 /** Starting points for new bands; every value stays editable afterwards. */
 export const BAND_PRESETS: BandPreset[] = [
   P("Sub-bass", [[20, 60]], "level", 0.3, 250, 0.93, "#c45cff"),
-  P("Kick", [[35, 150]], "transient", 0.5, 140, 0.85, "#ff5c6c"),
+  P("Kick", [[35, 150]], "kick", 0.5, 140, 0.85, "#ff5c6c"),
   P("Bass", [[60, 250]], "level", 0.35, 220, 0.92, "#ff9a4d"),
   P("Snare", [[150, 250], [1800, 5000]], "transient", 0.5, 140, 0.85, "#f2b54a"),
   P("Clap", [[1000, 4000]], "transient", 0.5, 140, 0.8, "#ffd27a"),
@@ -264,7 +278,8 @@ export type ControlAction =
   | { type: "channel_value"; target: Target; channel: string; min: number; max: number }
   | { type: "band_sensitivity"; band: string }
   | { type: "autopilot" }
-  | { type: "force_section"; section: Section };
+  | { type: "force_section"; section: Section }
+  | { type: "tempo"; op: TempoOp };
 export interface ControlMapping {
   id: string; name: string; enabled: boolean; trigger: ControlTrigger; action: ControlAction;
   /** Pad colour for MIDI feedback; "" or missing = a colour for the action. */
@@ -287,4 +302,17 @@ export interface ControllerProfile {
   id: string; name: string; channel: number; pads: ControllerInput[]; faders: ControllerInput[]; notes: string;
   /** Built into LightDeck (not saved; copy it to change it). */
   builtin?: boolean;
+}
+
+export interface RehearsalStatus {
+  /** Playing (or paused on) files instead of listening to the input. */
+  active: boolean;
+  playing: boolean;
+  tracks: { name: string; duration: number | null }[];
+  current: number;
+  position: number;
+  volume: number;
+  /** Real lights run too, instead of staying dark. */
+  lights: boolean;
+  error: string | null;
 }

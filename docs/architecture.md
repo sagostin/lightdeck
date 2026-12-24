@@ -42,7 +42,10 @@ LightDeck is a [Tauri 2](https://tauri.app) app. A Rust backend does everything 
 | `src/components/` | Shared UI: SceneBuilder, SceneEditor, ControllerSetup, RoomCanvas, SpectrumEditor, PatternBrowser, TargetPicker, ChannelSelect, Palette*, GroupsPanel, FileMenu, ConfirmButton, Tags, Meters |
 | `src-tauri/src/model.rs` | The show format (serde), defaults, migrations |
 | `src-tauri/src/engine.rs` | The frame loop, routes, effects, limits, target resolution |
-| `src-tauri/src/audio.rs` | Input via `cpal`, FFT bands, onset and level detection, BPM and beat clock |
+| `src-tauri/src/audio.rs` | Input via `cpal`, FFT bands, onset and level detection |
+| `src-tauri/src/punch.rs` | Kick detection that ignores bass notes |
+| `src-tauri/src/rhythm.rs` | Learns which sixteenths each band hits, to expect the next |
+| `src-tauri/src/beat.rs` | Beat clock: tempo and beat position from the onset envelope, tap tempo |
 | `src-tauri/src/control.rs` | MIDI/key/button → actions, presets, master |
 | `src-tauri/src/midi.rs` | MIDI input and feedback output via `midir`, hot-plug, message parsing |
 | `src-tauri/src/feedback.rs` | Pad-light styles per controller: palette mapping, message encoding, Launchpad Programmer mode |
@@ -80,7 +83,7 @@ Key types:
 
 1. **Defaults**: every patched channel starts at its default value.
 2. **Routes**, in order:
-   - Detect triggers: a hit counter changing, or a level crossing 0.6. Then apply every-N, cooldown and chance.
+   - Detect triggers: a hit counter changing, or a level crossing 0.6. A route with `predict` goes through `fire_ahead`, which fires for sixteenths the band is expected to hit, `lead_ms` early, and drops the real hit when it comes. Then apply every-N, cooldown and chance.
    - Channel actions write `(fixture, channel)` values. The Look action writes every channel of the chosen look, mapped onto other heads by name with `look_values`. Channels with a `Motion` are evaluated by `motion_value` from the beat clock, the seconds since the look started, or the route's hit count. Seeded random uses a splitmix64 hash of (seed, step), so it's repeatable.
    - Looks being previewed from the pattern browser (`preview_look` command, `Engine::preview`) are applied after routes and before manual values. The UI re-sends previews every second; entries not refreshed within `PREVIEW_TTL` (3 s) are dropped, so a reload or crash can't leave a fixture stuck on a preview.
    - Effects resolve fixtures and their `LookChans` (intensity, RGB(+W), colour macros) and write brightness and colour through `set_intensity` / `set_color`.
@@ -95,10 +98,22 @@ Every second frame is emitted to the UI as `frame` (audio features plus every fi
 
 `cpal` delivers samples into a ring buffer. Every 512 samples, a Hann-windowed 2048-point FFT feeds each band. For each weighted range the band computes log-magnitude **level** and positive spectral **flux**.
 
+- **Kick** bands (`punch.rs`) don't use the FFT for hits: its window smears a kick's punch, so bass notes can show more flux than kicks. They filter the samples to the band, take the peak loudness of each hop, and fire when it jumps past a share of the usual kick (the 90th percentile of quarter-second peaks over 10 seconds).
 - **Transient** bands fire when flux exceeds mean + k·σ of the last ~50 frames, with k from sensitivity, and the minimum gap has passed.
 - **Level** bands fire when the smoothed level crosses a threshold, with hysteresis.
 
-BPM comes from autocorrelating the first two bands' onset envelope over 6 seconds. A beat clock advances by BPM and is nudged by first-band hits.
+**Rehearsal mode** (`rehearsal.rs`) tells the audio thread to let go of the input (`AudioCmd::Hold`), then runs its own output stream. `deck.rs` decodes files (Symphonia) about 0.3 s ahead into a queue, resampled to the output's rate. The output callback plays from the queue and passes the same frames, before volume, to an `Analyzer` on its own thread. While the shared `dark` flag is set, `show_and_lights` computes the frame twice: the normal one goes to the screen, and one with blackout on goes to Art-Net and Zigbee.
+
+The beat clock (`beat.rs`) gets the first two bands' flux as one onset envelope. Twice a second it takes the last 8 seconds and:
+
+1. autocorrelates it and scores each tempo from 70 to 180 BPM by how well whole beats match, up to 12 beats apart;
+2. folds it on that tempo to find where the beats fall, allowing for the FFT window's delay.
+
+Small differences are nudged in. A different tempo or timing must win several estimates in a row, at close to the usual beat strength, so a breakdown's bassline can't take over. The beat count never goes down: *Set the 1* moves it forward to the next multiple of 4, since a bar is `beats / 4` everywhere. The clock and minimum gaps count analysed samples, not wall time, so tests can feed audio as fast as they like.
+
+`rhythm.rs` keeps, per band, the chance of a hit on each sixteenth of the bar, moved 35% towards what happened each time the slot passes. The UI gets it as `pattern`, with `accuracy`, and `Radar.svelte` runs the beat position on between frames to place expected hits. Its geometry is in `src/lib/radar.ts`. `ready` says routes may act on the pattern: the last four expected hits all came, and at least half of all recent ones were right.
+
+The detector runs about 94 times a second and the UI updates 20 times, so each band's `flux` and `threshold` are held at the closest approach of the last 1/20 s.
 
 ## Zigbee
 

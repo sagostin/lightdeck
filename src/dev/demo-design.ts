@@ -27,7 +27,7 @@ export function demoDesign(): DesignResult {
       title: "Techno night",
       summary: "Four scenes: Warm-up (slow sunset wave, sparkles on the hats), Build (energy lifts brightness, rings pulse out from the dance floor), Drop (kick colour rings, snare strobe, laser peak looks, fog on the first bar) and Breakdown (lights breathe with the vocals). Recall the scene presets to move between them; build up through Build into Drop, and use Breakdown for the quiet parts.",
       sensitivity: 0.5,
-      bands: [{ id: "kick", name: "Kick", enabled: true, ranges: [{ lo_hz: 35, hi_hz: 150, weight: 1 }], detect: "transient", level_threshold: 0.6, gain_db: 0, sensitivity: 0.6, min_gap_ms: 190, release: 0.85, color: "#ff5c6c" }],
+      bands: [{ id: "kick", name: "Kick", enabled: true, ranges: [{ lo_hz: 35, hi_hz: 150, weight: 1 }], detect: "kick", level_threshold: 0.6, gain_db: 0, sensitivity: 0.6, min_gap_ms: 190, release: 0.85, color: "#ff5c6c" }],
       palettes: [
         { id: "ai-pal-demo1", name: "Ember", colors: ["#ff3a00", "#ff8a00", "#ffc04d"] },
         { id: "ai-pal-demo2", name: "Cold steel", colors: ["#ffffff", "#2a6bff", "#ff0033"] },

@@ -11,7 +11,7 @@ const band = (name: string, ranges: [number, number][], detect: BandDef["detect"
 
 /** Starting values for every band a genre can use (the app's defaults). */
 export const BASE_BANDS: Record<string, Base> = {
-  kick: band("Kick", [[35, 150]], "transient", 0.5, 140, 0.85, "#ff5c6c"),
+  kick: band("Kick", [[35, 150]], "kick", 0.5, 140, 0.85, "#ff5c6c"),
   bass: band("Bass", [[60, 250]], "level", 0.35, 220, 0.92, "#ff9a4d"),
   snare: band("Snare", [[150, 250], [1800, 5000]], "transient", 0.5, 140, 0.85, "#f2b54a"),
   vocals: band("Vocals", [[300, 3000]], "level", 0.3, 250, 0.93, "#45d39a"),

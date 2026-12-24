@@ -2,9 +2,13 @@
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
   import SpectrumEditor from "../components/SpectrumEditor.svelte";
+  import Radar from "../components/Radar.svelte";
+  import { addTracks } from "../lib/rehearsal";
   import ConfirmButton from "../components/ConfirmButton.svelte";
   import { app, toast } from "../lib/store.svelte";
   import { BAND_PRESETS, bandSpan, type BandDef, type BandPreset } from "../lib/types";
+  import TempoButtons from "../components/TempoButtons.svelte";
+  import { TEMPO_STATES } from "../lib/tempo";
   import GenreTune from "../components/GenreTune.svelte";
   import { missingBand, removeBand } from "../lib/genres";
 
@@ -89,9 +93,20 @@
           <button class="ghost" onclick={() => (app.view = "routes")}>Review on Routes</button></div>
       {/if}
       <div class="small">
-        {#if f?.running}<span class="tag accent">Listening</span> {f.device} · {f.sample_rate} Hz · {f.bpm.toFixed(1)} BPM
+        {#if f?.running}<span class="tag accent">{app.rehearsal?.active ? "Playing" : "Listening"}</span> {f.device} · {f.sample_rate} Hz
         {:else}<span class="tag warn">Not running</span> {f?.error ?? ""}{/if}
       </div>
+      <h3>Rehearse</h3>
+      <p class="small muted">Tune against your own tracks: play audio files instead of the input. Real lights stay dark until you switch them on in the player.</p>
+      <div class="row"><button onclick={addTracks}>Add music…</button></div>
+      <h3>Tempo</h3>
+      <div class="row">
+        <span class="mono grow">{f?.running ? f.bpm.toFixed(1) : "--"} BPM</span>
+        {#if f?.running && TEMPO_STATES[f.tempo]}
+          <span class="tag" class:accent={f.tempo === "locked"} class:warn={f.tempo === "searching"} title={TEMPO_STATES[f.tempo].hint}>{TEMPO_STATES[f.tempo].name}</span>
+        {/if}
+      </div>
+      <div class="tempo"><TempoButtons full /></div>
       <p class="small muted">
         To react to music playing on this Mac rather than a mic, install a loopback driver such as BlackHole, send your audio to it and pick it here.
       </p>
@@ -110,7 +125,6 @@
     <div class="panel col grow">
       <div class="row">
         <h2 class="grow">Detection bands</h2>
-        <span class="muted small">Drag a range to move it, drag its edges to resize.</span>
         <select bind:value={preset} onchange={() => addBand(preset)}>
           <option value="">Add band…</option>
           <optgroup label="Presets">
@@ -124,7 +138,10 @@
           <option value="custom">Custom (blank)</option>
         </select>
       </div>
-      <SpectrumEditor bind:selected />
+      <div class="plots">
+        <Radar bind:selected />
+        <div class="linear"><SpectrumEditor bind:selected /></div>
+      </div>
     </div>
   </div>
 
@@ -155,8 +172,9 @@
         </div>
 
         <div class="row small">
-          <span class="muted">Hits on</span>
-          <select bind:value={b.detect}>
+          <span class="muted hits">Hits on</span>
+          <select class="detect" bind:value={b.detect}>
+            <option value="kick">Kick drum (not bass)</option>
             <option value="transient">Sudden rises (drums)</option>
             <option value="level">Level crossing (swells)</option>
           </select>
@@ -191,8 +209,8 @@
   </div>
   {#if show.audio.bands.length === 0}<div class="empty panel">No bands. Add one to detect hits in a frequency range.</div>{/if}
   <p class="small muted">
-    The first band drives the BPM and beat clock, so keep Kick first. A band can listen to several ranges at once (Snare uses its
-    body plus its crack) and each range has a weight. Drums suit "sudden rises"; bass and vocals suit "level crossing", which hits when
+    The first two bands drive the BPM and beat clock, so keep Kick first and Bass second. A band can listen to several ranges at once (Snare uses its
+    body plus its crack) and each range has a weight. Use "kick drum" for the kick; other drums suit "sudden rises"; bass and vocals suit "level crossing", which hits when
     the level passes a line you set. Saved presets are app-wide and show up in every project.
   </p>
 </div>
@@ -200,11 +218,16 @@
 <style>
   .orphan { display: block; white-space: normal; padding: 6px 8px; line-height: 1.4; }
   .top { display: flex; gap: 16px; align-items: flex-start; }
+  .plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 12px; align-items: start; }
+  .linear { min-width: 0; }
   .settings { width: 320px; flex-shrink: 0; }
+  .tempo { display: flex; flex-wrap: wrap; gap: 6px; }
   label { margin-top: 4px; display: flex; justify-content: space-between; }
   .bands { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
   .band { border-top: 3px solid var(--c); gap: 6px; }
-  .band:has(.muted) { opacity: 0.6; }
+  .band:has(.mute.muted) { opacity: 0.6; }
+  .hits { white-space: nowrap; }
+  .detect { min-width: 0; flex: 0 1 auto; }
   .mute { padding: 2px 6px; font-size: 11px; }
   .mute.muted { color: var(--warn); border-color: #f2b54a55; }
   .band.sel { border-color: var(--c); box-shadow: 0 0 0 1px var(--c) inset; }

@@ -240,6 +240,11 @@ impl Controls {
                     _ => {}
                 }
             }
+            ControlAction::Tempo { op } => {
+                if pressed {
+                    self.audio.tempo(op);
+                }
+            }
             ControlAction::ReleaseManual {} => {
                 if pressed {
                     self.manual.lock().unwrap().clear();
@@ -335,6 +340,7 @@ impl Controls {
                 ControlAction::ChannelValue { channel, .. } => {
                     (toggles.contains(&m.id), if channel == "@fog" { "#4fd8ff" } else { "#f2b54a" }.into())
                 }
+                ControlAction::Tempo { .. } => (false, "#4fb3ff".into()),
                 ControlAction::BandSensitivity { .. } => (false, "#f2b54a".into()),
                 ControlAction::Autopilot {} => (autopilot, "#7c5cff".into()),
                 ControlAction::ForceSection { section } => (forced == Some(section.as_str()), section_color(section).into()),

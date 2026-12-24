@@ -153,7 +153,9 @@ export function startDemoFeed() {
       const level = Math.max(0, Math.min(1, levels[b.id] ?? 0.3 + 0.2 * Math.sin(secs * 2 + b.id.length)));
       const hit = b.id === "kick" ? phase < 0.05 : b.id === "snare" ? beats % 2 === 1 && phase < 0.05 : b.id === "hat" ? half < 0.08 : false;
       if (hit) hits[b.id] = (hits[b.id] ?? 0) + 1;
-      return { id: b.id, level, flux: level * 0.9, threshold: 0.45, hits: hits[b.id] ?? 0 };
+      return { id: b.id, level, flux: level * 0.9, threshold: 0.45, hits: hits[b.id] ?? 0,
+        pattern: Array.from({ length: 16 }, (_, s) => (b.id === "kick" && s % 4 === 0) || (b.id === "snare" && s % 8 === 4) || (b.id === "hat" && s % 4 === 2) ? 0.92 : 0.04),
+        accuracy: ["kick", "snare", "hat"].includes(b.id) ? 0.95 : 0, ready: ["kick", "snare", "hat"].includes(b.id) };
     });
 
     const spectrum = Array.from({ length: 96 }, (_, i) => {
@@ -187,7 +189,7 @@ export function startDemoFeed() {
       features: {
         running: true, device: "Demo input", sample_rate: 48000, error: null,
         level: 0.55 + 0.3 * kick, energy: 0.5 + 0.2 * Math.sin(secs / 3),
-        bands, beats, bpm, beat_phase: phase, spectrum,
+        bands, beats, bpm, tempo: "locked", beat_phase: phase, spectrum,
       },
       fixtures,
       blackout: false,
