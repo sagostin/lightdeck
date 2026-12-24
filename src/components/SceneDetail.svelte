@@ -10,7 +10,7 @@
   import { onDestroy, untrack } from "svelte";
   import ConfirmButton from "./ConfirmButton.svelte";
   import SceneBlocks from "./SceneBlocks.svelte";
-  import { SECTIONS, toggleSection } from "../lib/autopilot";
+  import { SECTIONS, fadeTimes, toggleSection } from "../lib/autopilot";
   import { currentGenre } from "../lib/genres";
   import { blocksKey, captureScene, carriedOver, deleteScene, duplicateScene, ownedRoutes, rebuildScene, renameScene, rigRows, sceneRoute, rowLook, rowUsed, setRoutes, setRowLook, turnedOff, type RigRow, type RouteState } from "../lib/scenes";
   import { describeTrigger } from "../lib/design";
@@ -128,6 +128,12 @@
     {#if !triggers.length}<span class="small faint">nothing yet</span>{/if}
     <button class="ghost small" onclick={() => assign("midi")}>+ MIDI pad</button>
     <button class="ghost small" onclick={() => assign("key")}>+ Key</button>
+    <label class="lbl fade" title="How long this scene takes to come in. Pads you hold always cut.">Fades in
+      <select value={p.fade_ms ?? "usual"} onchange={(e) => { if (e.currentTarget.value === "usual") delete p.fade_ms; else p.fade_ms = +e.currentTarget.value; }}>
+        <option value="usual">As usual</option>
+        {#each fadeTimes(p.fade_ms) as f}<option value={f.ms}>{f.name}</option>{/each}
+      </select>
+    </label>
     <span class="grow"></span>
     <span class="lbl">Autopilot plays it in</span>
     {#each SECTIONS as s}
@@ -225,6 +231,7 @@
 </div>
 
 <style>
+  .fade { display: flex; align-items: center; gap: 6px; margin: 0; }
   .detail { gap: 10px; }
   .head input[type="color"] { width: 34px; padding: 2px; }
   .name { font-size: 16px; font-weight: 600; }

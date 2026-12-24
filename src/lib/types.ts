@@ -142,7 +142,10 @@ export interface Show {
   routes: Route[]; audio: AudioSettings; zigbee: ZigbeeSettings; groups: FixtureGroup[];
   presets: Preset[]; palettes: Palette[]; controls: ControlMapping[]; midi: MidiSettings; active_room: string | null;
   autopilot?: AutopilotSettings;
+  fades?: FadeSettings;
 }
+/** How long one scene takes to fade into the next (0 = cut): scenes you pick, and the autopilot's, in beats. */
+export interface FadeSettings { hand_ms: number; auto_beats: number }
 /** Parts of a track the autopilot tells apart. */
 export type Section = "breakdown" | "groove" | "build" | "drop";
 export interface AutopilotSettings {
@@ -247,6 +250,8 @@ export interface Preset {
   id: string; name: string; color: string; values: PresetValue[]; routes: Record<string, boolean>; exclusive: boolean;
   /** Parts of a track the autopilot may use this scene for. */
   sections?: Section[];
+  /** How long it takes to fade in, instead of the show's setting (0 = cut). */
+  fade_ms?: number | null;
   /** The scene's building blocks; the scene's routes are built from them. Missing = a scene of routes. */
   blocks?: BlockUse[];
   /** Looks fixtures sit in while the scene plays, underneath its routes. */

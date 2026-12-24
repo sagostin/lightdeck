@@ -1,5 +1,6 @@
 //! Fixed-rate engine: audio features -> routes -> manual overrides -> limits -> DMX.
 
+use crate::fade::Change;
 use crate::artnet::ArtNetSender;
 use crate::audio::Features;
 use crate::model::*;
@@ -40,6 +41,8 @@ pub struct Engine {
     pub browsing: Arc<Mutex<HashMap<String, Instant>>>,
     /// Routes to run once now (the Test button).
     pub tests: Arc<Mutex<Vec<String>>>,
+    /// Scene changes to fade (see `fade`).
+    pub changes: Arc<Mutex<Vec<Change>>>,
 }
 
 #[derive(Serialize, Clone)]
@@ -70,7 +73,7 @@ pub struct RouteStatus {
 /// How long the Test button runs a route that's off, so a flash or strobe is seen through.
 const TEST_FOR: Duration = Duration::from_secs(2);
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct RouteState {
     last_counter: u64,
     last_level: f32,
@@ -109,7 +112,7 @@ struct RouteState {
 }
 
 /// Hits of a sound, tracked for a route or one of its channels.
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct Hits {
     last_counter: u64,
     last_level: f32,
@@ -121,6 +124,7 @@ struct Hits {
 /// A route switched on or off by another route, until `until` (None = until changed).
 /// `base` is the route's own on/off when it was switched: if that changes (a scene, or
 /// you), the switch is dropped.
+#[derive(Clone)]
 struct Switched {
     on: bool,
     until: Option<Instant>,
@@ -224,7 +228,7 @@ struct Pulse {
     decay_ms: u32,
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct Runtime {
     routes: HashMap<String, RouteState>,
     pulses: HashMap<Key, Pulse>,
@@ -253,12 +257,13 @@ impl Engine {
         let browsing = Arc::new(Mutex::new(HashMap::new()));
         let tests = Arc::new(Mutex::new(vec![]));
         let (s, m, b, ms, pv, sec, sc, br) = (show.clone(), manual.clone(), blackout.clone(), master.clone(), preview.clone(), section.clone(), scene.clone(), browsing.clone());
-        let (te, di) = (tests.clone(), dim.clone());
+        let changes = Arc::new(Mutex::new(vec![]));
+        let (te, di, ch) = (tests.clone(), dim.clone(), changes.clone());
         std::thread::Builder::new()
             .name("engine".into())
-            .spawn(move || run(app, s, features, m, b, ms, di, pv, sec, sc, br, te, zb, dark))
+            .spawn(move || run(app, s, features, m, b, ms, di, pv, sec, sc, br, te, ch, zb, dark))
             .expect("spawn engine");
-        Self { show, manual, blackout, master, preview, section, dim, scene, browsing, tests }
+        Self { show, manual, blackout, master, preview, section, dim, scene, browsing, tests, changes }
     }
 }
 
@@ -275,12 +280,14 @@ fn run(
     scene: Arc<Mutex<Option<(String, Instant)>>>,
     browsing: Arc<Mutex<HashMap<String, Instant>>>,
     tests: Arc<Mutex<Vec<String>>>,
+    changes: Arc<Mutex<Vec<Change>>>,
     zb: Arc<Zigbee>,
     dark: Arc<AtomicBool>,
 ) {
     let mut sender = ArtNetSender::new().ok();
     let mut rt = Runtime::default();
     let mut rt_dark = Runtime::default();
+    let mut outgoing: Vec<Outgoing> = vec![];
     let period = Duration::from_micros(1_000_000 / FPS);
     let mut next = Instant::now();
     let mut tick: u64 = 0;
@@ -288,7 +295,6 @@ fn run(
         next += period;
         let feat = features.lock().unwrap().clone();
         let bo = blackout.load(Ordering::Relaxed);
-        let manual_now = manual.lock().unwrap().clone();
         let preview_now: HashMap<String, (Look, Instant)> = {
             let mut p = preview.lock().unwrap();
             p.retain(|_, (_, _, seen)| seen.elapsed() < PREVIEW_TTL);
@@ -306,12 +312,22 @@ fn run(
         let keep_dark = dark.load(Ordering::Relaxed);
         let (universes, fixtures_out, lights_out) = {
             let show = show.read().unwrap();
+            // (read with the show locked, so a scene change is seen whole)
+            let manual_now = manual.lock().unwrap().clone();
+            let started: Vec<Change> = changes.lock().unwrap().drain(..).collect();
+            for c in started {
+                scene_changed(&mut outgoing, c, &show, &rt);
+            }
             let level = |x: &std::sync::atomic::AtomicU32| f32::from_bits(x.load(Ordering::Relaxed)).clamp(0.0, 1.0);
             let m = level(&master) * level(&dim);
             let sec = SECTIONS.get(section.load(Ordering::Relaxed) as usize).copied().unwrap_or("groove");
             let sc = scene.lock().unwrap().clone();
             let sc = sc.as_ref().map(|(id, t)| (id.as_str(), *t));
-            let mut values = |bo: bool, rt: &mut Runtime| compute(&show, &feat, &manual_now, &preview_now, bo, m, sec, sc, rt);
+            let mut values = |bo: bool, rt: &mut Runtime| {
+                let now = compute(&show, &feat, &manual_now, &preview_now, bo, m, sec, sc, rt);
+                // A blackout doesn't wait for a fade.
+                if bo { now } else { faded(&mut outgoing, now, &show, &feat, &manual_now, &preview_now, m, sec, &rt.browsing) }
+            };
             show_and_lights(&mut values, bo, keep_dark, &mut rt, &mut rt_dark)
         };
         let switched: HashMap<String, bool> = rt.switched.iter().map(|(k, v)| (k.clone(), v.on)).collect();
@@ -345,6 +361,99 @@ fn run(
 }
 
 type Values = HashMap<String, Vec<u8>>;
+
+/// A scene fading out: what it needs to keep running, and the change that ended it.
+struct Outgoing {
+    show: Show,
+    rt: Runtime,
+    change: Change,
+}
+
+/// Scenes that can be fading out at once; picking more drops the oldest.
+const MAX_OUTGOING: usize = 3;
+
+/// A scene changed: keep the one going out for as long as the fade lasts.
+fn scene_changed(outgoing: &mut Vec<Outgoing>, change: Change, show: &Show, rt: &Runtime) {
+    if change.ms == 0 {
+        outgoing.clear();
+        return;
+    }
+    let mut show = show.clone();
+    for r in &mut show.routes {
+        r.enabled = change.routes.get(&r.id).copied().unwrap_or(r.enabled);
+    }
+    if outgoing.len() == MAX_OUTGOING {
+        outgoing.remove(0);
+    }
+    outgoing.push(Outgoing { show, rt: rt.clone(), change });
+}
+
+/// Blend the scenes fading out into what plays now.
+fn faded(
+    outgoing: &mut Vec<Outgoing>,
+    playing: (HashMap<String, [u8; 512]>, Values),
+    show: &Show,
+    feat: &Features,
+    manual: &HashMap<Key, u8>,
+    preview: &HashMap<String, (Look, Instant)>,
+    master: f32,
+    section: &str,
+    browsing: &std::collections::HashSet<String>,
+) -> (HashMap<String, [u8; 512]>, Values) {
+    let now = Instant::now();
+    let part = |c: &Change| now.saturating_duration_since(c.at).as_secs_f32() * 1000.0 / c.ms as f32;
+    // Once a scene is fully in, nothing before it shows.
+    if let Some(done) = outgoing.iter().rposition(|o| part(&o.change) >= 1.0) {
+        outgoing.drain(..=done);
+    }
+    if outgoing.is_empty() {
+        return playing;
+    }
+    // Side by side, so a big rig still makes its frame rate with several fades going.
+    let mut layers: Vec<Values> = std::thread::scope(|s| {
+        let running: Vec<_> = outgoing
+            .iter_mut()
+            .map(|o| {
+                s.spawn(move || {
+                    o.rt.browsing.clone_from(browsing);
+                    let scene = o.change.scene.as_ref().map(|(id, t)| (id.as_str(), *t));
+                    compute(&o.show, feat, &o.change.manual, preview, false, master, section, scene, &mut o.rt).1
+                })
+            })
+            .collect();
+        running.into_iter().map(|r| r.join().expect("fade")).collect()
+    });
+    layers.push(playing.1);
+    let mut layers = layers.into_iter();
+    let mut from = layers.next().unwrap_or_default();
+    for (o, mut to) in outgoing.iter().zip(layers) {
+        for fx in &show.fixtures {
+            let (Some(a), Some(b)) = (from.get(&fx.id), to.get_mut(&fx.id)) else { continue };
+            // A channel you've moved since is yours straight away.
+            let yours = |key: &str| {
+                let k = (fx.id.clone(), key.to_string());
+                manual.get(&k) != outgoing.last().and_then(|l| l.change.manual_after.get(&k))
+            };
+            crate::fade::blend(show, fx, a, b, part(&o.change), &yours);
+        }
+        from = to;
+    }
+    (pack(show, &from), from)
+}
+
+/// Fixture values -> the data for each output.
+fn pack(show: &Show, out: &Values) -> HashMap<String, [u8; 512]> {
+    let mut universes: HashMap<String, [u8; 512]> = HashMap::new();
+    for fx in show.fixtures.iter().filter(|f| f.zigbee_device.is_none()) {
+        for (i, v) in out.get(&fx.id).into_iter().flatten().enumerate() {
+            let addr = fx.address as usize + i;
+            if (1..=512).contains(&addr) {
+                universes.entry(fx.output_id.clone()).or_insert([0u8; 512])[addr - 1] = *v;
+            }
+        }
+    }
+    universes
+}
 
 /// What goes to Art-Net, what the screen shows, and what the lights get. With `dark`, the
 /// screen shows the show while everything sent out is blacked out.
@@ -961,14 +1070,13 @@ fn compute(
     }
 
     // 4. limits, blocked values, blackout -> universes
-    let mut universes: HashMap<String, [u8; 512]> = HashMap::new();
     let mut out: HashMap<String, Vec<u8>> = HashMap::new();
     for fx in &show.fixtures {
         let Some(p) = profiles.get(fx.profile_id.as_str()) else { continue };
         let Some(mode) = p.mode(&fx.mode) else { continue };
         let has_dimmer = mode.channels.iter().any(|k| p.channel(k).is_some_and(|c| c.group == "intensity"));
         let mut row = Vec::with_capacity(mode.channels.len());
-        for (i, key) in mode.channels.iter().enumerate() {
+        for key in &mode.channels {
             let k = (fx.id.clone(), key.clone());
             let ch = p.channel(key);
             let mut v = *values.get(&k).unwrap_or(&0);
@@ -1005,15 +1113,11 @@ fn compute(
                 }
             }
             row.push(v);
-            let addr = fx.address as usize + i;
-            if fx.zigbee_device.is_none() && (1..=512).contains(&addr) {
-                universes.entry(fx.output_id.clone()).or_insert([0u8; 512])[addr - 1] = v;
-            }
         }
         out.insert(fx.id.clone(), row);
     }
     rt.pulses.retain(|_, p| now.duration_since(p.start).as_millis() < p.decay_ms as u128 + 50);
-    (universes, out)
+    (pack(show, &out), out)
 }
 
 fn pulse_value(p: Option<&Pulse>, off: u8, now: Instant) -> u8 {
@@ -1091,7 +1195,7 @@ fn pick_random(
     (!cands.is_empty()).then(|| cands[fastrand::usize(..cands.len())])
 }
 
-fn nearest_allowed(ch: &ChannelDef, v: u8, lim: Option<&Limit>) -> u8 {
+pub fn nearest_allowed(ch: &ChannelDef, v: u8, lim: Option<&Limit>) -> u8 {
     let (lo, hi) = lim.and_then(|l| l.range).unwrap_or((0, 255));
     (0..=255u16)
         .map(|d| d as i16)
@@ -1118,7 +1222,7 @@ fn strobe_step(phase: &mut Option<f32>, step: f32, duty: f32) -> bool {
 
 /// A channel that sets how bright one colour of light is (red, white, amber…), rather than
 /// choosing a colour (a wheel, macros, a colour temperature).
-fn is_colour_light(ch: &ChannelDef) -> bool {
+pub fn is_colour_light(ch: &ChannelDef) -> bool {
     let text = format!("{} {}", ch.key, ch.name).to_lowercase();
     let words: Vec<&str> = text.split(|c: char| !c.is_alphabetic()).collect();
     ch.group == "color"
@@ -1127,7 +1231,7 @@ fn is_colour_light(ch: &ChannelDef) -> bool {
         && !words.iter().any(|w| ["temp", "temperature", "macro", "macros", "wheel", "balance"].contains(w))
 }
 
-fn off_value(ch: &ChannelDef) -> u8 {
+pub fn off_value(ch: &ChannelDef) -> u8 {
     if let Some(c) = ch.capabilities.iter().find(|c| c.tags.iter().any(|t| t == "off")) {
         return c.min;
     }
@@ -1313,6 +1417,54 @@ mod tests {
         let blackout = compute(&s, &Features::default(), &HashMap::new(), &HashMap::new(), true, 1.0, "groove", None, &mut Runtime::default());
         assert_eq!((universes, &lights), (blackout.0, &blackout.1));
         assert_eq!(lights["a"][0], 0);
+    }
+
+    #[test]
+    fn scenes_fade_into_each_other() {
+        // Scene A: "a" at 200 with a route; B: nothing but "a" at 0 and "c" at 200 by hand.
+        let mut s = effect_show(RouteAction::Modulate { min: 200, max: 200, smoothing: 0.0 }, "level");
+        s.routes[0].channel = "dimmer".into();
+        s.routes[0].fixtures = vec!["a".into()];
+        let on = HashMap::from([("r".to_string(), true)]);
+        let c = ("c".to_string(), "dimmer".to_string());
+        let at = |age_ms: u64, ms: u32, manual: &HashMap<Key, u8>, after: &HashMap<Key, u8>, routes: &HashMap<String, bool>| Change {
+            ms, at: Instant::now() - Duration::from_millis(age_ms), routes: routes.clone(), manual: manual.clone(), scene: None, manual_after: after.clone(),
+        };
+        let none = HashMap::new();
+        let by_hand = HashMap::from([(c.clone(), 200)]);
+        let mut rt = Runtime::default();
+        run_once(&s, &Features::default(), &mut rt);
+        s.routes[0].enabled = false;
+        let show_now = |out: &mut Vec<Outgoing>, s: &Show, manual: &HashMap<Key, u8>, master: f32| {
+            let now = compute(s, &Features::default(), manual, &HashMap::new(), false, master, "groove", None, &mut Runtime::default());
+            let v = faded(out, now, s, &Features::default(), manual, &HashMap::new(), master, "groove", &Default::default());
+            assert_eq!(v.0, pack(s, &v.1));
+            (v.1["a"][0] as i32, v.1["c"][0] as i32)
+        };
+        let near = |got: (i32, i32), want: (i32, i32)| assert!((got.0 - want.0).abs() <= 4 && (got.1 - want.1).abs() <= 4, "{got:?}, not {want:?}");
+
+        let mut out = vec![];
+        scene_changed(&mut out, at(2_500, 10_000, &none, &by_hand, &on), &s, &rt);
+        near(show_now(&mut out, &s, &by_hand, 1.0), (150, 50));
+        near(show_now(&mut out, &s, &by_hand, 0.5), (75, 25)); // the master moves both
+        // a channel moved by hand during the fade is there at once
+        near(show_now(&mut out, &s, &HashMap::from([(c.clone(), 100)]), 1.0), (150, 100));
+        // another scene mid-fade starts from what shows: no jump
+        scene_changed(&mut out, at(0, 10_000, &by_hand, &none, &HashMap::from([("r".into(), false)])), &s, &rt);
+        near(show_now(&mut out, &s, &none, 1.0), (150, 50));
+        assert_eq!(out.len(), 2);
+        // more than fit: the oldest go
+        for _ in 0..5 {
+            scene_changed(&mut out, at(0, 10_000, &none, &none, &on), &s, &rt);
+        }
+        assert_eq!(out.len(), MAX_OUTGOING);
+        // finished, or cut
+        scene_changed(&mut out, at(10_001, 10_000, &none, &none, &on), &s, &rt);
+        assert_eq!(show_now(&mut out, &s, &none, 1.0).1, run_once(&s, &Features::default(), &mut Runtime::default())["c"][0] as i32);
+        assert!(out.is_empty());
+        scene_changed(&mut out, at(0, 10_000, &none, &none, &on), &s, &rt);
+        scene_changed(&mut out, at(0, 0, &none, &none, &on), &s, &rt);
+        assert!(out.is_empty());
     }
 
     fn dimmer_with(s: &Show, f: &Features, master: f32, rt: &mut Runtime) -> u8 {

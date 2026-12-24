@@ -97,6 +97,19 @@ So one *Main* scene can carry a whole track: colour hits all the time, sparkle i
 
 Under the hood a block with per-section changes becomes one route per changed section plus one for the rest, and each route runs only in its sections. Routes you make on the Routes screen can be limited to sections the same way, and AI designs use this too.
 
+### Fades
+
+A scene fades in while the one before it keeps running underneath, so chases and beats carry on through the change. In autopilot **Settings → Fades between scenes**:
+
+| Setting | Default | |
+|---|---|---|
+| When the autopilot switches | 1 bar | Switches made in a drop cut instead |
+| When you pick a scene | 1 s | Also when you stop one. Scenes tagged only *Drop*, and pads you hold (*While held*), cut |
+
+**Fades in** on a scene's page gives that scene its own time, or a cut, whoever picks it (a pad you hold still cuts).
+
+Brightness, colours and pan/tilt fade. Patterns, gobos, colour wheels and strobes can't be part-way, so they swap halfway through. Fog, and a strobe that stops, change at once. A channel you move during a fade is yours straight away, and Blackout never waits. Presets of hand-set values don't fade.
+
 ### Limits per section
 
 Autopilot **Settings → Limits per section** sets, for each section, a **brightness cap** (applied like the master fader), and whether **strobe** routes and route-driven **fog** may run. They apply to every scene, autopilot on or off. Manual control is never limited: a fog pad you hold still fogs. **Suggested limits** gives strobe only in builds and drops, fog only in drops, and dimmer breakdowns; **No limits** clears them.

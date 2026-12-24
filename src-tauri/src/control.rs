@@ -4,6 +4,7 @@
 //! Actions change the live show immediately (so the engine reacts at once) and
 //! emit a "control_state" event so the UI mirrors the change and saves it.
 
+use crate::fade::{by_autopilot, by_hand, Change};
 use crate::stage::{Return, Stage};
 use crate::audio::AudioParams;
 use crate::autopilot::Autopilot;
@@ -30,7 +31,7 @@ pub enum Input {
     PresetOff { preset: String },
     Master { value: f32 },
     /// The autopilot picked a scene.
-    Autopilot { preset: String },
+    Autopilot { preset: String, section: String, bpm: f32 },
     /// Switch the autopilot on/off from the screen.
     AutopilotSet { on: bool },
 }
@@ -66,6 +67,8 @@ pub struct Controls {
     pub autopilot: Arc<Autopilot>,
     /// The playing scene, shared with the engine.
     pub scene: Arc<Mutex<Option<(String, std::time::Instant)>>>,
+    /// Scene changes for the engine to fade.
+    changes: Arc<Mutex<Vec<Change>>>,
     toggles: Mutex<HashSet<String>>,
     active_presets: Mutex<HashSet<String>>,
     /// How to go back from scenes held or toggled on.
@@ -82,6 +85,7 @@ impl Controls {
         app: AppHandle,
         autopilot: Arc<Autopilot>,
         scene: Arc<Mutex<Option<(String, std::time::Instant)>>>,
+        changes: Arc<Mutex<Vec<Change>>>,
     ) -> (Arc<Self>, Sender<Input>) {
         let c = Arc::new(Self {
             show,
@@ -92,6 +96,7 @@ impl Controls {
             app,
             autopilot,
             scene,
+            changes,
             toggles: Mutex::new(HashSet::new()),
             active_presets: Mutex::new(HashSet::new()),
             returns: Mutex::new(vec![]),
@@ -142,12 +147,12 @@ impl Controls {
                 }
             }
             Input::Preset { preset } => {
-                self.recall(&preset, false);
+                self.recall(&preset, false, |show, p| by_hand(p, &show.fades));
                 self.picked_scene(&preset);
             }
             Input::PresetOff { preset } => {
                 let stops = self.playing().as_deref() == Some(preset.as_str());
-                self.release(&preset);
+                self.release(&preset, false);
                 if stops && self.playing().is_none() {
                     // or a running autopilot would start another within a bar
                     let pause = self.show.read().unwrap().autopilot.pause_s;
@@ -155,9 +160,9 @@ impl Controls {
                 }
             }
             Input::Master { value } => self.master.store(value.clamp(0.0, 1.0).to_bits(), Ordering::Relaxed),
-            Input::Autopilot { preset } => {
+            Input::Autopilot { preset, section, bpm } => {
                 if self.autopilot.running() {
-                    self.recall(&preset, false);
+                    self.recall(&preset, false, |show, p| by_autopilot(p, &show.fades, &section, bpm));
                 }
             }
             Input::AutopilotSet { on } => self.set_autopilot(on),
@@ -234,10 +239,11 @@ impl Controls {
                 let state = if stays { pressed.then_some(true) } else { fader_or_button(mode, pressed, value, current) };
                 match state {
                     Some(true) => {
-                        self.recall(preset, !stays);
+                        // A pad you hold is for hits: it cuts in and out.
+                        self.recall(preset, !stays, |show, p| if mode == "momentary" { 0 } else { by_hand(p, &show.fades) });
                         self.picked_scene(preset);
                     }
-                    Some(false) => self.release(preset),
+                    Some(false) => self.release(preset, mode == "momentary"),
                     None => {}
                 }
             }
@@ -389,18 +395,42 @@ impl Controls {
         f(Stage { show: &mut show, manual: &mut manual, presets: &mut presets, scene: &mut scene, returns: &mut returns })
     }
 
+    /// Change what's playing. When that's another scene, the engine fades to it over `ms`
+    /// (given the show and the scene coming in).
+    fn change_scene<T>(&self, ms: impl FnOnce(&Show, Option<&Preset>) -> u32, f: impl FnOnce(&mut Stage) -> T) -> T {
+        self.on_stage(|mut s| {
+            let mut c = Change {
+                ms: 0,
+                at: std::time::Instant::now(),
+                routes: s.show.routes.iter().map(|r| (r.id.clone(), r.enabled)).collect(),
+                manual: s.manual.clone(),
+                scene: s.scene.clone(),
+                manual_after: HashMap::new(),
+            };
+            let out = f(&mut s);
+            let id = |x: &Option<(String, std::time::Instant)>| x.as_ref().map(|(id, _)| id.clone());
+            let playing = id(s.scene);
+            if playing != id(&c.scene) {
+                c.ms = ms(s.show, s.show.presets.iter().find(|p| Some(&p.id) == playing.as_ref()));
+                c.manual_after = s.manual.clone();
+                self.changes.lock().unwrap().push(c);
+            }
+            out
+        })
+    }
+
     /// Put a scene or preset on; `for_now` = until its pad is released.
-    fn recall(&self, id: &str, for_now: bool) {
+    fn recall(&self, id: &str, for_now: bool, ms: impl FnOnce(&Show, Option<&Preset>) -> u32) {
         let clears = self.show.read().unwrap().presets.iter().any(|p| p.id == id && p.exclusive);
-        self.on_stage(|mut s| s.recall(id, for_now));
+        self.change_scene(ms, |s| s.recall(id, for_now));
         if clears {
             self.toggles.lock().unwrap().clear();
         }
     }
 
     /// Take a scene or preset off. The autopilot follows whatever plays now.
-    fn release(&self, id: &str) {
-        if self.on_stage(|mut s| s.release(id)) {
+    fn release(&self, id: &str, cut: bool) {
+        if self.change_scene(|show, p| if cut { 0 } else { by_hand(p, &show.fades) }, |s| s.release(id)) {
             match self.playing() {
                 Some(back) => self.picked_scene(&back),
                 None => self.autopilot.no_scene(),
@@ -419,6 +449,8 @@ impl Controls {
             s.presets.clear();
             s.returns.clear();
             *s.scene = None;
+            // (a cut: the last project's scenes mustn't fade out over this one)
+            self.changes.lock().unwrap().push(Change { ms: 0, at: std::time::Instant::now(), routes: HashMap::new(), manual: HashMap::new(), scene: None, manual_after: HashMap::new() });
         });
         self.toggles.lock().unwrap().clear();
         self.autopilot.no_scene();

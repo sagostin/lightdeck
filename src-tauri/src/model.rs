@@ -26,6 +26,23 @@ pub struct Show {
     pub midi: MidiSettings,
     pub active_room: Option<String>,
     pub autopilot: AutopilotSettings,
+    pub fades: FadeSettings,
+}
+
+/// How long one scene takes to fade into the next; 0 = cut. A scene can set its own (`Preset::fade_ms`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct FadeSettings {
+    /// Scenes you pick.
+    pub hand_ms: u32,
+    /// Scenes the autopilot picks, in beats. A drop cuts.
+    pub auto_beats: u32,
+}
+
+impl Default for FadeSettings {
+    fn default() -> Self {
+        Self { hand_ms: 1000, auto_beats: 4 }
+    }
 }
 
 // ---------- autopilot ----------
@@ -128,6 +145,9 @@ pub struct Preset {
     pub exclusive: bool,
     /// Parts of a track ("breakdown", "groove", "build", "drop") the autopilot uses this scene for.
     pub sections: Vec<String>,
+    /// How long it takes to fade in, instead of the show's setting; 0 = cut.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fade_ms: Option<u32>,
     /// Looks the scene puts fixtures in while it plays. They sit underneath the routes:
     /// routes still change those channels, and nothing needs releasing.
     pub looks: Vec<SceneLook>,

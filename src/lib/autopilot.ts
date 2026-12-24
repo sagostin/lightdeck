@@ -1,7 +1,7 @@
 // Autopilot helpers for the UI: what the sections mean, which scenes cover them, and an
 // offline guess of each scene's sections from its name and what it switches on.
 // The autopilot itself runs in the engine (src-tauri/src/autopilot.rs).
-import type { AutopilotPlan, AutopilotSettings, Preset, Route, Section, Show } from "./types";
+import type { AutopilotPlan, AutopilotSettings, FadeSettings, Preset, Route, Section, Show } from "./types";
 import { clone } from "./clone";
 
 export const SECTIONS: { id: Section; name: string; color: string; hint: string }[] = [
@@ -18,6 +18,19 @@ export const DEFAULT_AUTOPILOT: AutopilotSettings = { min_bars: 8, max_bars: 32,
 export function autopilotSettings(show: Show): AutopilotSettings {
   show.autopilot ??= { ...DEFAULT_AUTOPILOT };
   return show.autopilot;
+}
+
+export const DEFAULT_FADES: FadeSettings = { hand_ms: 1000, auto_beats: 4 };
+/** How long scenes take to fade, filled in if the show predates it. */
+export function fadeSettings(show: Show): FadeSettings {
+  show.fades ??= { ...DEFAULT_FADES };
+  return show.fades;
+}
+/** Choices for a fade time, always including the one that's set. */
+export function fadeTimes(set?: number | null): { ms: number; name: string }[] {
+  const all = new Set([0, 500, 1000, 2000, 4000, 8000]);
+  if (set != null) all.add(set);
+  return [...all].sort((a, b) => a - b).map((ms) => ({ ms, name: ms ? `${ms / 1000} s` : "Cut" }));
 }
 
 /** Scenes per section. */

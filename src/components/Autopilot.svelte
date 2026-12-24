@@ -5,12 +5,13 @@
   //  - "compact": the switch on the Live screen
   import { invoke } from "@tauri-apps/api/core";
   import { app, toast } from "../lib/store.svelte";
-  import { SECTIONS, autopilotSettings, coverageNote, guessAll, sectionInfo } from "../lib/autopilot";
+  import { SECTIONS, autopilotSettings, coverageNote, fadeSettings, fadeTimes, guessAll, sectionInfo } from "../lib/autopilot";
   import type { Section, SectionRule } from "../lib/types";
 
   let { mode = "bar", onsettings }: { mode?: "bar" | "settings" | "compact"; onsettings?: () => void } = $props();
   const show = app.show!;
   const settings = autopilotSettings(show);
+  const fades = fadeSettings(show);
   const st = $derived(app.autopilot);
   const sceneName = (id: string | null | undefined) => show.presets.find((p) => p.id === id)?.name ?? "—";
   const note = $derived(coverageNote(show));
@@ -116,6 +117,22 @@
     <span class="small muted">
       {settings.phrase_bars ? `In a build, the lights fade over the last bar of each ${settings.phrase_bars}-bar phrase and come back on the beat. A longer build dips more than once.` : "Dimming before a drop needs phrases."}
     </span>
+
+    <h3>Fades between scenes</h3>
+    <div class="grid">
+      <label for="fade-auto">When the autopilot switches</label>
+      <select id="fade-auto" bind:value={fades.auto_beats}>
+        <option value={0}>Cut</option>
+        {#each [...new Set([1, 2, 4, 8, 16, fades.auto_beats])].filter((n) => n > 0).sort((a, b) => a - b) as n}
+          <option value={n}>{n % 4 ? `${n} beat${n === 1 ? "" : "s"}` : `${n / 4} bar${n === 4 ? "" : "s"}`}</option>
+        {/each}
+      </select>
+      <label for="fade-hand">When you pick a scene</label>
+      <select id="fade-hand" bind:value={fades.hand_ms}>
+        {#each fadeTimes(fades.hand_ms) as f}<option value={f.ms}>{f.name}</option>{/each}
+      </select>
+    </div>
+    <span class="small muted">Drops cut, and so do pads you hold. A scene can have its own fade time, set on its page.</span>
 
     <h3>Limits per section</h3>
     <span class="small muted">

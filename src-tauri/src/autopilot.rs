@@ -311,7 +311,8 @@ impl Autopilot {
                         (scenes(&s), s.autopilot.clone())
                     };
                     let forced = me.forced();
-                    let switch = {
+                    let bpm = features.lock().unwrap().bpm;
+                    let (switch, playing_section) = {
                         let mut i = me.inner.lock().unwrap();
                         let section = i.detector.section;
                         me.publish(section);
@@ -341,10 +342,10 @@ impl Autopilot {
                         if let Some((_, why)) = &r {
                             i.reason = why.clone();
                         }
-                        r
+                        (r, forced.unwrap_or(section).to_string())
                     };
                     if let Some((preset, _)) = switch {
-                        let _ = tx.send(Input::Autopilot { preset });
+                        let _ = tx.send(Input::Autopilot { preset, section: playing_section, bpm });
                     }
                     me.emit();
                 }

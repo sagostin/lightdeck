@@ -9,6 +9,7 @@ mod audio;
 mod control;
 mod midi;
 mod engine;
+mod fade;
 mod model;
 mod project;
 mod punch;
@@ -726,6 +727,7 @@ fn default_show() -> Show {
         midi: MidiSettings::default(),
         active_room: Some("room-main".into()),
         autopilot: AutopilotSettings::default(),
+        fades: Default::default(),
     }
 }
 
@@ -789,6 +791,7 @@ pub fn run() {
                 app.handle().clone(),
                 pilot.clone(),
                 engine.scene.clone(),
+                engine.changes.clone(),
             );
             pilot.start(app.handle().clone(), engine.show.clone(), audio.features.clone(), control_tx.clone());
             let (midi_tx, midi_rx) = std::sync::mpsc::channel::<midi::MidiEvent>();
