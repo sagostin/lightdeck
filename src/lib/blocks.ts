@@ -113,6 +113,8 @@ export interface BlockUse {
   sections?: Section[];
   /** Different settings in some sections, e.g. faster with peak looks in the drop. */
   variants?: Partial<Record<Section, Variant>>;
+  /** Ids of the routes built from it, by part ("" = the main one, or a section), so they stay the same when blocks move. */
+  routes?: Record<string, string>;
 }
 /** Settings a block can change per section. */
 export type Variant = Partial<Pick<BlockUse, "speed" | "sound" | "palette" | "tag">>;
@@ -191,7 +193,7 @@ const pick = <T,>(s: Speed, slow: T, medium: T, fast: T) => (s === "slow" ? slow
 export interface BuildOptions { genre: Genre | null; moods?: [string, string]; title: string }
 
 /** Turn scenes of blocks into a plan: one route per block, one scene preset per scene. */
-export function buildScenes(show: Show, scenes: SceneSpec[], opts: BuildOptions): { plan: Plan; skipped: string[] } {
+export function buildScenes(show: Show, scenes: SceneSpec[], opts: BuildOptions): { plan: Plan; skipped: string[]; from: { block: number; part: string }[] } {
   const rig = analyseRig(show);
   const palettes: Palette[] = [];
   const [calmName, hotName] = opts.moods ?? moodsFor(opts.genre);
@@ -234,10 +236,12 @@ export function buildScenes(show: Show, scenes: SceneSpec[], opts: BuildOptions)
 
   const routes: Route[] = [];
   const skipped: string[] = [];
+  /** Which block and part each route comes from. */
+  const from: { block: number; part: string }[] = [];
   let n = 0;
   for (const [si, scene] of scenes.entries()) {
     const used = new Map<string, number>();
-    for (const part of scene.blocks.flatMap(blockParts)) {
+    for (const { block, ...part } of scene.blocks.flatMap((b, block) => blockParts(b).map((p) => ({ ...p, block })))) {
       const u = part.use;
       const d = blockDef(u.block);
       if (!d) continue;
@@ -302,6 +306,7 @@ export function buildScenes(show: Show, scenes: SceneSpec[], opts: BuildOptions)
       const base = [d.name, where, part.label].filter(Boolean).join(" · ");
       const count = (used.get(base) ?? 0) + 1;
       used.set(base, count);
+      from.push({ block, part: part.label });
       routes.push({
         id: `t-r${++n}`, name: count > 1 ? `${base} ${count}` : base, group: scene.name, enabled: false, source: src,
         ...target, channel: "", focus: "", falloff: false, action, cooldown_ms: 0, every: 1, probability: 1, ...extra,
@@ -331,6 +336,7 @@ export function buildScenes(show: Show, scenes: SceneSpec[], opts: BuildOptions)
   ].filter(Boolean);
   return {
     skipped,
+    from,
     plan: {
       title: opts.title,
       summary: `${names.length} scene${names.length === 1 ? "" : "s"}: ${names.join(", ")}. ${names[0] ?? ""} starts on; recall the scene presets to move between them.` +

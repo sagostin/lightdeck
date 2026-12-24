@@ -185,3 +185,83 @@ test("looks with the same name on different patterns are told apart", () => {
   assert.equal(rowLook(p, row), "twin-b");
   assert.ok(row.looks.filter((l) => l.name !== "Twin").every((l) => l.value === l.name), "unique names still pick by name, so they work across fixture types");
 });
+
+// ---------- fixes from the scenes review ----------
+import { blocksKey, sceneRoute } from "../src/lib/scenes.ts";
+
+const twoScenes = () => {
+  const s = clubRig({});
+  s.routes = []; s.presets = [];
+  for (const id of ["old", "new"]) { addBlockScene(s, id, id).blocks!.push(newBlock("strobe")); rebuildScene(s, id); }
+  return s;
+};
+
+test("another scene's own routes count as off unless this one turns them on", () => {
+  const s = twoScenes();
+  const [older, newer] = s.presets, theirs = ownedRoutes(s, "old")[0];
+  assert.equal(sceneRoute(newer, theirs), "off");
+  newer.routes[theirs.id] = true;
+  assert.equal(sceneRoute(newer, theirs), "on");
+  assert.equal(sceneRoute(older, theirs), "on");
+});
+
+test("the first block added to a playing scene starts on", () => {
+  const s = twoScenes();
+  const p = addBlockScene(s, "live", "Live");
+  p.blocks!.push(newBlock("wave"));
+  rebuildScene(s, "live", null, true);
+  assert.deepEqual(ownedRoutes(s, "live").map((r) => r.enabled), [true]);
+});
+
+test("a block's routes keep their ids when blocks are added, moved or removed", () => {
+  const s = twoScenes();
+  const p = s.presets[1];
+  const byName = () => Object.fromEntries(ownedRoutes(s, "new").map((r) => [r.name, r.id]));
+  p.blocks!.push(newBlock("wave"), newBlock("sparkle"));
+  rebuildScene(s, "new");
+  const first = byName();
+  assert.equal(new Set(Object.values(first)).size, 3);
+  s.controls = [{ ...s.controls[0], id: "pad", action: { type: "routes", routes: [first["Strobe"]] } } as (typeof s.controls)[number]];
+  p.blocks!.shift(); // the strobe goes
+  p.blocks!.reverse();
+  const key = blocksKey(p.blocks);
+  rebuildScene(s, "new");
+  assert.deepEqual(byName(), { Wave: first["Wave"], Sparkle: first["Sparkle"] });
+  assert.equal(blocksKey(p.blocks), key, "giving routes ids isn't an edit");
+  p.blocks!.push(newBlock("node_hop"));
+  rebuildScene(s, "new");
+  assert.notEqual(byName()["Node hop"], first["Strobe"], "the strobe pad doesn't get another block");
+  // two of the same kind: removing the first leaves the second its own id
+  p.blocks = [newBlock("strobe"), newBlock("strobe")];
+  rebuildScene(s, "new");
+  const second = byName()["Strobe 2"];
+  p.blocks.shift();
+  rebuildScene(s, "new");
+  assert.deepEqual(byName(), { Strobe: second });
+});
+
+test("scenes from before blocks kept ids keep their routes", () => {
+  const s = twoScenes();
+  const p = s.presets[1];
+  p.blocks!.push(newBlock("wave"));
+  rebuildScene(s, "new");
+  const ids = ownedRoutes(s, "new").map((r) => r.id);
+  for (const b of p.blocks!) delete b.routes;
+  p.blocks![0].target = "a"; // which renames its route
+  rebuildScene(s, "new");
+  assert.deepEqual(ownedRoutes(s, "new").map((r) => r.id), ids);
+});
+
+test("capture takes the looks and values of the scene that's playing", () => {
+  const s = twoScenes();
+  const [playing, p] = s.presets;
+  playing.looks = [{ target: { rooms: [], groups: [], fixtures: [] }, look: "Tunnel", heads: [] }];
+  playing.base = [{ fixture: "p1", channel: "dim", value: 5 }];
+  p.looks = [{ target: { rooms: [], groups: [], fixtures: [] }, look: "Not showing", heads: [] }];
+  const got = captureScene(s, p, { p1: { red: 9 } }, playing);
+  assert.deepEqual([got.looks, p.looks[0].look, p.base!.length], [1, "Tunnel", 2]);
+  p.looks[0].look = "Changed";
+  assert.equal(playing.looks[0].look, "Tunnel", "a copy, not shared");
+  captureScene(s, p, {}, p);
+  assert.equal(p.looks[0].look, "Changed", "recapturing the playing scene keeps its own");
+});

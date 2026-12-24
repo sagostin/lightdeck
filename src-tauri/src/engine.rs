@@ -14,7 +14,7 @@ use tauri::{AppHandle, Emitter};
 pub const FPS: u64 = 40;
 pub const PREVIEW_TTL: Duration = Duration::from_secs(3);
 
-type Key = (String, String); // (fixture id, channel key)
+pub type Key = (String, String); // (fixture id, channel key)
 
 pub struct Engine {
     pub show: Arc<RwLock<Show>>,
@@ -36,6 +36,8 @@ pub struct Engine {
     /// routes and the scene leave them alone, so only what you set there shows. Entries the
     /// UI stops refreshing expire after PREVIEW_TTL, like previews.
     pub browsing: Arc<Mutex<HashMap<String, Instant>>>,
+    /// Routes to run once now (the Test button).
+    pub tests: Arc<Mutex<Vec<String>>>,
 }
 
 #[derive(Serialize, Clone)]
@@ -47,7 +49,24 @@ pub struct Frame {
     pub send_errors: Vec<String>,
     /// Routes another route has switched for now: route id -> on.
     pub switched: HashMap<String, bool>,
+    /// What each route is doing: route id -> status.
+    pub routes: HashMap<String, RouteStatus>,
 }
+
+/// What a route is doing, for the Routes screen.
+#[derive(Serialize, Clone, Default, Debug, PartialEq)]
+pub struct RouteStatus {
+    /// How many times it has acted (after Every, Cooldown and Chance).
+    pub fires: u64,
+    /// Why it isn't running: "off", "section" (not one it plays in), "strobe" (not allowed in
+    /// this section), "targets" (nothing to drive); "" = running.
+    pub why: &'static str,
+    /// Milliseconds of cooldown left.
+    pub wait_ms: u32,
+}
+
+/// How long the Test button runs a route that's off, so a flash or strobe is seen through.
+const TEST_FOR: Duration = Duration::from_secs(2);
 
 #[derive(Default)]
 struct RouteState {
@@ -65,6 +84,10 @@ struct RouteState {
     colors: HashMap<String, ([u8; 3], [u8; 3], Instant)>,
     /// (fixture, started, colour)
     sparkles: Vec<(String, Instant, [u8; 3])>,
+    /// Times the route has acted.
+    fires: u64,
+    /// When it was last tested by hand.
+    tested: Option<Instant>,
     strobe_until: Option<Instant>,
     /// Where the strobe is in its current flash, 0..1 (None = not strobing).
     strobe: Option<f32>,
@@ -209,6 +232,9 @@ struct Runtime {
     limited: HashMap<Key, (u8, Instant)>,
     clock: Option<Instant>,
     switched: HashMap<String, Switched>,
+    status: HashMap<String, RouteStatus>,
+    /// Routes being tested by hand: until when, and whether it still has to act.
+    testing: HashMap<String, (Instant, bool)>,
     /// Fixtures open in the pattern browser this frame.
     browsing: std::collections::HashSet<String>,
 }
@@ -222,12 +248,14 @@ impl Engine {
         let section = Arc::new(AtomicU8::new(1)); // groove
         let scene = Arc::new(Mutex::new(None));
         let browsing = Arc::new(Mutex::new(HashMap::new()));
+        let tests = Arc::new(Mutex::new(vec![]));
         let (s, m, b, ms, pv, sec, sc, br) = (show.clone(), manual.clone(), blackout.clone(), master.clone(), preview.clone(), section.clone(), scene.clone(), browsing.clone());
+        let te = tests.clone();
         std::thread::Builder::new()
             .name("engine".into())
-            .spawn(move || run(app, s, features, m, b, ms, pv, sec, sc, br, zb, dark))
+            .spawn(move || run(app, s, features, m, b, ms, pv, sec, sc, br, te, zb, dark))
             .expect("spawn engine");
-        Self { show, manual, blackout, master, preview, section, scene, browsing }
+        Self { show, manual, blackout, master, preview, section, scene, browsing, tests }
     }
 }
 
@@ -242,6 +270,7 @@ fn run(
     section: Arc<AtomicU8>,
     scene: Arc<Mutex<Option<(String, Instant)>>>,
     browsing: Arc<Mutex<HashMap<String, Instant>>>,
+    tests: Arc<Mutex<Vec<String>>>,
     zb: Arc<Zigbee>,
     dark: Arc<AtomicBool>,
 ) {
@@ -266,6 +295,9 @@ fn run(
             b.retain(|_, seen| seen.elapsed() < PREVIEW_TTL);
             b.keys().cloned().collect()
         };
+        for id in tests.lock().unwrap().drain(..) {
+            rt.testing.insert(id, (Instant::now() + TEST_FOR, true));
+        }
         // Rehearsing: the screen gets the show, the real lights a blacked-out one.
         let keep_dark = dark.load(Ordering::Relaxed);
         let (universes, fixtures_out, lights_out) = {
@@ -295,7 +327,7 @@ fn run(
         if tick % 2 == 0 {
             let _ = app.emit(
                 "frame",
-                Frame { features: feat, fixtures: fixtures_out, blackout: bo, send_errors, switched },
+                Frame { features: feat, fixtures: fixtures_out, blackout: bo, send_errors, switched, routes: rt.status.clone() },
             );
         }
         let now = Instant::now();
@@ -416,13 +448,30 @@ fn compute(
     });
     // When the random value a channel shows was picked, so the newest pick wins.
     let mut picked_at: HashMap<Key, Instant> = HashMap::new();
+    rt.status.clear();
+    rt.testing.retain(|_, (until, _)| *until > now);
     for route in &show.routes {
         let enabled = rt.switched.get(&route.id).map(|sw| sw.on).unwrap_or(route.enabled);
-        let runs = enabled
-            && (route.sections.is_empty() || route.sections.iter().any(|s| s == section))
-            && (rule.strobe || !matches!(route.action, RouteAction::Strobe { .. }));
+        // The Test button runs a route whether or not it's on or in its section, but never
+        // against the section's limits.
+        let (testing, test_now) = match rt.testing.get_mut(&route.id) {
+            Some((_, act)) => (true, std::mem::take(act)),
+            None => (false, false),
+        };
+        let why = if !rule.strobe && matches!(route.action, RouteAction::Strobe { .. }) && (enabled || testing) {
+            "strobe"
+        } else if testing {
+            ""
+        } else if !enabled {
+            "off"
+        } else if !(route.sections.is_empty() || route.sections.iter().any(|s| s == section)) {
+            "section"
+        } else {
+            ""
+        };
         let st = rt.routes.entry(route.id.clone()).or_default();
-        if !runs {
+        let status = rt.status.entry(route.id.clone()).or_insert(RouteStatus { fires: st.fires, why, wait_ms: 0 });
+        if !why.is_empty() {
             rt.held.retain(|_, (id, _)| id != &route.id);
             follow(&route.source, feat, &mut st.last_counter, &mut st.last_level);
             for (k, mo) in &route.motions {
@@ -458,6 +507,7 @@ fn compute(
         };
         // (a route that only switches other routes needs no fixtures of its own)
         if targets.is_empty() && fx_targets.is_empty() && look_targets.is_empty() && route.switches.is_empty() {
+            status.why = "targets";
             continue;
         }
         let dt = st.last_tick.map(|t| now.duration_since(t).as_secs_f32()).unwrap_or(0.0).min(0.2);
@@ -493,11 +543,20 @@ fn compute(
                 .unwrap_or(true);
             let prob = if route.probability <= 0.0 { 1.0 } else { route.probability };
             triggered = clock_count(route, feat).unwrap_or(st.events) % every == 0 && cooled && fastrand::f32() <= prob;
-            if triggered {
-                st.last_fire = Some(now);
-                st.fire_beat = feat.beats as f32 + feat.beat_phase;
-            }
         }
+        if test_now {
+            triggered = true;
+            st.events += 1;
+            st.tested = Some(now);
+        }
+        if triggered {
+            st.fires += 1;
+            st.last_fire = Some(now);
+            st.fire_beat = feat.beats as f32 + feat.beat_phase;
+        }
+        status.fires = st.fires;
+        let since = st.last_fire.map(|t| now.duration_since(t).as_millis() as u32).unwrap_or(u32::MAX);
+        status.wait_ms = route.cooldown_ms.saturating_sub(since);
 
         // switch other routes on, off or over
         if triggered {
@@ -523,10 +582,9 @@ fn compute(
         let pairs = || targets.iter().flat_map(|(fx, keys)| keys.iter().map(move |k| (*fx, k)));
         match &route.action {
             RouteAction::Modulate { min, max, smoothing } => {
-                let lvl = source_level(&route.source, feat).unwrap_or_else(|| {
-                    // counters: decaying pulse based on time since last fire
-                    st.last_fire.map(|t| (1.0 - now.duration_since(t).as_secs_f32() * 4.0).max(0.0)).unwrap_or(0.0)
-                });
+                // counters (and tests): a decaying pulse based on time since the last one
+                let pulse = |t: Option<Instant>| t.map(|t| (1.0 - now.duration_since(t).as_secs_f32() * 4.0).max(0.0)).unwrap_or(0.0);
+                let lvl = source_level(&route.source, feat).map(|l| l.max(pulse(st.tested))).unwrap_or_else(|| pulse(st.last_fire));
                 for (fx, key) in pairs() {
                     let s = st.smoothed.entry(format!("{}/{key}", fx.id)).or_insert(0.0);
                     let a = smoothing.clamp(0.0, 0.98);
@@ -615,7 +673,10 @@ fn compute(
                     }
                     st.strobe_until.map(|u| now < u).unwrap_or(false)
                 } else {
-                    source_level(&route.source, feat).unwrap_or(0.0) > *threshold
+                    if test_now {
+                        st.strobe_until = Some(now + Duration::from_millis(*burst_ms as u64));
+                    }
+                    source_level(&route.source, feat).unwrap_or(0.0) > *threshold || st.strobe_until.is_some_and(|u| now < u)
                 };
                 if active {
                     let on = strobe_step(&mut st.strobe, per_sec * dt, duty.clamp(0.05, 0.9));
@@ -658,7 +719,7 @@ fn compute(
             }
             RouteAction::Twinkle { palette, amount, decay_ms, base } => {
                 let cols = palette_colors(show, palette);
-                let spawn = if source_counter(&route.source, feat).is_some() {
+                let spawn = if test_now || source_counter(&route.source, feat).is_some() {
                     if triggered { amount.max(1.0).round() as usize } else { 0 }
                 } else {
                     st.accum += amount * source_level(&route.source, feat).unwrap_or(0.0) * dt;
@@ -740,7 +801,7 @@ fn compute(
                     let too_long = *max_ms > 0 && !resting && cur.as_ref().is_some_and(|(_, _, started, _)| now.duration_since(*started).as_millis() >= *max_ms as u128);
                     let rest_over = resting && *rest_ms > 0 && !held;
                     let wrong_section = !held && !resting && *follow_section && cur.as_ref().is_some_and(|(id, ..)| !cands.iter().any(|l| &l.id == id));
-                    if ((triggered && !held) || too_long || rest_over || wrong_section) && !cands.is_empty() {
+                    if ((triggered && (!held || test_now)) || too_long || rest_over || wrong_section) && !cands.is_empty() {
                         if *rest > 0.0 && !resting && !wrong_section && cur.is_some() && fastrand::f32() < *rest {
                             st.looks.insert(fx.id.clone(), (String::new(), now + Duration::from_millis(*rest_ms as u64), now, st.events));
                         } else {
@@ -780,7 +841,7 @@ fn compute(
                 for (fx, key) in pairs() {
                     let k = (fx.id.clone(), key.clone());
                     let held = rt.held.get(&k).is_some_and(|(_, until)| now < *until);
-                    if triggered && !held {
+                    if triggered && (!held || test_now) {
                         if let Some(v) = pick_random(show, &profiles, fx, key, tags) {
                             st.picks.insert(k.clone(), (v, now));
                             rt.held.insert(k.clone(), (route.id.clone(), now + Duration::from_millis(*hold_ms as u64)));
@@ -1365,6 +1426,67 @@ mod tests {
         s.routes[0].enabled = true; // both running: the newest pick shows
         assert_eq!(red(&s, 3.1, 6), 10);
         assert_eq!(red(&s, 3.2, 7), 200);
+    }
+
+    #[test]
+    fn routes_say_what_they_are_doing() {
+        let mut s = effect_show(RouteAction::Flash { on: 255, off: 0, decay_ms: 100 }, "kick");
+        s.routes[0].channel = "dimmer".into();
+        s.routes[0].cooldown_ms = 60_000;
+        let mut rt = Runtime::default();
+        let mut status = |s: &Show, kicks| {
+            run_once(s, &kick_features(1.0, kicks, false), &mut rt);
+            rt.status["r"].clone()
+        };
+        assert_eq!(status(&s, 5), RouteStatus::default());
+        let st = status(&s, 6);
+        assert_eq!((st.fires, st.why), (1, ""));
+        assert!(st.wait_ms > 59_000);
+        assert_eq!(status(&s, 7).fires, 1, "cooling down");
+        s.routes[0].sections = vec!["drop".into()];
+        assert_eq!(status(&s, 7).why, "section");
+        s.routes[0].enabled = false;
+        assert_eq!(status(&s, 7).why, "off");
+        s.routes[0].enabled = true;
+        s.routes[0].sections.clear();
+        s.routes[0].channel = "nope".into();
+        assert_eq!(status(&s, 7).why, "targets");
+        s.routes[0].action = RouteAction::Strobe { rate: "4".into(), hz: 10.0, duty: 0.3, burst_ms: 100, threshold: 0.5 };
+        s.autopilot.rules.insert("groove".into(), SectionRule { strobe: false, ..Default::default() });
+        assert_eq!(status(&s, 7).why, "strobe");
+    }
+
+    #[test]
+    fn testing_a_route_runs_it_once_even_when_off() {
+        let quiet = kick_features(1.5, 5, false);
+        for (source, action) in [
+            ("kick", RouteAction::Flash { on: 255, off: 0, decay_ms: 500 }),
+            ("level", RouteAction::Modulate { min: 0, max: 255, smoothing: 0.0 }),
+            ("level", RouteAction::Strobe { rate: "4".into(), hz: 10.0, duty: 0.3, burst_ms: 500, threshold: 0.5 }),
+            ("level", RouteAction::Twinkle { palette: "pal-ice".into(), amount: 60.0, decay_ms: 500, base: 0 }),
+        ] {
+            let mut s = effect_show(action, source);
+            s.routes[0] = Route { channel: "dimmer".into(), enabled: false, every: 9, sections: vec!["drop".into()], ..s.routes[0].clone() };
+            s.fixtures.truncate(1);
+            s.profiles.iter_mut().flat_map(|p| &mut p.channels).for_each(|c| c.default = 0);
+            let mut rt = Runtime::default();
+            let dark = run_once(&s, &quiet, &mut rt)["a"][0];
+            rt.testing.insert("r".into(), (Instant::now() + TEST_FOR, true));
+            let lit = run_once(&s, &quiet, &mut rt)["a"][0];
+            assert!(dark == 0 && lit > 200, "{:?}: {dark} -> {lit}", s.routes[0].action);
+            run_once(&s, &quiet, &mut rt);
+            assert_eq!(rt.status["r"].fires, 1);
+            rt.testing.get_mut("r").unwrap().0 = Instant::now(); // time's up
+            run_once(&s, &quiet, &mut rt);
+            assert_eq!(rt.status["r"].why, "off");
+        }
+        // the section's strobe limit still holds
+        let mut s = effect_show(RouteAction::Strobe { rate: "4".into(), hz: 10.0, duty: 0.3, burst_ms: 500, threshold: 0.5 }, "kick");
+        s.autopilot.rules.insert("groove".into(), SectionRule { strobe: false, ..Default::default() });
+        let mut rt = Runtime::default();
+        rt.testing.insert("r".into(), (Instant::now() + TEST_FOR, true));
+        run_once(&s, &quiet, &mut rt);
+        assert_eq!((rt.status["r"].why, rt.status["r"].fires), ("strobe", 0));
     }
 
     /// A kick on every beat at 120 BPM.

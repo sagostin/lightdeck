@@ -194,6 +194,11 @@ export function startDemoFeed() {
       fixtures,
       blackout: false,
       send_errors: [],
+      routes: Object.fromEntries(show.routes.map((r) => [r.id, {
+        fires: r.enabled ? Math.floor(beats / (r.source === "energy" ? 64 : r.source === "hat" ? 1 : r.every || 1)) : 0,
+        why: !r.enabled ? "off" : r.sections?.length && !r.sections.includes((app.autopilot?.section ?? "groove") as Section) ? "section" : "",
+        wait_ms: r.cooldown_ms ? Math.max(0, r.cooldown_ms - (secs * 1000) % 60000) : 0,
+      }])),
     };
     app.frame = frame;
     demoAutopilot(beats, kick);
@@ -221,5 +226,6 @@ function demoAutopilot(beats: number, kick: number) {
     ap.bars_in_scene = 0;
     ap.reason = `${section} detected`;
     app.activePresets = [fits[0].id];
+    app.scene = fits[0].id;
   }
 }

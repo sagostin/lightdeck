@@ -87,7 +87,7 @@ A preset holds channels you've set by hand, as manual overrides: they win over r
 2. Enter a name and click **Save current look**. Tick *with route states* to also record which routes are on.
 3. **Recall** applies it: its values become manual overrides, so routes leave those channels alone until released. **replace others** clears every other manual value first. **Update from current** re-saves it from what's set now.
 
-Recall a preset or a scene from a pad or key with the *Recall scene or preset* action. With **While held**, it applies only while the pad is down, which is useful for a quick hit. With **Toggle**, a second press takes it off again.
+Recall a preset or a scene from a pad or key with the *Recall scene or preset* action. With **While held**, it applies only while the pad is down, which is useful for a quick hit. With **Toggle**, a second press takes it off again. Either way, taking a scene off goes back to the scene that played before it, with its routes; routes you switched in the meantime stay as you left them.
 
 ## Controller setup
 

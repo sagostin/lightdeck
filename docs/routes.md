@@ -186,10 +186,19 @@ Routes run top to bottom each frame (40 times a second), so **later routes overr
 
 After routes come manual sliders and presets, then [limits](rooms-and-patch.md#limits), then the master fader and blackout.
 
+## Reading the list
+
+Each route is one line: its place in the run order, an on/off box, a lamp, its name, and what it does. Click the line to open its settings.
+
+- **The lamp** flashes each time the route acts, and is hollow while the route isn't running.
+- **A note on the right** says why a route that's on isn't showing: it waits for another section, is cooling down, is held by hand, has nothing to drive, or is **covered by** a later route that sets all the same channels.
+- **Test** runs the route once now, even if it's off or outside its sections, on the real lights. A section's strobe and fog limits, and blackout, still apply.
+- Changing a route's action and back keeps the first action's settings until you quit LightDeck.
+
 ## Organising routes
 
 - Give routes a **Group** name (with suggestions from your existing groups).
 - **Group by**: your groups, device type, fixture or group, room, audio source, channel type, or nothing. Each heading has **All on** / **All off** and can be collapsed.
-- **Sort** by run order (↑ ↓ to reorder), name or source.
+- **Sort** by run order, name or source. In run order, drag a route by its handle (⠿), or focus the handle and press ↑ or ↓, to move it within its group. The numbers show the order across all groups.
 - **Search** across names, groups, channels, sources and fixtures.
 - On the **Live** screen, click a route to toggle it. You can also map routes and route groups to MIDI pads or keys (see [Live control](control.md)).

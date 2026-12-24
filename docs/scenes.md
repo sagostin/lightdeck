@@ -20,7 +20,7 @@ The scene page lists your rig: **Whole rig** (routes aimed at everything), each 
 
 Looks and set values sit **underneath** the routes. Routes still play on top (a rotation or strobe route over a laser look), and nothing needs releasing: the next scene takes over. That's the difference from a [preset](control.md#presets), whose values are manual overrides that win over routes until released.
 
-**Capture the rig as it is now** is the quick way to make a scene: set things up live (switch routes on the Routes or Live screen, set channels on Patch, try looks in the pattern browser), then click it. The scene saves which routes are on and every value set by hand, gives those channels back so the scene holds them, and starts playing. Capture again to update it.
+**Capture the rig as it is now** is the quick way to make a scene: set things up live (switch routes on the Routes or Live screen, set channels on Patch, try looks in the pattern browser), then click it. The scene saves which routes are on and every value set by hand (plus the looks and values of the scene playing, if that's another one), gives those channels back so the scene holds them, and starts playing. Capture again to update it.
 
 ## Making scenes
 
@@ -58,7 +58,7 @@ Blocks your rig can't drive (lasers without saved looks, no fog machine) are gre
 
 ### Recalling and pads
 
-**Recall** on a scene (here, on Live, or from a pad or key) turns its routes on and the other scenes' routes off. **+ MIDI pad** and **+ Key** on a scene add a control that recalls it and start Learn: press the pad or key. **Other routes this scene switches** sets any other route groups On, Off or leave (—) for this scene, for routes you made by hand.
+**Recall** on a scene (here, on Live, or from a pad or key) turns its routes on and switches off routes built for other scenes. Routes you made by hand and left at — stay as they are. One scene plays at a time: the last one's looks and hand-set values go with it. A pad set to **While held** or **Toggle** goes back to the scene before when you let go or press it again. **+ MIDI pad** and **+ Key** on a scene add a control that recalls it and start Learn: press the pad or key. **Other routes this scene switches** sets any other route groups On, Off or leave (—) for this scene, for routes you made by hand.
 
 ## Sections
 
@@ -124,7 +124,7 @@ If no scene is tagged for a section, it uses the nearest one: a drop with no dro
 
 ### How the autopilot hears the music
 
-Each bar, LightDeck compares the bar's loudness with what it heard over the last couple of minutes (so it adapts to quiet and loud rooms and to the input gain), checks whether the kick (the first band on the [Audio](audio.md) screen) is playing, and whether loudness has been rising for a few bars. A section has to last two bars before it counts, except a drop, which counts straight away. Section detection always runs, so block sections and limits follow the music even with the autopilot off.
+Each bar, LightDeck compares the bar's loudness with what it heard over the last couple of minutes (so it adapts to quiet and loud rooms and to the input gain), checks whether the kick (the band that detects kick drums, or else the first one on the [Audio](audio.md) screen) is playing, and whether loudness has been rising for a few bars. A section has to last two bars before it counts, except a drop, which counts straight away. Section detection always runs, so block sections and limits follow the music even with the autopilot off.
 
 ## Templates
 

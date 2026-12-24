@@ -1,4 +1,16 @@
+<script module lang="ts">
+  // Kept across view switches: which routes are open, and each route's settings for actions
+  // it had before, so switching the action and back doesn't lose them.
+  const ui = $state({ open: {} as Record<string, boolean> });
+  const before = new Map<string, unknown>();
+</script>
+
 <script lang="ts">
+  import { invoke } from "@tauri-apps/api/core";
+  import { tick } from "svelte";
+  import RouteLamp from "../components/RouteLamp.svelte";
+  import { coveredBy, moveRoute, routeNote } from "../lib/routes";
+  import { sectionInfo } from "../lib/autopilot";
   import Tags from "../components/Tags.svelte";
   import ConfirmButton from "../components/ConfirmButton.svelte";
   import TargetPicker from "../components/TargetPicker.svelte";
@@ -290,36 +302,116 @@
       if (!m.has(k)) m.set(k, []);
       m.get(k)!.push(x);
     }
+    // in run order, groups come in the order they first run
+    if (sortBy === "order") return [...m.entries()];
     return [...m.entries()].sort(([a], [b]) => (a === "Ungrouped" ? 1 : b === "Ungrouped" ? -1 : a.localeCompare(b)));
   });
   const groupNames = $derived([...new Set(show.routes.map((r) => r.group.trim()).filter(Boolean))].sort());
   function setAll(items: { r: Route }[], on: boolean) { for (const { r } of items) r.enabled = on; }
 
-  function addRoute(group = "") {
+  async function addRoute(group = "") {
+    const id = uid("r");
     show.routes.push({
-      id: uid("r"), name: "", group: group === "Ungrouped" ? "" : group, enabled: true, source: show.audio.bands[0]?.id ?? "beat", rooms: [], fixtures: [], groups: [], channel: "", focus: "", falloff: false,
+      id, name: "", group: group === "Ungrouped" ? "" : group, enabled: true, source: show.audio.bands[0]?.id ?? "beat", rooms: [], fixtures: [], groups: [], channel: "", focus: "", falloff: false,
       action: ACTIONS[0].make(), cooldown_ms: 0, every: 1, probability: 1,
     });
+    // open it where you can see it
+    search = "";
+    collapsed = {};
+    ui.open[id] = true;
+    await tick();
+    const row = document.querySelector<HTMLElement>(`[data-route="${id}"]`);
+    row?.scrollIntoView({ block: "start", behavior: "smooth" });
+    row?.querySelector<HTMLInputElement>(".rname")?.focus({ preventScroll: true });
   }
   /** After changing targets, keep the channel if the new targets still have it. */
   function retarget(r: Route) {
     if (r.channel && !routeFixtures(r).some((f) => fixtureHasChannel(f, r.channel))) r.channel = "";
   }
   function setAction(r: Route, type: string) {
-    r.action = ACTIONS.find((a) => a.type === type)!.make();
+    before.set(`${r.id}|${r.action.type}`, $state.snapshot(r.action));
+    r.action = (before.get(`${r.id}|${type}`) as RouteAction | undefined) ?? ACTIONS.find((a) => a.type === type)!.make();
   }
-  function move(i: number, d: number) {
-    const j = i + d;
-    if (j < 0 || j >= show.routes.length) return;
-    [show.routes[i], show.routes[j]] = [show.routes[j], show.routes[i]];
+
+  // ----- run order: drag a route's handle, or focus it and use the arrow keys -----
+  // (pointer events, not HTML drag and drop, which the desktop window takes for files)
+  let drag = $state<{ id: string; group: string; over: string; after: boolean } | null>(null);
+  let scroller: ReturnType<typeof setInterval> | undefined;
+  let pointerY = 0;
+  const rowsIn = (group: string) => [...document.querySelectorAll<HTMLElement>("[data-route]")].filter((el) => el.dataset.group === group);
+  function aim() {
+    if (!drag) return;
+    const rows = rowsIn(drag.group);
+    const hit = rows.find((el) => pointerY < el.getBoundingClientRect().bottom) ?? rows.at(-1);
+    if (!hit) return;
+    const box = hit.getBoundingClientRect();
+    drag.over = hit.dataset.route!;
+    drag.after = pointerY > box.top + box.height / 2;
   }
+  function grab(e: PointerEvent, id: string, group: string) {
+    if (e.button !== 0) return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    drag = { id, group, over: id, after: false };
+    pointerY = e.clientY;
+    const view = (e.currentTarget as HTMLElement).closest<HTMLElement>(".view");
+    clearInterval(scroller);
+    scroller = setInterval(() => {
+      if (!view || !drag) return;
+      const box = view.getBoundingClientRect();
+      const by = pointerY < box.top + 40 ? -10 : pointerY > box.bottom - 40 ? 10 : 0;
+      if (by) { view.scrollTop += by; aim(); }
+    }, 16);
+  }
+  function dragTo(e: PointerEvent) {
+    if (!drag) return;
+    pointerY = e.clientY;
+    aim();
+  }
+  function drop(keep: boolean) {
+    clearInterval(scroller);
+    if (drag && keep) show.routes = moveRoute(show.routes, drag.id, drag.over, drag.after);
+    drag = null;
+  }
+  $effect(() => () => clearInterval(scroller));
+  async function nudge(e: KeyboardEvent, id: string, items: { r: Route }[]) {
+    const d = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const to = items[items.findIndex((x) => x.r.id === id) + d];
+    if (!to) return;
+    show.routes = moveRoute(show.routes, id, to.r.id, d > 0);
+    await tick();
+    document.querySelector<HTMLElement>(`[data-route="${id}"] .handle`)?.focus();
+  }
+
+  // ----- what each route is doing -----
+  const statusOf = (r: Route) => app.frame?.routes?.[r.id];
+  // (a string, so routes are only compared again when a different set is running)
+  const runningIds = $derived(show.routes.filter((r) => (statusOf(r) ? statusOf(r)!.why === "" : r.enabled)).map((r) => r.id).join("\n"));
+  const covered = $derived.by(() => {
+    const on = new Set(runningIds.split("\n"));
+    return coveredBy(show.routes.filter((r) => on.has(r.id)), { fixtures: routeFixtures, channels: modeChannels });
+  });
+  function noteFor(r: Route) {
+    const held = heldBy(r).length;
+    const band = show.audio.bands.find((b) => b.id === r.source.replace(/\.level$/, ""));
+    return routeNote(statusOf(r), {
+      missing: missingBand(show, r.source), silenced: band && !band.enabled ? band.name : "",
+      plays: (r.sections ?? []).map((s) => sectionInfo(s)?.name ?? s), section: sectionInfo(app.autopilot?.section ?? "groove")?.name ?? "this section",
+      held, fixtures: routeFixtures(r).length, coveredBy: covered[r.id] ? `“${routeName(covered[r.id])}”` : "",
+    });
+  }
+  const actionLabel = (r: Route) => ACTIONS.find((a) => a.type === r.action.type)!.label.replace(/ \(.*\)$/, "");
+  /** The sound that drives it is a level, or it's a wave: it doesn't act hit by hit. */
+  const usesHits = (r: Route) => r.action.type !== "wave" || !!r.switches?.length || Object.keys(r.motions ?? {}).length > 0;
+  const sceneOf = (r: Route) => (r.scene ? show.presets.find((p) => p.id === r.scene)?.name : undefined);
 </script>
 
 <div class="wrap">
   <div class="col grow">
     <div class="row">
       <h2 class="grow">Routes</h2>
-      <span class="muted small">Later routes override earlier ones on the same channel. Fixture limits always apply last.</span>
+      <span class="muted small">Routes run in number order: where two set the same channel, the higher number wins. Fixture limits apply last.</span>
       <button class="primary" onclick={() => addRoute()}>Add route</button>
     </div>
     <div class="row toolbar">
@@ -330,8 +422,7 @@
         <option value="order">Run order</option><option value="name">Name</option><option value="source">Source</option>
       </select>
       <input class="grow" bind:value={search} placeholder="Search routes, fixtures, channels…" />
-      <button class="ghost" onclick={() => { for (const [k] of groups) collapsed[k] = true; }}>Collapse all</button>
-      <button class="ghost" onclick={() => (collapsed = {})}>Expand all</button>
+      <button class="ghost" onclick={() => { ui.open = {}; }} disabled={!Object.values(ui.open).some(Boolean)}>Close all</button>
     </div>
     {#if orphans.length}
       <div class="orphans row">
@@ -356,20 +447,40 @@
       {#if !collapsed[key]}
     {#each items as { r, i } (r.id)}
       {@const drives = targets(r).length}
-      <div class="panel col route" class:off={!r.enabled} class:orphan={missingBand(show, r.source)}>
-        <div class="row">
-          <input type="checkbox" bind:checked={r.enabled} title="Enabled" />
-          <input class="grow" bind:value={r.name} placeholder="Route name" />
+      {@const st = statusOf(r)}
+      {@const note = noteFor(r)}
+      {@const isOpen = !!ui.open[r.id]}
+      <div class="route" class:open={isOpen} class:off={!r.enabled && st?.why !== ""} class:orphan={missingBand(show, r.source)} data-route={r.id} data-group={key}
+        class:dragging={drag?.id === r.id} class:before={drag && drag.id !== r.id && drag.over === r.id && !drag.after} class:after={drag && drag.id !== r.id && drag.over === r.id && drag.after}>
+        <div class="row line">
+          {#if sortBy === "order"}
+            <button class="ghost handle" aria-label="Move {routeName(r.id)}: drag, or press the up and down arrow keys" title="Drag to change the run order (or use ↑ ↓ keys)"
+              onpointerdown={(e) => grab(e, r.id, key)} onpointermove={dragTo} onpointerup={() => drop(true)} onpointercancel={() => drop(false)} onkeydown={(e) => nudge(e, r.id, items)}>⠿</button>
+          {/if}
+          <span class="num mono" title="Run order: where two routes set the same channel, the higher number wins">{i + 1}</span>
+          <input type="checkbox" bind:checked={r.enabled} title={r.enabled ? "On" : "Off"} aria-label="{routeName(r.id)} on" />
+          <RouteLamp fires={st?.fires ?? 0} running={st ? st.why === "" : r.enabled} />
+          {#if isOpen}
+            <input class="grow rname" bind:value={r.name} placeholder="Route name" />
+          {:else}
+            <button class="ghost sum grow" onclick={() => (ui.open[r.id] = true)} aria-expanded="false" title="Open to edit">
+              <b>{r.name || "Unnamed route"}</b>
+              <span class="what"><span class="src">{sourceLabel(r.source)}</span> → {actionLabel(r)}{!isEffect(r) && !isLook(r) && r.channel ? ` (${channelLabel(r)})` : ""} <span class="faint">on</span> {targetLabel(r)}</span>
+            </button>
+          {/if}
+          {#if note.text}<span class="note small" class:warn-text={note.warn}>{note.text}</span>{/if}
+          {#each isOpen ? [] : r.sections ?? [] as s}<span class="dot" style="--c:{sectionInfo(s)?.color}" title="Plays in {sectionInfo(s)?.name}"></span>{/each}
           {#if app.frame?.switched && r.id in app.frame.switched}
             <span class="tag live" title="Another route has switched this one for now. It goes back when the switch runs out.">switched {app.frame.switched[r.id] ? "on" : "off"} now</span>
           {/if}
-          <input class="grp" list="route-groups" bind:value={r.group} placeholder="Group" title="Group" />
-          {#if sortBy === "order"}
-            <button class="ghost" onclick={() => move(i, -1)} aria-label="Move up">↑</button>
-            <button class="ghost" onclick={() => move(i, 1)} aria-label="Move down">↓</button>
-          {/if}
-          <ConfirmButton onconfirm={() => show.routes.splice(i, 1)}>Delete</ConfirmButton>
+          <button class="ghost small" onclick={() => invoke("route_test", { route: r.id })} title="Run it once now, as if the sound had hit, even if it's off. It drives the real lights.">Test</button>
+          <button class="ghost caret" onclick={() => (ui.open[r.id] = !isOpen)} aria-expanded={isOpen} aria-label="{isOpen ? "Close" : "Open"} {routeName(r.id)}">{isOpen ? "▾" : "▸"}</button>
         </div>
+        {#if isOpen}
+        <div class="col body">
+        {#if sceneOf(r)}
+          <div class="small faint">Built from the blocks of the scene <b>{sceneOf(r)}</b>. Edit the blocks on the Scenes screen: changes made here are replaced the next time they change.</div>
+        {/if}
         <div class="row flow">
           <span class="lbl">When</span><Tip text={TIP.when} below />
           <select bind:value={r.source}>
@@ -564,7 +675,7 @@
             <input class="grow" value={act.values.join(", ")}
               onchange={(e) => (act.values = (e.target as HTMLInputElement).value.split(/[,\s]+/).map(Number).filter((n) => n >= 0 && n <= 255))} />
           {/if}
-          {#if (r.action.type !== "modulate" && r.action.type !== "wave") || isTriggerSource(r.source, show.audio.bands)}
+          {#if usesHits(r) && (r.action.type !== "modulate" || isTriggerSource(r.source, show.audio.bands))}
             <div class="timing row flow">
               <label>Every</label><Tip text={TIP.every} /><input type="number" min="1" bind:value={r.every} />
               <label>Cooldown</label><Tip text={TIP.cooldown} /><input type="number" min="0" step="50" bind:value={r.cooldown_ms} /> ms
@@ -574,7 +685,7 @@
               <span class="small faint">{timingText(r)}</span>
             </div>
           {/if}
-          {#if isTriggerSource(r.source, show.audio.bands)}
+          {#if usesHits(r) && isTriggerSource(r.source, show.audio.bands)}
             <div class="timing row flow">
               <label for="fire-{r.id}">Fire</label><Tip text={TIP.predict} />
               <select id="fire-{r.id}" value={r.predict ? "expected" : "heard"} onchange={(e) => (r.predict = e.currentTarget.value === "expected")}>
@@ -642,7 +753,14 @@
             </div>
           {/if}
         {/each}
-        <div class="small faint">{HELP[r.action.type]}</div>
+        <div class="row">
+          <span class="small faint grow">{HELP[r.action.type]}</span>
+          <label for="grp-{r.id}" class="lbl">Group</label>
+          <input id="grp-{r.id}" class="grp" list="route-groups" value={r.group} placeholder="None" onchange={(e) => (r.group = e.currentTarget.value)} />
+          <ConfirmButton onconfirm={() => { show.routes = show.routes.filter((x) => x.id !== r.id); }}>Delete</ConfirmButton>
+        </div>
+        </div>
+        {/if}
       </div>
     {/each}
       {/if}
@@ -658,10 +776,29 @@
 
 <style>
   .orphans { padding: 8px 10px; border: 1px solid var(--warn); border-radius: 8px; background: var(--warn-bg); }
+  .route { position: relative; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
   .route.orphan { border-color: var(--warn); }
+  .route.open { border-color: var(--line-2); scroll-margin-top: 8px; }
+  .route.dragging { opacity: 0.4; }
+  .route.before::before, .route.after::after { content: ""; position: absolute; left: 0; right: 0; height: 2px; background: var(--accent); }
+  .route.before::before { top: -6px; }
+  .route.after::after { bottom: -6px; }
+  .line { padding: 4px 8px 4px 4px; min-width: 0; }
+  .body { padding: 4px 12px 12px; }
+  .handle { cursor: grab; touch-action: none; padding: 2px 4px; color: var(--faint); }
+  .num { color: var(--faint); min-width: 18px; text-align: right; font-size: 11px; }
+  .sum { display: flex; align-items: baseline; gap: 10px; min-width: 0; text-align: left; justify-content: flex-start; padding: 4px 6px; }
+  .sum b, .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sum b { flex: 0 1 auto; max-width: 45%; color: var(--text); }
+  .what { color: var(--muted); font-size: 12px; flex: 1 1 0; min-width: 0; }
+  .src { color: var(--accent-2); }
+  .note { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex-shrink: 0; }
+  .rname { font-weight: 600; }
+  @media (max-width: 1150px) { .wrap { flex-direction: column; align-items: stretch; } .side { width: auto; position: static; } }
   .wrap { display: flex; gap: 16px; align-items: flex-start; }
   .side { width: 260px; flex-shrink: 0; position: sticky; top: 0; }
-  .route.off { opacity: 0.55; }
+  .route.off .line > :not(input) { opacity: 0.55; }
   .toolbar { flex-wrap: wrap; }
   .toolbar label { color: var(--faint); }
   .ghead { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 4px 2px; border-bottom: 1px solid var(--line); }

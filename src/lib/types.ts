@@ -170,7 +170,9 @@ export interface Features {
   tempo: TempoState;
   spectrum: number[];
 }
-export interface Frame { features: Features; fixtures: Record<string, number[]>; blackout: boolean; send_errors: string[]; switched?: Record<string, boolean> }
+export interface Frame { features: Features; fixtures: Record<string, number[]>; blackout: boolean; send_errors: string[]; switched?: Record<string, boolean>; routes?: Record<string, RouteStatus> }
+/** What a route is doing: times it has acted, why it isn't running, and cooldown left. */
+export interface RouteStatus { fires: number; why: "" | "off" | "section" | "strobe" | "targets"; wait_ms: number }
 export interface AiSettings {
   schema: "anthropic" | "openai"; base_url: string; api_key: string; model: string;
   auth: "x-api-key" | "bearer" | "none"; extra_headers: Record<string, string>; max_tokens: number;

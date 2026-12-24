@@ -1,7 +1,7 @@
 <script lang="ts">
   // Edit which routes a scene (preset) turns on and off, by route group or one route at a time.
   import { app } from "../lib/store.svelte";
-  import { captureRoutes, groupState, routeGroups, routeState, setRoutes, soloGroups, type RouteState } from "../lib/scenes";
+  import { captureRoutes, groupState, routeGroups, sceneRoute, setRoutes, soloGroups, type RouteState } from "../lib/scenes";
   import type { Preset } from "../lib/types";
 
   let { preset }: { preset: Preset } = $props();
@@ -36,7 +36,7 @@
       </div>
       {#if open[name]}
         {#each routes as r (r.id)}
-          {@const rs = routeState(preset, r.id)}
+          {@const rs = sceneRoute(preset, r)}
           <div class="row route">
             <span class="grow small">{r.name || `${r.source} → ${r.channel || r.action.type}`}</span>
             <div class="seg small">

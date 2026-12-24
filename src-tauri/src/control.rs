@@ -4,6 +4,7 @@
 //! Actions change the live show immediately (so the engine reacts at once) and
 //! emit a "control_state" event so the UI mirrors the change and saves it.
 
+use crate::stage::{Return, Stage};
 use crate::audio::AudioParams;
 use crate::autopilot::Autopilot;
 use crate::feedback::{parse_hex, Led};
@@ -65,8 +66,8 @@ pub struct Controls {
     pub scene: Arc<Mutex<Option<(String, std::time::Instant)>>>,
     toggles: Mutex<HashSet<String>>,
     active_presets: Mutex<HashSet<String>>,
-    /// The scene recalled last, by anyone.
-    last_scene: Mutex<Option<String>>,
+    /// How to go back from scenes held or toggled on.
+    returns: Mutex<Vec<Return>>,
 }
 
 impl Controls {
@@ -91,7 +92,7 @@ impl Controls {
             scene,
             toggles: Mutex::new(HashSet::new()),
             active_presets: Mutex::new(HashSet::new()),
-            last_scene: Mutex::new(None),
+            returns: Mutex::new(vec![]),
         });
         let (tx, rx) = channel::<Input>();
         let me = c.clone();
@@ -139,13 +140,13 @@ impl Controls {
                 }
             }
             Input::Preset { preset } => {
-                self.apply_preset(&preset, true);
+                self.recall(&preset, false);
                 self.picked_scene(&preset);
             }
             Input::Master { value } => self.master.store(value.clamp(0.0, 1.0).to_bits(), Ordering::Relaxed),
             Input::Autopilot { preset } => {
                 if self.autopilot.running() {
-                    self.apply_preset(&preset, true);
+                    self.recall(&preset, false);
                 }
             }
             Input::AutopilotSet { on } => self.set_autopilot(on),
@@ -216,14 +217,17 @@ impl Controls {
                 }
             }
             ControlAction::Preset { preset } => {
-                let current = self.active_presets.lock().unwrap().contains(preset);
+                let current = self.playing().as_deref() == Some(preset.as_str()) || self.active_presets.lock().unwrap().contains(preset);
                 // Presets: toggle/momentary can take a look off again; "on" always applies.
-                let state = if mode == "on" || mode == "" { pressed.then_some(true) } else { fader_or_button(mode, pressed, value, current) };
-                if let Some(on) = state {
-                    self.apply_preset(preset, on);
-                    if on {
+                let stays = mode == "on" || mode == "";
+                let state = if stays { pressed.then_some(true) } else { fader_or_button(mode, pressed, value, current) };
+                match state {
+                    Some(true) => {
+                        self.recall(preset, !stays);
                         self.picked_scene(preset);
                     }
+                    Some(false) => self.release(preset),
+                    None => {}
                 }
             }
             ControlAction::Autopilot {} => {
@@ -286,14 +290,17 @@ impl Controls {
     }
 
     /// You picked a scene: the autopilot follows it and pauses.
+    /// (A preset of hand-set channels isn't a scene: the scene under it plays on.)
     fn picked_scene(&self, id: &str) {
+        if self.playing().as_deref() != Some(id) {
+            return;
+        }
         let pause = self.show.read().unwrap().autopilot.pause_s;
         self.autopilot.manual_scene(id, pause);
     }
 
     fn set_autopilot(&self, on: bool) {
-        let current = self.last_scene.lock().unwrap().clone();
-        self.autopilot.set_running(on, current);
+        self.autopilot.set_running(on, self.playing());
     }
 
     /// Is a scene showing? A scene: while it's the one playing. A preset of manual values:
@@ -304,7 +311,7 @@ impl Controls {
 
     /// The pads to light for MIDI feedback, one per MIDI trigger.
     pub fn leds(&self) -> Vec<Led> {
-        // Small locks first, then the show: apply_preset holds them while it waits to write the show.
+        // Copied one at a time before the show is locked: `on_stage` locks the show first.
         let active = self.active_presets.lock().unwrap().clone();
         let toggles = self.toggles.lock().unwrap().clone();
         let manual = self.manual.lock().unwrap().clone();
@@ -361,43 +368,49 @@ impl Controls {
         out
     }
 
-    fn apply_preset(&self, id: &str, on: bool) {
-        let Some(p) = self.show.read().unwrap().presets.iter().find(|p| p.id == id).cloned() else { return };
+    /// Work on what's playing. The show is locked before the scene, as the engine does.
+    fn on_stage<T>(&self, f: impl FnOnce(Stage) -> T) -> T {
+        let mut show = self.show.write().unwrap();
         let mut manual = self.manual.lock().unwrap();
-        let mut active = self.active_presets.lock().unwrap();
-        if on {
-            if p.exclusive {
-                manual.clear();
-                active.clear();
-                self.toggles.lock().unwrap().clear();
-            }
-            for v in &p.values {
-                manual.insert((v.fixture.clone(), v.channel.clone()), v.value);
-            }
-            if !p.routes.is_empty() {
-                let mut show = self.show.write().unwrap();
-                for r in show.routes.iter_mut() {
-                    if let Some(on) = p.routes.get(&r.id) {
-                        r.enabled = *on;
-                    }
-                }
-            }
-            active.insert(p.id.clone());
-            *self.last_scene.lock().unwrap() = Some(p.id.clone());
-            if p.is_scene() {
-                *self.scene.lock().unwrap() = Some((p.id.clone(), std::time::Instant::now()));
-            }
-        } else {
-            let mut sc = self.scene.lock().unwrap();
-            if sc.as_ref().is_some_and(|(id, _)| id == &p.id) {
-                *sc = None;
-            }
-            drop(sc);
-            for v in &p.values {
-                manual.remove(&(v.fixture.clone(), v.channel.clone()));
-            }
-            active.remove(&p.id);
+        let mut presets = self.active_presets.lock().unwrap();
+        let mut scene = self.scene.lock().unwrap();
+        let mut returns = self.returns.lock().unwrap();
+        f(Stage { show: &mut show, manual: &mut manual, presets: &mut presets, scene: &mut scene, returns: &mut returns })
+    }
+
+    /// Put a scene or preset on; `for_now` = until its pad is released.
+    fn recall(&self, id: &str, for_now: bool) {
+        let clears = self.show.read().unwrap().presets.iter().any(|p| p.id == id && p.exclusive);
+        self.on_stage(|mut s| s.recall(id, for_now));
+        if clears {
+            self.toggles.lock().unwrap().clear();
         }
+    }
+
+    /// Take a scene or preset off. The autopilot follows whatever plays now.
+    fn release(&self, id: &str) {
+        if self.on_stage(|mut s| s.release(id)) {
+            match self.playing() {
+                Some(back) => self.picked_scene(&back),
+                None => self.autopilot.no_scene(),
+            }
+        }
+    }
+
+    fn playing(&self) -> Option<String> {
+        self.scene.lock().unwrap().as_ref().map(|(id, _)| id.clone())
+    }
+
+    /// Another project was opened: nothing from the last one is playing.
+    pub fn reset(&self) {
+        self.on_stage(|s| {
+            s.manual.clear();
+            s.presets.clear();
+            s.returns.clear();
+            *s.scene = None;
+        });
+        self.toggles.lock().unwrap().clear();
+        self.autopilot.no_scene();
     }
 
     pub fn state(&self, fired: Option<String>) -> ControlState {
@@ -405,8 +418,9 @@ impl Controls {
         for ((f, c), v) in self.manual.lock().unwrap().iter() {
             manual.entry(f.clone()).or_default().insert(c.clone(), *v);
         }
-        let active_presets = self.active_presets.lock().unwrap().iter().cloned().collect();
-        let scene = self.scene.lock().unwrap().as_ref().map(|(id, _)| id.clone());
+        let scene = self.playing();
+        // what shows as on: hand-set presets, and the scene playing
+        let active_presets = self.active_presets.lock().unwrap().iter().cloned().chain(scene.clone()).collect();
         let show = self.show.read().unwrap();
         ControlState {
             routes: show.routes.iter().map(|r| (r.id.clone(), r.enabled)).collect(),

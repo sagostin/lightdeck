@@ -3,13 +3,13 @@
   // look it sits in while the scene plays, the routes the scene switches on or off for it, and
   // values captured from the rig. Plus capture, autopilot tags, pads, and building blocks.
   import { invoke } from "@tauri-apps/api/core";
-  import { untrack } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import ConfirmButton from "./ConfirmButton.svelte";
   import SceneBlocks from "./SceneBlocks.svelte";
   import SceneEditor from "./SceneEditor.svelte";
   import { SECTIONS, toggleSection } from "../lib/autopilot";
   import { currentGenre } from "../lib/genres";
-  import { captureScene, deleteScene, rebuildScene, renameScene, rigRows, routeState, rowLook, setRoutes, setRowLook, type RigRow, type RouteState } from "../lib/scenes";
+  import { blocksKey, captureScene, deleteScene, ownedRoutes, rebuildScene, renameScene, rigRows, sceneRoute, rowLook, setRoutes, setRowLook, type RigRow, type RouteState } from "../lib/scenes";
   import { describeTrigger } from "../lib/design";
   import { app, clearManual, startLearn, toast, uid } from "../lib/store.svelte";
   import type { ControlMapping, Preset, Route } from "../lib/types";
@@ -21,18 +21,22 @@
   let name = $state(untrack(() => p.name));
 
   // Rebuild the scene's routes a moment after its blocks change.
-  let built = untrack(() => JSON.stringify(p.blocks ?? null));
+  // (Blocks that have no routes at all haven't been built yet.)
+  let built = untrack(() => (p.blocks?.length && !ownedRoutes(show, p.id).length ? "" : blocksKey(p.blocks)));
+  function build() {
+    clearTimeout(timer);
+    timer = undefined;
+    built = blocksKey(p.blocks);
+    skipped = rebuildScene(show, p.id, currentGenre(show), playing);
+  }
   let timer: ReturnType<typeof setTimeout> | undefined;
   $effect(() => {
-    const key = JSON.stringify(p.blocks ?? null);
+    const key = blocksKey(p.blocks);
     if (key === built || !p.blocks) return;
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      built = key;
-      skipped = rebuildScene(show, p.id, currentGenre(show));
-    }, 350);
-    return () => clearTimeout(timer);
+    timer = setTimeout(build, 350);
   });
+  onDestroy(() => { if (timer) build(); }); // don't lose an edit made just before leaving
 
   const playing = $derived(app.scene === p.id);
   const rows = $derived(rigRows(show).filter((r) => r.fixtures.length && (r.id !== "all" || r.routes.length)));
@@ -41,7 +45,9 @@
   const own = (r: Route) => r.scene === p.id;
   function cycle(r: Route) {
     if (own(r)) return;
-    setRoutes(p, [r.id], NEXT[routeState(p, r.id)]);
+    const st = sceneRoute(p, r);
+    // another scene's own routes can't be left as they are: they're on or off
+    setRoutes(p, [r.id], r.scene && st === "off" ? "on" : NEXT[st]);
   }
   function setLook(row: RigRow, look: string) {
     setRowLook(p, row, look); // a playing scene picks it up straight away
@@ -53,11 +59,11 @@
 
   async function capture() {
     const manualCount = Object.values(app.manual).reduce((n, c) => n + Object.keys(c).length, 0);
-    const r = captureScene(show, p, $state.snapshot(app.manual));
+    const r = captureScene(show, p, $state.snapshot(app.manual), $state.snapshot(show.presets.find((x) => x.id === app.scene) ?? null) as Preset | null);
     // The scene now holds those values itself: give the channels back and play the scene.
     if (manualCount) await clearManual();
     await invoke("preset_apply", { preset: p.id });
-    toast(`Captured ${r.routes} routes on${r.values ? ` and ${r.values} set values` : ""} into "${p.name}"`);
+    toast(`Captured ${r.routes} routes on${r.looks ? `, ${r.looks} look${r.looks === 1 ? "" : "s"}` : ""}${r.values ? ` and ${r.values} set values` : ""} into "${p.name}"`);
   }
 
   const triggers = $derived(show.controls.filter((c) => c.action.type === "preset" && c.action.preset === p.id));
@@ -140,7 +146,7 @@
             <div class="row flow">
               <span class="lbl">Routes</span>
               {#each row.routes as r (r.id)}
-                {@const st = own(r) ? "on" : routeState(p, r.id)}
+                {@const st = own(r) ? "on" : sceneRoute(p, r)}
                 <button class="rt s-{st}" class:own={own(r)} onclick={() => cycle(r)}
                   title={own(r) ? "Built from this scene's blocks: always on in this scene" : `${r.source} → ${r.action.type.replace("_", " ")} · click: on → off → leave`}>
                   {r.name || r.action.type}<span class="st">{own(r) ? "block" : st === "leave" ? "—" : st}</span>

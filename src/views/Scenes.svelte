@@ -12,7 +12,8 @@
   import SceneDetail from "../components/SceneDetail.svelte";
   import Designer from "./Designer.svelte";
   import { sectionInfo } from "../lib/autopilot";
-  import { addBlockScene, isScene, sceneSummaryText } from "../lib/scenes";
+  import { addBlockScene, isScene, rebuildScene, sceneSummaryText } from "../lib/scenes";
+  import { currentGenre } from "../lib/genres";
   import { newBlock } from "../lib/blocks";
   import { app, uid } from "../lib/store.svelte";
 
@@ -28,6 +29,7 @@
   function newScene() {
     const p = addBlockScene(show, uid("scene"));
     p.blocks!.push(newBlock("colour_hits"));
+    rebuildScene(show, p.id, currentGenre(show));
     open(p.id);
   }
   function open(id: string) {
@@ -40,7 +42,7 @@
     const ia = show.presets.indexOf(a), ib = show.presets.indexOf(b);
     [show.presets[ia], show.presets[ib]] = [show.presets[ib], show.presets[ia]];
   }
-  const playing = (id: string) => app.activePresets.includes(id) || (app.autopilot?.running && app.autopilot.scene === id);
+  const playing = (id: string) => app.scene === id;
 </script>
 
 <div class="scenes-view col">

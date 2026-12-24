@@ -15,6 +15,7 @@ mod punch;
 mod qxf;
 mod rehearsal;
 mod rhythm;
+mod stage;
 mod zigbee;
 
 use ai::AiSettings;
@@ -107,7 +108,7 @@ fn project_info(state: State<AppState>) -> ProjectInfo {
 fn project_new(state: State<AppState>) -> Result<Opened, String> {
     let mut show = default_show();
     show.migrate();
-    state.engine.manual.lock().unwrap().clear();
+    state.controls.reset();
     apply_show(&state, show.clone())?;
     state.prefs.lock().unwrap().current = None;
     save_prefs(&state)?;
@@ -142,7 +143,7 @@ async fn project_open(app: AppHandle, state: State<'_, AppState>, path: Option<S
             return Err(e);
         }
     };
-    state.engine.manual.lock().unwrap().clear();
+    state.controls.reset();
     apply_show(&state, show.clone())?;
     {
         let mut p = state.prefs.lock().unwrap();
@@ -346,6 +347,12 @@ fn autopilot_set(state: State<AppState>, on: bool) {
 #[tauri::command]
 fn autopilot_force(state: State<AppState>, section: Option<String>) {
     state.autopilot.force(section.as_deref());
+}
+
+/// Run a route once now, as if it had been hit.
+#[tauri::command]
+fn route_test(state: State<AppState>, route: String) {
+    state.engine.tests.lock().unwrap().push(route);
 }
 
 #[tauri::command]
@@ -865,6 +872,7 @@ pub fn run() {
             control_state,
             autopilot_set,
             autopilot_resume,
+            route_test,
             autopilot_force,
             autopilot_status,
             ai_autopilot

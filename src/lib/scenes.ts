@@ -2,6 +2,7 @@
 // nothing (leave it as it is). These helpers edit that by route group as well as by route.
 import type { Fixture, Preset, Route, SceneLook, Show, Target } from "./types";
 import { profileFor } from "./rig";
+import { clone } from "./clone";
 import { groupLooks } from "./looks";
 import { buildScenes, type BlockUse } from "./blocks";
 import type { Genre } from "./genres";
@@ -23,8 +24,14 @@ export function routeState(p: Preset, id: string): RouteState {
   return v === undefined ? "leave" : v ? "on" : "off";
 }
 
+/** What a scene does to a route. Routes built for another scene go off unless this one turns them on. */
+export function sceneRoute(p: Preset, r: Route): RouteState {
+  const st = routeState(p, r.id);
+  return st === "leave" && r.scene && r.scene !== p.id ? "off" : st;
+}
+
 export function groupState(p: Preset, routes: Route[]): GroupState {
-  const states = new Set(routes.map((r) => routeState(p, r.id)));
+  const states = new Set(routes.map((r) => sceneRoute(p, r)));
   return states.size === 1 ? [...states][0] : "mixed";
 }
 
@@ -78,17 +85,18 @@ export const isScene = (p: Preset) => !!p.blocks || Object.keys(p.routes).length
 /** Routes a scene built and owns. */
 export const ownedRoutes = (show: Show, id: string) => show.routes.filter((r) => r.scene === id);
 
-/** Rebuild a block scene's routes from its blocks. Returns what was skipped and why. */
-export function rebuildScene(show: Show, id: string, genre: Genre | null = null): string[] {
+/** Rebuild a block scene's routes from its blocks. New ones start on if the scene is
+ *  `playing`. Returns what was skipped and why. */
+export function rebuildScene(show: Show, id: string, genre: Genre | null = null, playing = false): string[] {
   const p = show.presets.find((x) => x.id === id);
   if (!p?.blocks) return [];
   const old = ownedRoutes(show, id);
-  const wasOn = old.some((r) => r.enabled);
+  const wasOn = playing || old.some((r) => r.enabled);
   const oldIds = new Set(old.map((r) => r.id));
-  const { plan, skipped } = buildScenes(show, [{ name: p.name, blocks: p.blocks, sections: p.sections }], { genre, title: p.name });
+  const { plan, skipped, from } = buildScenes(show, [{ name: p.name, blocks: p.blocks, sections: p.sections }], { genre, title: p.name });
   for (const pal of plan.palettes) if (!show.palettes.some((x) => x.id === pal.id)) show.palettes.push(pal);
-  // Ids stay the same from one rebuild to the next, so pads mapped to these routes keep working.
-  const fresh = plan.routes.map((r, i) => ({ ...r, id: `ai-r-${id}-${i}`, scene: id, group: p.name, enabled: wasOn }));
+  const ids = routeIds(show, id, p.blocks, plan.routes, from, old);
+  const fresh = plan.routes.map((r, i) => ({ ...r, id: ids[i], scene: id, group: p.name, enabled: wasOn }));
   // Keep the routes where the old ones were, so run order stays put.
   const at = show.routes.findIndex((r) => oldIds.has(r.id));
   show.routes = show.routes.filter((r) => !oldIds.has(r.id));
@@ -100,6 +108,35 @@ export function rebuildScene(show: Show, id: string, genre: Genre | null = null)
   }
   return skipped;
 }
+
+/** Ids for a scene's rebuilt routes. A block keeps its routes' ids however the blocks around it
+ *  change, so pads and switches that point at them keep working and never reach another block's. */
+function routeIds(show: Show, id: string, blocks: BlockUse[], routes: Route[], from: { block: number; part: string }[], old: Route[]): string[] {
+  const others = new Set(show.routes.filter((r) => r.scene !== id).map((r) => r.id));
+  const out: (string | undefined)[] = from.map((f) => blocks[f.block].routes?.[f.part]);
+  // (a copied block can't share its routes)
+  out.forEach((x, i) => { if (x && (others.has(x) || out.indexOf(x) < i)) out[i] = undefined; });
+  // Blocks from before they kept ids: the old route with the same name, or in the same place.
+  const known = new Set(blocks.flatMap((b) => Object.values(b.routes ?? {})));
+  const spare = (r: Route | undefined) => (r && !known.has(r.id) && !out.includes(r.id) ? r.id : undefined);
+  routes.forEach((r, i) => { out[i] ??= spare(old.find((o) => o.name === r.name)); });
+  if (old.length === routes.length) old.forEach((o, i) => { out[i] ??= spare(o); });
+  // New ones: an id nothing uses or still points at.
+  const used = new Set([
+    ...others, ...known, ...old.map((r) => r.id), ...show.presets.flatMap((p) => Object.keys(p.routes)),
+    ...show.routes.flatMap((r) => (r.switches ?? []).map((s) => s.route)),
+    ...show.controls.flatMap((c) => (c.action.type === "routes" ? c.action.routes : [])),
+  ]);
+  let n = 0;
+  return from.map((f, i) => {
+    while (!out[i]) { const x = `ai-r-${id}-${n++}`; if (!used.has(x)) out[i] = x; }
+    (blocks[f.block].routes ??= {})[f.part] = out[i]!;
+    return out[i]!;
+  });
+}
+
+/** Blocks as text, to tell when they've been edited (not when their routes got ids). */
+export const blocksKey = (blocks: BlockUse[] | null | undefined) => JSON.stringify(blocks ?? null, (k, v) => (k === "routes" ? undefined : v));
 
 /** A new empty block scene. */
 export function addBlockScene(show: Show, id: string, name?: string): Preset {
@@ -204,12 +241,17 @@ export function setRowLook(p: Preset, row: RigRow, look: string) {
 
 /**
  * Capture the rig as it is now into a scene: which routes are on, and the values set by hand
- * (they become the scene's own values, underneath its routes). A block scene's own routes stay on.
+ * (they become the scene's own values, underneath its routes). With another scene `playing`, its
+ * looks and values are part of what's showing, so they come too. A block scene's own routes stay on.
  */
-export function captureScene(show: Show, p: Preset, manual: Record<string, Record<string, number>>) {
+export function captureScene(show: Show, p: Preset, manual: Record<string, Record<string, number>>, playing: Preset | null = null) {
+  if (playing && playing.id !== p.id) {
+    p.looks = clone(playing.looks ?? []);
+    p.base = clone(playing.base ?? []);
+  }
   p.routes = Object.fromEntries(show.routes.map((r) => [r.id, r.scene === p.id ? true : r.enabled]));
   const base = new Map((p.base ?? []).map((v) => [`${v.fixture}|${v.channel}`, v]));
   for (const [fixture, chans] of Object.entries(manual)) for (const [channel, value] of Object.entries(chans)) base.set(`${fixture}|${channel}`, { fixture, channel, value });
   p.base = [...base.values()];
-  return { routes: Object.values(p.routes).filter(Boolean).length, values: Object.values(manual).reduce((n, c) => n + Object.keys(c).length, 0) };
+  return { looks: p.looks?.length ?? 0, routes: Object.values(p.routes).filter(Boolean).length, values: Object.values(manual).reduce((n, c) => n + Object.keys(c).length, 0) };
 }

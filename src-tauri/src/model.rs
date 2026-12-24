@@ -149,7 +149,7 @@ pub struct SceneLook {
 impl Preset {
     /// A scene (switches routes or sets a base state), as opposed to a preset of manual values.
     pub fn is_scene(&self) -> bool {
-        !self.routes.is_empty() || !self.looks.is_empty() || !self.base.is_empty() || !self.blocks.is_null()
+        !self.routes.is_empty() || !self.looks.is_empty() || !self.base.is_empty() || !self.blocks.is_null() || self.values.is_empty()
     }
 }
 

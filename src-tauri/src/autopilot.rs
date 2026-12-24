@@ -9,7 +9,7 @@
 
 use crate::audio::Features;
 use crate::control::Input;
-use crate::model::{AutopilotSettings, Show, SECTIONS};
+use crate::model::{AutopilotSettings, BandDef, Show, SECTIONS};
 use serde::Serialize;
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -18,12 +18,18 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
+/// The band that hears the kick: a kick detector, one called "kick", or else the first.
+fn kick_band(bands: &[BandDef]) -> String {
+    let on = || bands.iter().filter(|b| b.enabled);
+    on().find(|b| b.detect == "kick").or_else(|| on().find(|b| b.id == "kick")).or(bands.first()).map(|b| b.id.clone()).unwrap_or_default()
+}
+
 /// What one bar sounded like.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct BarStats {
     /// Mean overall level, 0..1.
     pub level: f32,
-    /// Hits of the first band (normally the kick) in the bar.
+    /// Kick hits in the bar.
     pub kicks: u32,
 }
 
@@ -323,6 +329,11 @@ impl Autopilot {
         }
     }
 
+    /// Nothing is playing any more: pick a scene when it's next time to.
+    pub fn no_scene(&self) {
+        self.inner.lock().unwrap().pilot.scene = None;
+    }
+
     pub fn resume(&self) {
         self.inner.lock().unwrap().paused_until = None;
     }
@@ -345,7 +356,7 @@ impl Autopilot {
                 let (mut sum, mut count, mut kicks) = (0.0f32, 0u32, 0u32);
                 loop {
                     std::thread::sleep(Duration::from_millis(20));
-                    let kick_id = show.read().unwrap().audio.bands.first().map(|b| b.id.clone()).unwrap_or_default();
+                    let kick_id = kick_band(&show.read().unwrap().audio.bands);
                     let (bar, level, hits) = {
                         let f = features.lock().unwrap();
                         (f.beats / 4, f.level, f.band(&kick_id).map(|b| b.hits).unwrap_or(0))
@@ -417,6 +428,15 @@ mod tests {
         t.extend((0..6).map(|i| bar(0.25 + 0.06 * i as f32, 0)));
         t.extend((0..16).map(|_| bar(0.7, 4)));
         t
+    }
+
+    #[test]
+    fn the_kick_is_found_wherever_it_is() {
+        let band = |id: &str, detect: &str, enabled| BandDef { id: id.into(), detect: detect.into(), enabled, ..Default::default() };
+        assert_eq!(kick_band(&[band("bass", "level", true), band("kick", "transient", true)]), "kick");
+        assert_eq!(kick_band(&[band("kick", "transient", true), band("drum", "kick", true)]), "drum");
+        assert_eq!(kick_band(&[band("low", "transient", true), band("kick", "kick", false)]), "low");
+        assert_eq!(kick_band(&[]), "");
     }
 
     #[test]

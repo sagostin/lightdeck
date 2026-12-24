@@ -55,6 +55,8 @@ function loaded(show: Show, info: ProjectInfo) {
   app.project = info;
   app.savedJson = JSON.stringify(show);
   app.manual = {};
+  app.scene = null;
+  app.activePresets = [];
   app.epoch++;
   updateTitle();
 }
