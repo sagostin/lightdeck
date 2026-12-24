@@ -66,6 +66,10 @@ struct RouteState {
     /// (fixture, started, colour)
     sparkles: Vec<(String, Instant, [u8; 3])>,
     strobe_until: Option<Instant>,
+    /// Where the strobe is in its current flash, 0..1 (None = not strobing).
+    strobe: Option<f32>,
+    /// Random action: channel -> the route's own last pick, and when.
+    picks: HashMap<Key, (u8, Instant)>,
     /// Look action: fixture -> (look id, held until)
     /// Look action: fixture -> (look id, held until, started, route hits when started)
     looks: HashMap<String, (String, Instant, Instant, u64)>,
@@ -176,8 +180,10 @@ struct Pulse {
 struct Runtime {
     routes: HashMap<String, RouteState>,
     pulses: HashMap<Key, Pulse>,
-    held: HashMap<Key, (u8, Instant)>, // random picks: value until
-    last_out: HashMap<Key, (u8, Instant)>,
+    /// Random picks being held: channel -> (the route that picked, until).
+    held: HashMap<Key, (String, Instant)>,
+    /// Value of each channel after its limits and before the master, and since when.
+    limited: HashMap<Key, (u8, Instant)>,
     clock: Option<Instant>,
     switched: HashMap<String, Switched>,
     /// Fixtures open in the pattern browser this frame.
@@ -385,6 +391,8 @@ fn compute(
     rt.switched.retain(|id, sw| {
         sw.until.map_or(true, |u| u > now) && show.routes.iter().any(|r| &r.id == id && r.enabled == sw.base)
     });
+    // When the random value a channel shows was picked, so the newest pick wins.
+    let mut picked_at: HashMap<Key, Instant> = HashMap::new();
     for route in &show.routes {
         let enabled = rt.switched.get(&route.id).map(|sw| sw.on).unwrap_or(route.enabled);
         let runs = enabled
@@ -392,6 +400,7 @@ fn compute(
             && (rule.strobe || !matches!(route.action, RouteAction::Strobe { .. }));
         let st = rt.routes.entry(route.id.clone()).or_default();
         if !runs {
+            rt.held.retain(|_, (id, _)| id != &route.id);
             follow(&route.source, feat, &mut st.last_counter, &mut st.last_level);
             for (k, mo) in &route.motions {
                 if !mo.trigger.is_empty() {
@@ -576,7 +585,7 @@ fn compute(
                     "free" => *hz,
                     n => n.parse::<f32>().unwrap_or(4.0) * feat.bpm.max(40.0) / 60.0,
                 }
-                .clamp(0.5, 25.0);
+                .clamp(0.5, MAX_STROBE_HZ);
                 let active = if source_counter(&route.source, feat).is_some() {
                     if triggered {
                         st.strobe_until = Some(now + Duration::from_millis(*burst_ms as u64));
@@ -586,11 +595,12 @@ fn compute(
                     source_level(&route.source, feat).unwrap_or(0.0) > *threshold
                 };
                 if active {
-                    let phase = (now.duration_since(clock).as_secs_f32() * per_sec).fract();
-                    let on = phase < duty.clamp(0.05, 0.9);
+                    let on = strobe_step(&mut st.strobe, per_sec * dt, duty.clamp(0.05, 0.9));
                     for (fx, lc) in &fx_targets {
                         set_intensity(&mut values, &fx.id, lc, if on { fall(fx) } else { 0.0 });
                     }
+                } else {
+                    st.strobe = None;
                 }
             }
             RouteAction::Palette { palette, mode, fade_ms, brightness } => {
@@ -746,14 +756,19 @@ fn compute(
             RouteAction::Random { tags, hold_ms } => {
                 for (fx, key) in pairs() {
                     let k = (fx.id.clone(), key.clone());
-                    let held = rt.held.get(&k).filter(|(_, until)| now < *until).map(|(v, _)| *v);
-                    if triggered && held.is_none() {
+                    let held = rt.held.get(&k).is_some_and(|(_, until)| now < *until);
+                    if triggered && !held {
                         if let Some(v) = pick_random(show, &profiles, fx, key, tags) {
-                            rt.held.insert(k.clone(), (v, now + Duration::from_millis(*hold_ms as u64)));
+                            st.picks.insert(k.clone(), (v, now));
+                            rt.held.insert(k.clone(), (route.id.clone(), now + Duration::from_millis(*hold_ms as u64)));
                         }
                     }
-                    if let Some((v, _)) = rt.held.get(&k) {
-                        values.insert(k, *v);
+                    // Of the random routes running on this channel, the newest pick shows.
+                    if let Some((v, at)) = st.picks.get(&k) {
+                        if picked_at.get(&k).map_or(true, |other| at >= other) {
+                            picked_at.insert(k.clone(), *at);
+                            values.insert(k, *v);
+                        }
                     }
                 }
             }
@@ -862,6 +877,7 @@ fn compute(
     for fx in &show.fixtures {
         let Some(p) = profiles.get(fx.profile_id.as_str()) else { continue };
         let Some(mode) = p.mode(&fx.mode) else { continue };
+        let has_dimmer = mode.channels.iter().any(|k| p.channel(k).is_some_and(|c| c.group == "intensity"));
         let mut row = Vec::with_capacity(mode.channels.len());
         for (i, key) in mode.channels.iter().enumerate() {
             let k = (fx.id.clone(), key.clone());
@@ -872,7 +888,7 @@ fn compute(
                     v = v.clamp(lo.min(hi), hi.max(lo));
                 }
                 if lim.min_hold_ms > 0 {
-                    if let Some((prev, at)) = rt.last_out.get(&k) {
+                    if let Some((prev, at)) = rt.limited.get(&k) {
                         if *prev != v && now.duration_since(*at).as_millis() < lim.min_hold_ms as u128 {
                             v = *prev;
                         }
@@ -882,21 +898,21 @@ fn compute(
                     v = l;
                 }
             }
+            // (remembered before the master, so a held value isn't dimmed again every frame)
+            if rt.limited.get(&k).map_or(true, |(prev, _)| *prev != v) {
+                rt.limited.insert(k, (v, now));
+            }
             if let Some(ch) = ch {
-                if ch.group == "intensity" && master < 1.0 {
+                // Without a dimmer, a light's colours are its brightness.
+                let dims = ch.group == "intensity" || (!has_dimmer && is_colour_light(ch));
+                if dims && master < 1.0 {
                     v = (v as f32 * master).round() as u8;
                 }
                 if ch.value_blocked(v) {
                     v = nearest_allowed(ch, v, fx.limits.get(key));
                 }
                 if blackout || !fx.enabled {
-                    v = off_value(ch);
-                }
-            }
-            match rt.last_out.get(&k) {
-                Some((prev, _)) if *prev == v => {}
-                _ => {
-                    rt.last_out.insert(k, (v, now));
+                    v = if dims && ch.group == "color" { 0 } else { off_value(ch) };
                 }
             }
             row.push(v);
@@ -995,6 +1011,31 @@ fn nearest_allowed(ch: &ChannelDef, v: u8, lim: Option<&Limit>) -> u8 {
         .map(|c| c as u8)
         .find(|c| !ch.value_blocked(*c))
         .unwrap_or(ch.default)
+}
+
+/// Fastest strobe the engine can show: one frame on, one frame off.
+pub const MAX_STROBE_HZ: f32 = FPS as f32 / 2.0;
+
+/// Move a strobe on by `step` of a flash; is it lit this frame? It starts lit, and every
+/// flash gets at least one lit and one dark frame, however short its on time.
+fn strobe_step(phase: &mut Option<f32>, step: f32, duty: f32) -> bool {
+    let (p, starts) = match *phase {
+        None => (0.0, true),
+        Some(p) => ((p + step).fract(), p + step >= 1.0),
+    };
+    *phase = Some(p);
+    starts || (p < duty && p + step < 1.0)
+}
+
+/// A channel that sets how bright one colour of light is (red, white, amber…), rather than
+/// choosing a colour (a wheel, macros, a colour temperature).
+fn is_colour_light(ch: &ChannelDef) -> bool {
+    let text = format!("{} {}", ch.key, ch.name).to_lowercase();
+    let words: Vec<&str> = text.split(|c: char| !c.is_alphabetic()).collect();
+    ch.group == "color"
+        && ch.capabilities.iter().filter(|c| c.color.is_some()).count() < 2
+        && words.iter().any(|w| ["red", "green", "blue", "white", "amber", "uv", "lime"].contains(w))
+        && !words.iter().any(|w| ["temp", "temperature", "macro", "macros", "wheel", "balance"].contains(w))
 }
 
 fn off_value(ch: &ChannelDef) -> u8 {
@@ -1183,6 +1224,93 @@ mod tests {
         let blackout = compute(&s, &Features::default(), &HashMap::new(), &HashMap::new(), true, 1.0, "groove", None, &mut Runtime::default());
         assert_eq!((universes, &lights), (blackout.0, &blackout.1));
         assert_eq!(lights["a"][0], 0);
+    }
+
+    fn dimmer_with(s: &Show, f: &Features, master: f32, rt: &mut Runtime) -> u8 {
+        compute(s, f, &HashMap::new(), &HashMap::new(), false, master, "groove", None, rt).1["a"][0]
+    }
+
+    #[test]
+    fn holding_a_value_does_not_dim_it_again() {
+        let mut s = effect_show(RouteAction::Modulate { min: 255, max: 255, smoothing: 0.0 }, "level");
+        s.routes[0].channel = "dimmer".into();
+        s.fixtures[0].limits.insert("dimmer".into(), Limit { min_hold_ms: 60_000, ..Default::default() });
+        let mut rt = Runtime::default();
+        for _ in 0..10 {
+            assert_eq!(dimmer_with(&s, &Features::default(), 0.5, &mut rt), 128);
+        }
+        // the route's value is held, but the master still moves it
+        s.routes[0].action = RouteAction::Modulate { min: 0, max: 0, smoothing: 0.0 };
+        assert_eq!(dimmer_with(&s, &Features::default(), 1.0, &mut rt), 255);
+        assert_eq!(dimmer_with(&s, &Features::default(), 0.0, &mut rt), 0);
+    }
+
+    #[test]
+    fn master_and_blackout_dim_lights_without_a_dimmer() {
+        let mut s = effect_show(RouteAction::Palette { palette: "pal-white".into(), mode: "all".into(), fade_ms: 0, brightness: 255 }, "bar");
+        let out = |s: &Show, blackout, master| {
+            compute(s, &Features::default(), &HashMap::new(), &HashMap::new(), blackout, master, "groove", None, &mut Runtime::default()).1["a"].clone()
+        };
+        // with a dimmer, colours are left alone
+        assert_eq!(out(&s, false, 0.5)[..4], [128, 255, 255, 255]);
+        let p = s.profiles.iter_mut().find(|p| p.id == "zigbee-rgb").unwrap();
+        p.modes.iter_mut().for_each(|m| m.channels.retain(|k| k != "dimmer"));
+        assert_eq!(out(&s, false, 1.0), [255, 255, 255]);
+        assert_eq!(out(&s, false, 0.5), [128, 128, 128]);
+        assert_eq!(out(&s, false, 0.0), [0, 0, 0]);
+        assert_eq!(out(&s, true, 1.0), [0, 0, 0]); // (these colours default to 255)
+        let ch = |key: &str, name: &str| ChannelDef { key: key.into(), name: name.into(), group: "color".into(), ..Default::default() };
+        assert!(is_colour_light(&ch("red_2", "Red 2")) && is_colour_light(&ch("ch5", "Warm white")));
+        assert!(!is_colour_light(&ch("color_temp", "White temperature")) && !is_colour_light(&ch("wheel", "Colour wheel")));
+    }
+
+    #[test]
+    fn strobes_flash_evenly_at_the_rate_asked_for() {
+        let flashes = |hz: f32, duty| {
+            let (mut phase, mut was, mut n) = (None, false, 0);
+            for _ in 0..FPS * 10 {
+                let on = strobe_step(&mut phase, hz / FPS as f32, duty);
+                n += (on && !was) as i32;
+                was = on;
+            }
+            n
+        };
+        for hz in [1.0, 8.3, 10.0, 16.5, MAX_STROBE_HZ] {
+            for duty in [0.05, 0.3, 0.9] {
+                assert!((flashes(hz, duty) as f32 - hz * 10.0).abs() <= 1.0, "{hz} Hz, {duty}: {}", flashes(hz, duty));
+            }
+        }
+        // starts lit, and a small change of tempo doesn't make it jump
+        let mut phase = None;
+        assert!(strobe_step(&mut phase, 0.2, 0.3));
+        strobe_step(&mut phase, 0.2, 0.3);
+        strobe_step(&mut phase, 0.2001, 0.3);
+        assert!((phase.unwrap() - 0.4001).abs() < 1e-4);
+    }
+
+    #[test]
+    fn random_routes_keep_to_their_own_picks() {
+        let mut s = show();
+        let c = s.profiles.iter_mut().find(|p| p.id == "zigbee-rgb").unwrap().channels.iter_mut().find(|c| c.key == "red").unwrap();
+        c.default = 0;
+        let note = |value, tag: &str| ValueNote { value, tags: vec![tag.into()], ..Default::default() };
+        c.values = vec![note(200, "peak"), note(10, "safe")];
+        let route = |id: &str, source: &str, hold_ms| Route {
+            id: id.into(), enabled: true, source: source.into(), channel: "red".into(),
+            action: RouteAction::Random { tags: vec![id.into()], hold_ms }, ..Default::default()
+        };
+        s.routes = vec![route("peak", "kick", 60_000), route("safe", "beat", 0)];
+        let mut rt = Runtime::default();
+        let mut red = |s: &Show, beat: f64, kicks| run_once(s, &kick_features(beat, kicks, false), &mut rt)["a"][1];
+        red(&s, 1.0, 5);
+        assert_eq!(red(&s, 1.1, 6), 200);
+        assert_eq!(red(&s, 2.0, 6), 200); // held by the first route
+        s.routes[0].enabled = false; // which stops: its value and its hold go with it
+        assert_eq!(red(&s, 2.1, 6), 10); // (the other's own pick, from beat 1)
+        assert_eq!(red(&s, 3.0, 6), 10);
+        s.routes[0].enabled = true; // both running: the newest pick shows
+        assert_eq!(red(&s, 3.1, 6), 10);
+        assert_eq!(red(&s, 3.2, 7), 200);
     }
 
     /// A kick on every beat at 120 BPM.

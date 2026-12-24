@@ -118,7 +118,7 @@ The route shows *uses each fixture's brightness and colour channels · N fixture
 
 | Effect | What it does | Settings |
 |---|---|---|
-| **Strobe** | Hit source: strobes for the burst time after each hit. Level source: strobes while the level is above the threshold. | Rate (1, 2, 4 or 8 flashes per beat, following the BPM, or free in Hz), On time, Burst or Above |
+| **Strobe** | Hit source: strobes for the burst time after each hit. Level source: strobes while the level is above the threshold. | Rate (1, 2, 4 or 8 flashes per beat, following the BPM, or free in Hz; at most 20 a second), On time, Burst or Above |
 | **Colour palette** | Each hit steps to the palette's next colour | Palette; Mode (see below); Crossfade; Brightness (0 leaves brightness to other routes) |
 | **Twinkle** | Random fixtures sparkle in palette colours and fade over a dim base. Level sources: more sparkles when louder. Hit sources: a burst per hit. With a focus point, sparkles cluster near it. | Palette, Sparkles, Fade, Base |
 | **Wave** | A band of light moves in time with the beat, changing colour each sweep. A level source scales its brightness. | Palette, Direction (left → right, front → back, **out from focus**, **around focus** like a rotating beacon, low → high), Beats per sweep, Width, Base |

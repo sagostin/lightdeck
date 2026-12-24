@@ -55,7 +55,7 @@ Click **+ MIDI control** or **+ Keyboard key**. Learn starts straight away: touc
 | Set a channel | Sets **On**; switching off gives the channel back to routes | Moves the channel between **From** and **To** |
 | Mute/unmute detection bands | Selected bands | Same |
 | Band sensitivity | – | Sets a band's hit sensitivity |
-| Release all manual control | Clears every manual value | – |
+| Release all manual control | Clears every manual value and switches off the pads that set them | – |
 | Autopilot on/off | Switches the [autopilot](scenes.md#autopilot) | Top half on, bottom half off |
 | Hold a section | Plays as if that [section](scenes.md#sections) were heard (use *While held* for a pad you hold) | Top half on |
 | Tempo | Tap tempo, set the 1, half time, double time or follow the music (see [Tempo and the beat](audio.md#tempo-and-the-beat)) | – |
@@ -121,5 +121,5 @@ Your profiles are saved for every project and included in [settings export](proj
 
 ## Master and blackout
 
-- **Master** (top bar) scales every brightness channel, on DMX and Zigbee alike. It doesn't touch lasers' pattern channels or fog output. Map it to a MIDI fader with the *Master brightness* action.
+- **Master** (top bar) scales every brightness channel, on DMX and Zigbee alike. Lights with no dimmer channel have their red, green, blue and white (and amber, UV or lime) channels scaled instead. It doesn't touch lasers' pattern channels or fog output. Map it to a MIDI fader with the *Master brightness* action.
 - **Blackout** sends every fixture its off values (including the laser's *laser off* mode and fog off) until released.

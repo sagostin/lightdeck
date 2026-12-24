@@ -90,8 +90,8 @@ export async function openProject(path?: string) {
 export async function saveProject(saveAs = false) {
   if (!app.show) return;
   // make sure the backend has the latest edits before writing the file
-  await invoke("save_show", { show: $state.snapshot(app.show) });
   try {
+    await invoke("save_show", { show: $state.snapshot(app.show) });
     const info = await invoke<ProjectInfo | null>("project_save", { saveAs });
     if (!info) return;
     app.project = info;

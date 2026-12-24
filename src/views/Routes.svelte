@@ -165,7 +165,7 @@
     rest: "Chance that a change shows no look at all: the fixture falls back to the scene's look or its defaults, giving the room a breather.",
     restFor: "How long a rest lasts. 0 = until the next hit changes it.",
     heads: "Which projector a look plays on. Normally the one it was saved on in the pattern browser. Pick a head to play every look there (a P1 look is copied onto P2's matching channels), or every head to mirror it. A look only sets the channels it has ticked, so a head's on/off channel (P2 On/Off) stays yours: switch it with a pad, a route, a scene value or by hand.",
-    rate: "Flashes per beat, locked to the BPM, or a free rate in flashes per second.",
+    rate: "Flashes per beat, locked to the BPM, or a free rate in flashes per second. 20 a second is the fastest LightDeck can send.",
     duty: "How much of each flash is on. Low = short sharp flashes.",
     burst: "How long the strobe runs after each hit.",
     above: "Strobe while the level is above this.",
@@ -500,7 +500,7 @@
               <option value="1">1 per beat</option><option value="2">2 per beat</option>
               <option value="4">4 per beat</option><option value="8">8 per beat</option><option value="free">Free (Hz)</option>
             </select>
-            {#if r.action.rate === "free"}<input type="number" min="0.5" max="25" step="0.5" bind:value={r.action.hz} /> Hz{/if}
+            {#if r.action.rate === "free"}<input type="number" min="0.5" max="20" step="0.5" bind:value={r.action.hz} /> Hz{/if}
             <label>On time</label><Tip text={TIP.duty} /><input type="range" min="0.05" max="0.9" step="0.05" bind:value={r.action.duty} />
             {#if isTriggerSource(r.source, show.audio.bands)}
               <label>Burst</label><Tip text={TIP.burst} /><input type="number" min="50" step="50" bind:value={r.action.burst_ms} /> ms
@@ -521,7 +521,7 @@
             <label>Brightness</label><Tip text={TIP.brightness} /><input type="number" min="0" max="255" bind:value={r.action.brightness} />
           {:else if r.action.type === "twinkle"}
             <label>Palette</label><PaletteSelect bind:value={r.action.palette} />
-            <label>{isTriggerSource(r.source, show.audio.bands) ? "Sparkles per hit" : "Sparkles/sec at full level"}</label><Tip text={TIP.sparkles} /><input type="number" min="1" max="60" bind:value={r.action.amount} />
+            <label>{isTriggerSource(r.source, show.audio.bands) ? "Sparkles per hit" : "Sparkles/sec at full level"}</label><Tip text={TIP.sparkles} /><input type="number" min="0.05" max="60" step="any" bind:value={r.action.amount} />
             <label>Fade</label><Tip text={TIP.fade} /><input type="number" min="50" step="50" bind:value={r.action.decay_ms} /> ms
             <label>Base</label><Tip text={TIP.base} /><input type="number" min="0" max="255" bind:value={r.action.base} />
           {:else if r.action.type === "wave"}
@@ -621,7 +621,7 @@
                   {#each show.routes.filter((o) => o.id !== r.id) as o}<option value={o.id}>{routeName(o.id)}</option>{/each}
                   {#if !show.routes.some((o) => o.id === sw.route)}<option value={sw.route}>(deleted route)</option>{/if}
                 </select>
-                <label>for</label><input type="number" min="0" step="1" bind:value={sw.beats} /> beats<Tip text={TIP.switchFor} />
+                <label>for</label><input type="number" min="0" step="any" bind:value={sw.beats} /> beats<Tip text={TIP.switchFor} />
                 <button class="ghost small" onclick={() => (r.switches = r.switches!.filter((_, j) => j !== si))} aria-label="Remove switch">×</button>
                 <span class="small faint swtext">{switchText(sw)}, each time this route acts.</span>
               </div>

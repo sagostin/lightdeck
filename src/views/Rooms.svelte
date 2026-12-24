@@ -123,7 +123,7 @@
             <label>X (m)</label><input type="number" step="0.1" bind:value={sel.x} />
             <label>Y (m)</label><input type="number" step="0.1" bind:value={sel.y} />
             <label>Height (m)</label><input type="number" step="0.1" bind:value={sel.z} />
-            <label>Facing (°)</label><input type="number" step="5" bind:value={sel.rotation} />
+            <label>Facing (°)</label><input type="number" step="any" bind:value={sel.rotation} />
           </div>
           <input type="range" min="0" max="355" step="5" bind:value={sel.rotation} />
           {#if profileOf(sel)?.kind !== "laser" && profileOf(sel)?.kind !== "fog"}

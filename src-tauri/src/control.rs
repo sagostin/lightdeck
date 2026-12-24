@@ -249,10 +249,11 @@ impl Controls {
                 if pressed {
                     self.manual.lock().unwrap().clear();
                     self.active_presets.lock().unwrap().clear();
+                    self.toggles.lock().unwrap().clear();
                 }
             }
             ControlAction::ChannelValue { target, channel, min, max } => {
-                let keys = self.target_keys(target, channel);
+                let keys = target_keys(&self.show.read().unwrap(), target, channel);
                 let mut manual = self.manual.lock().unwrap();
                 match value {
                     // fader: scale into min..max
@@ -264,7 +265,7 @@ impl Controls {
                     }
                     _ => {
                         let mut toggles = self.toggles.lock().unwrap();
-                        let current = toggles.contains(&m.id);
+                        let current = toggles.contains(&m.id) && still_held(&keys, &manual);
                         if let Some(on) = Self::button(mode, pressed, current) {
                             if on {
                                 toggles.insert(m.id.clone());
@@ -306,7 +307,7 @@ impl Controls {
         // Small locks first, then the show: apply_preset holds them while it waits to write the show.
         let active = self.active_presets.lock().unwrap().clone();
         let toggles = self.toggles.lock().unwrap().clone();
-        let any_manual = !self.manual.lock().unwrap().is_empty();
+        let manual = self.manual.lock().unwrap().clone();
         let playing = self.scene.lock().unwrap().as_ref().map(|(id, _)| id.clone());
         let show = self.show.read().unwrap();
         let blackout = self.blackout.load(Ordering::Relaxed);
@@ -336,9 +337,9 @@ impl Controls {
                 ),
                 ControlAction::Blackout {} => (blackout, "#ff0000".into()),
                 ControlAction::Master {} => (master > 0.5, "#ffffff".into()),
-                ControlAction::ReleaseManual {} => (any_manual, "#f2b54a".into()),
-                ControlAction::ChannelValue { channel, .. } => {
-                    (toggles.contains(&m.id), if channel == "@fog" { "#4fd8ff" } else { "#f2b54a" }.into())
+                ControlAction::ReleaseManual {} => (!manual.is_empty(), "#f2b54a".into()),
+                ControlAction::ChannelValue { target, channel, .. } => {
+                    (toggles.contains(&m.id) && still_held(&target_keys(&show, target, channel), &manual), if channel == "@fog" { "#4fd8ff" } else { "#f2b54a" }.into())
                 }
                 ControlAction::Tempo { .. } => (false, "#4fb3ff".into()),
                 ControlAction::BandSensitivity { .. } => (false, "#f2b54a".into()),
@@ -360,15 +361,6 @@ impl Controls {
         out
     }
 
-    fn target_keys(&self, target: &Target, channel: &str) -> Vec<Key> {
-        let show = self.show.read().unwrap();
-        let profiles: HashMap<&str, &Profile> = show.profiles.iter().map(|p| (p.id.as_str(), p)).collect();
-        resolve_fixtures(&show, &target.rooms, &target.groups, &target.fixtures)
-            .into_iter()
-            .flat_map(|fx| channel_keys(&profiles, fx, channel).into_iter().map(move |k| (fx.id.clone(), k)))
-            .collect()
-    }
-
     fn apply_preset(&self, id: &str, on: bool) {
         let Some(p) = self.show.read().unwrap().presets.iter().find(|p| p.id == id).cloned() else { return };
         let mut manual = self.manual.lock().unwrap();
@@ -377,6 +369,7 @@ impl Controls {
             if p.exclusive {
                 manual.clear();
                 active.clear();
+                self.toggles.lock().unwrap().clear();
             }
             for v in &p.values {
                 manual.insert((v.fixture.clone(), v.channel.clone()), v.value);
@@ -456,6 +449,21 @@ fn fader_or_button(mode: &str, pressed: bool, value: Option<f32>, current: bool)
     }
 }
 
+/// The channels a control's target covers.
+fn target_keys(show: &Show, target: &Target, channel: &str) -> Vec<Key> {
+    let profiles: HashMap<&str, &Profile> = show.profiles.iter().map(|p| (p.id.as_str(), p)).collect();
+    resolve_fixtures(show, &target.rooms, &target.groups, &target.fixtures)
+        .into_iter()
+        .flat_map(|fx| channel_keys(&profiles, fx, channel).into_iter().map(move |k| (fx.id.clone(), k)))
+        .collect()
+}
+
+/// Is a pad's value still in place? Not once its channels were released some other way
+/// (a Release button, a scene capture), so the next press switches it on again.
+fn still_held(keys: &[Key], manual: &HashMap<Key, u8>) -> bool {
+    keys.iter().any(|k| manual.contains_key(k))
+}
+
 fn midi_matches(t: &ControlTrigger, ev: &MidiEvent) -> bool {
     t.source == "midi" && t.kind == ev.kind && t.number == ev.number && (t.channel == 0 || t.channel == ev.channel)
 }
@@ -482,5 +490,14 @@ mod tests {
         assert!(!midi_matches(&t, &ev(10, 37)));
         let t2 = ControlTrigger { channel: 2, ..t };
         assert!(!midi_matches(&t2, &ev(1, 36)));
+    }
+
+    #[test]
+    fn a_released_pad_is_off() {
+        let keys: Vec<Key> = vec![("fog".into(), "output".into())];
+        let mut manual: HashMap<Key, u8> = keys.iter().map(|k| (k.clone(), 255)).collect();
+        assert!(still_held(&keys, &manual));
+        manual.clear();
+        assert!(!still_held(&keys, &manual));
     }
 }

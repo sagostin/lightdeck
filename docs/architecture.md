@@ -89,7 +89,7 @@ Key types:
    - Effects resolve fixtures and their `LookChans` (intensity, RGB(+W), colour macros) and write brightness and colour through `set_intensity` / `set_color`.
    - Effects and node hop measure positions from an **origin**: the route's focus point (`Room.focus`, looked up with `Show::focus_point`) or the targets' centroid. "Fade with distance" multiplies brightness by `1 - distance / radius`.
 3. **Manual overrides** (sliders, presets, channel controls) replace route values.
-4. **Per channel**: limit range → hold time → lock → master (intensity channels) → blocked values → blackout or disabled (`off` values).
+4. **Per channel**: limit range → hold time → lock → master (intensity channels, or the colour channels of a light with no dimmer) → blocked values → blackout or disabled (`off` values).
 5. Values go into 512-byte universes per Art-Net output, and into desired light states for Zigbee fixtures.
 
 Every second frame is emitted to the UI as `frame` (audio features plus every fixture's values) at 20 Hz.

@@ -18,6 +18,7 @@
   import RehearsalBar from "./components/RehearsalBar.svelte";
   import Learn from "./components/Learn.svelte";
   import { invoke } from "@tauri-apps/api/core";
+  import { guardNumberInputs } from "./lib/numbers";
 
   const nav = [
     { id: "live", label: "Live", icon: "◉" },
@@ -36,6 +37,7 @@
   let loadError = $state("");
   onMount(() => {
     init().catch((e) => (loadError = String(e)));
+    const unguard = guardNumberInputs(window);
     const typing = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       return t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable;
@@ -57,7 +59,7 @@
     };
     window.addEventListener("keydown", onDown);
     window.addEventListener("keyup", onUp);
-    return () => { window.removeEventListener("keydown", onDown); window.removeEventListener("keyup", onUp); };
+    return () => { unguard(); window.removeEventListener("keydown", onDown); window.removeEventListener("keyup", onUp); };
   });
 
   // Persist whenever the show changes.
