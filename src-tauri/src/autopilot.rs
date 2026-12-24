@@ -25,16 +25,24 @@ fn kick_band(bands: &[BandDef]) -> String {
     on().find(|b| b.detect == "kick").or_else(|| on().find(|b| b.id == "kick")).or(bands.first()).map(|b| b.id.clone()).unwrap_or_default()
 }
 
+/// Beats the dim stays after a phrase ends. A kick takes a moment to hear, and without this the
+/// old scene would flash at full just before the drop.
+const HOLD: f64 = 0.4;
+
 /// Brightness while a drop may be coming: fades over the last bar of a phrase, then back to
-/// full on the beat itself, without waiting to hear whether it dropped.
-fn before_drop(section: &str, age: u32, phrase_pos: f64, s: &AutopilotSettings) -> f32 {
-    if section != "build" || age < 4 || s.phrase_bars == 0 {
+/// full when the drop is heard (it's no longer a build), or just after the beat if none is.
+pub fn before_drop(section: &str, age: u32, phrase_pos: f64, s: &AutopilotSettings) -> f32 {
+    if section != "build" || s.phrase_bars == 0 {
         return 1.0;
     }
     let phrase = s.phrase_bars as f64 * 4.0;
-    let left = phrase - phrase_pos.rem_euclid(phrase);
-    let down = (1.0 - left / 4.0).max(0.0) as f32;
-    1.0 - down * (1.0 - s.before_drop.clamp(0.0, 1.0))
+    // Beats into the last bar, running on through the hold.
+    let into = (phrase_pos - HOLD).rem_euclid(phrase) + HOLD - (phrase - 4.0);
+    // (only when the build was there before that bar, or the lights would jump down)
+    if into <= 0.0 || (age as f64) < 4.0 + into.floor() {
+        return 1.0;
+    }
+    1.0 - (into / 4.0).min(1.0) as f32 * (1.0 - s.before_drop.clamp(0.0, 1.0))
 }
 
 /// A scene the autopilot may use and the sections it's for.
@@ -285,6 +293,7 @@ impl Autopilot {
             .name("autopilot".into())
             .spawn(move || {
                 let mut last_bar: Option<i64> = None;
+                let mut last_dim = 1.0f32;
                 loop {
                     std::thread::sleep(Duration::from_millis(20));
                     let kick = kick_band(&show.read().unwrap().audio.bands);
@@ -300,7 +309,12 @@ impl Autopilot {
                         let dim = if on { before_drop(i.detector.section, i.detector.age(), beat as f64 + heard.phase as f64, &s.autopilot) } else { 1.0 };
                         (changed, i.bar, dim)
                     };
-                    me.dim.store(dim.to_bits(), Ordering::Relaxed);
+                    // At a drop, let the scene change go first, or the old scene shows at full for a frame.
+                    let landing = changed && dim > last_dim;
+                    if !landing {
+                        me.dim.store(dim.to_bits(), Ordering::Relaxed);
+                        last_dim = dim;
+                    }
                     let new_bar = last_bar.is_some_and(|b| b != bar);
                     last_bar = Some(bar);
                     if !new_bar && !changed {
@@ -443,11 +457,13 @@ mod tests {
     fn dims_over_the_last_bar_before_a_drop() {
         let s = AutopilotSettings { phrase_bars: 8, before_drop: 0.4, ..Default::default() };
         let at = |beat: f64| before_drop("build", 20, beat, &s);
-        assert_eq!((at(0.0), at(16.0), at(28.0)), (1.0, 1.0, 1.0));
+        assert_eq!((at(1.0), at(16.0), at(28.0)), (1.0, 1.0, 1.0));
         assert!((at(30.0) - 0.7).abs() < 0.01);
         assert!(at(31.99) < 0.41);
-        assert_eq!(at(32.0), 1.0, "back on the beat");
-        assert_eq!(at(-32.0), 1.0);
+        assert!(at(32.0) < 0.41 && at(32.3) < 0.41, "held while the drop's kick is heard");
+        assert_eq!((at(32.5), at(-31.5)), (1.0, 1.0), "no drop: back just after the beat");
+        // a build heard only during the last bar doesn't jump down
+        assert_eq!((before_drop("build", 3, 30.0, &s), before_drop("build", 5, 32.1, &s)), (1.0, 1.0));
         assert!((before_drop("groove", 20, 31.0, &s), before_drop("build", 2, 31.0, &s)) == (1.0, 1.0));
         for off in [AutopilotSettings { phrase_bars: 0, ..s.clone() }, AutopilotSettings { before_drop: 1.0, ..s.clone() }] {
             assert_eq!(before_drop("build", 20, 31.0, &off), 1.0);

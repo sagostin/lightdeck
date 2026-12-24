@@ -115,7 +115,7 @@
         <span class="small mono">{settings.before_drop >= 1 ? "off" : `${Math.round(settings.before_drop * 100)}%`}</span></span>
     </div>
     <span class="small muted">
-      {settings.phrase_bars ? `In a build, the lights fade over the last bar of each ${settings.phrase_bars}-bar phrase and come back on the beat. A longer build dips more than once.` : "Dimming before a drop needs phrases."}
+      {settings.phrase_bars ? `In a build, the lights fade over the last bar of each ${settings.phrase_bars}-bar phrase and come back as the next one starts. A longer build dips more than once.` : "Dimming before a drop needs phrases."}
     </span>
 
     <h3>Fades between scenes</h3>

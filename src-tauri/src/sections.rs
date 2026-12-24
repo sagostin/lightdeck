@@ -725,6 +725,30 @@ mod tests {
         });
     }
 
+    /// The lights stay down until the drop: the old scene never comes back up in between.
+    #[test]
+    fn the_dim_before_a_drop_lasts_until_it_lands() {
+        let s = crate::model::AutopilotSettings::default();
+        std::thread::scope(|scope| {
+            for bpm in [95.0, 128.0, 174.0] {
+                let s = &s;
+                scope.spawn(move || {
+                    let t = Track { name: "dim", bpm, kicks: FOUR, snares: BACK, parts: vec![("groove", 16, FULL), ("breakdown", 8, PAD), ("build", 16, RISE), ("drop", 8, LOUDER)] };
+                    let (mut d, mut dim, mut landed) = (Detector::default(), 1.0, None);
+                    listen(&t, 0.0, |at, f| {
+                        let before = dim;
+                        if d.hear(Heard::new(f, "kick")) && d.section == "drop" && landed.is_none() {
+                            landed = Some((at, before));
+                        }
+                        dim = crate::autopilot::before_drop(d.section, d.age(), d.phrase_beat(f.beats) as f64 + f.beat_phase as f64, s);
+                    });
+                    let (at, before) = landed.expect("a drop");
+                    assert!(before < 0.5, "{bpm} BPM: at {before:.2} just before the drop, bar {at:.2}");
+                });
+            }
+        });
+    }
+
     #[test]
     fn drops_land_on_time_whatever_the_mix() {
         let mut all = vec![];

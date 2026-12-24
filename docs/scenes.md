@@ -138,7 +138,7 @@ In **Settings → When to switch scenes**:
 | Change scene anyway after | 32 bars | Move to another scene for the same section, for variety (0 = never) |
 | …and at the start of a phrase | Every 8 bars | Those changes wait for the phrase to end, where the music usually changes too |
 | After you pick a scene, wait | 60 s | How long it holds off after you recall a scene yourself |
-| Before a drop, dim to | 40% | In a build, the lights fade over the last bar of a phrase and come back exactly on the beat (100% = off) |
+| Before a drop, dim to | 40% | In a build, the lights fade over the last bar of a phrase and come back as the drop lands, or just after the beat if there isn't one (100% = off) |
 
 **Phrases** are counted from what gives them away: a drop, or the kick stopping or coming back. Until then they follow the beat clock's bars, so **Set the 1** helps. The bar shows where you are ("Bar 5 of 8"). A new section never waits for a phrase, only changes for variety do.
 
