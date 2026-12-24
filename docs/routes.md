@@ -156,7 +156,7 @@ Hit-based actions also have these, applied in this order. The route sums them up
 
 | Setting | Effect |
 |---|---|
-| Every | Only act on every Nth hit (2 = every other kick, 4 on *Beat* = once a bar) |
+| Every | Only act on every Nth hit (2 = every other kick, 4 on *Beat* = once a bar). *Beat* and *Bar* count from the beat clock, so every 4 beats lands on beat 1 of the bar whenever the route started, and routes that change every few bars change together. If beat 1 is wrong, press **Set the 1**. Other sounds count their own hits |
 | Cooldown | Ignore hits for this long after acting, so busy sounds don't fire it too often |
 | Chance | Of the hits that get past Every and Cooldown, act on only this percentage, at random. 100% = always; 50% = about half, never in a predictable pattern. Good for variety: a look that changes on some kicks, a strobe that sometimes joins in |
 | Fire | *When the hit is heard*, or *when the hit is expected* (see [Firing on expected hits](#firing-on-expected-hits)). Hit sounds only |

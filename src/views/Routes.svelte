@@ -143,7 +143,7 @@
     action: "What the route does to its fixtures when the sound fires (or continuously, for levels). The grey text under the route explains the chosen action.",
     channel: "The channel on the targets this route changes. \"All … channels\" drives every channel of that type on each fixture, whatever it's called.",
     focus: "The spot effects are calculated from: waves ripple out from it, rings and slices centre on it, node hop starts near it. Add focus points on the Rooms screen.",
-    every: "Act on every Nth hit only. 1 = every hit, 2 = every other hit, 4 on a Beat source = once a bar.",
+    every: "Act on every Nth hit only. 1 = every hit, 2 = every other hit, 4 on Beat = once a bar, on the 1. Beat and Bar count from beat 1 of the bar (Set the 1 moves it); other sounds count their own hits.",
     cooldown: "After acting, ignore hits for this long. Stops fast sounds (hi-hats, busy kicks) from firing it too often. 0 = no wait.",
     chance: "Each time a hit gets past Every and Cooldown, the route acts only this often, at random. 100% = always. 50% = about half the hits, never in a predictable pattern. Use it for variety: a look that changes on some kicks, a strobe that only sometimes joins in. Switches, and moved channels restarting on this route's hits, follow the same hits.",
     predict: "When heard: fires once LightDeck hears the hit. When expected: learns the sound's rhythm and fires as the next hit is due, so the light lands on it. It fires on the real hit instead while the rhythm is unclear, and for hits it didn't expect.",
@@ -189,7 +189,10 @@
   function timingText(r: Route) {
     const src = sourceLabel(r.source).toLowerCase();
     const hit = isTriggerSource(r.source, show.audio.bands) ? src : `${src} rising past 60%`;
-    const every = r.every > 1 ? `every ${ordinal(r.every)} ${hit}` : `every ${hit}`;
+    const every = r.source === "beat" && r.every === 2 ? "beats 1 and 3 of each bar"
+      : r.source === "beat" && r.every === 4 ? "beat 1 of each bar"
+      : r.source === "beat" && r.every > 0 && r.every % 4 === 0 ? `beat 1 of every ${ordinal(r.every / 4)} bar`
+      : r.every > 1 ? `every ${ordinal(r.every)} ${hit}` : `every ${hit}`;
     const cool = r.cooldown_ms > 0 ? `, at most once every ${r.cooldown_ms >= 1000 ? `${+(r.cooldown_ms / 1000).toFixed(1)} s` : `${r.cooldown_ms} ms`}` : "";
     const p = r.probability > 0 && r.probability < 1 ? `, ${r.probability >= 0.45 && r.probability <= 0.55 ? "about half the time" : `${pct(r.probability)} of the time`} (at random)` : "";
     return `Acts on ${every}${cool}${p}.`;

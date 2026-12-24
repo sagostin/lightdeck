@@ -124,13 +124,36 @@ fn detect(src: &str, feat: &Features, last_counter: &mut u64, last_level: &mut f
 /// The longest a predicting route may fire ahead of its hit.
 pub const MAX_LEAD_MS: u32 = 300;
 
+/// Frames see things half a frame late on average.
+const HALF_FRAME_S: f64 = 0.5 / FPS as f64;
+
+fn in_beats(secs: f64, feat: &Features) -> f64 {
+    secs * feat.bpm.max(1.0) as f64 / 60.0
+}
+
+/// The beat position a predicting route is firing for: now, plus its lead time.
+fn due_at(route: &Route, feat: &Features) -> f64 {
+    let lead = route.lead_ms.min(MAX_LEAD_MS) as f64 / 1000.0;
+    feat.beats as f64 + feat.beat_phase as f64 + in_beats(lead + HALF_FRAME_S, feat)
+}
+
+/// Which beat or bar a route is firing for, on the beat clock's count, where every 4th beat
+/// is a 1. "Every" goes by this, so it lands on the 1 whenever the route started. None for
+/// other sounds, which count their own hits.
+fn clock_count(route: &Route, feat: &Features) -> Option<u64> {
+    let beat = if route.predict { due_at(route, feat) as u64 } else { feat.beats };
+    match route.source.as_str() {
+        "beat" => Some(beat),
+        "bar" => Some(beat / 4),
+        _ => None,
+    }
+}
+
 /// For a route that predicts: should it fire now? True when a hit is due (less the route's
 /// lead time), and for real hits (`hit`) that weren't expected. Each hit fires it once.
 pub fn fire_ahead(route: &Route, feat: &Features, fired: &mut VecDeque<u64>, hit: bool) -> bool {
     const PER_BEAT: f64 = 4.0;
-    // Frames see things half a frame late on average.
-    let half_frame = 0.5 / FPS as f64;
-    let beats = |secs: f64| secs * feat.bpm.max(1.0) as f64 / 60.0;
+    let beats = |secs: f64| in_beats(secs, feat);
     let pos = feat.beats as f64 + feat.beat_phase as f64;
     let mut fire = |slot: u64| {
         if fired.contains(&slot) {
@@ -142,9 +165,9 @@ pub fn fire_ahead(route: &Route, feat: &Features, fired: &mut VecDeque<u64>, hit
         }
         true
     };
-    let heard = hit && fire(((pos - beats(crate::rhythm::DELAY_S + half_frame)) * PER_BEAT).round().max(0.0) as u64);
+    let heard = hit && fire(((pos - beats(crate::rhythm::DELAY_S + HALF_FRAME_S)) * PER_BEAT).round().max(0.0) as u64);
 
-    let due = pos + beats(route.lead_ms.min(MAX_LEAD_MS) as f64 / 1000.0 + half_frame);
+    let due = due_at(route, feat);
     let slot = (due * PER_BEAT) as u64;
     let expected = match route.source.as_str() {
         // The beat clock already knows when these come.
@@ -469,7 +492,7 @@ fn compute(
                 .map(|t| now.duration_since(t).as_millis() as u32 >= route.cooldown_ms)
                 .unwrap_or(true);
             let prob = if route.probability <= 0.0 { 1.0 } else { route.probability };
-            triggered = st.events % every == 0 && cooled && fastrand::f32() <= prob;
+            triggered = clock_count(route, feat).unwrap_or(st.events) % every == 0 && cooled && fastrand::f32() <= prob;
             if triggered {
                 st.last_fire = Some(now);
                 st.fire_beat = feat.beats as f32 + feat.beat_phase;
@@ -1262,6 +1285,37 @@ mod tests {
         let ch = |key: &str, name: &str| ChannelDef { key: key.into(), name: name.into(), group: "color".into(), ..Default::default() };
         assert!(is_colour_light(&ch("red_2", "Red 2")) && is_colour_light(&ch("ch5", "Warm white")));
         assert!(!is_colour_light(&ch("color_temp", "White temperature")) && !is_colour_light(&ch("wheel", "Colour wheel")));
+    }
+
+    #[test]
+    fn every_nth_beat_or_bar_counts_from_the_one() {
+        // The beats (counting from 0) a route fires on, starting anywhere in the bar.
+        let fires = |source: &str, every, lead_ms: Option<u32>, start: u64| -> Vec<u64> {
+            let mut s = effect_show(RouteAction::Cycle { values: vec![1, 2] }, source);
+            s.routes[0] = Route { channel: "dimmer".into(), every, predict: lead_ms.is_some(), lead_ms: lead_ms.unwrap_or(0), ..s.routes[0].clone() };
+            let (mut rt, mut out) = (Runtime::default(), vec![]);
+            // 20 frames a beat, starting mid-beat (kick_features plays at 120 BPM)
+            for i in 10..20 * 20 {
+                let pos = start as f64 + i as f64 / 20.0;
+                let before = rt.routes.get("r").and_then(|r| r.last_fire);
+                run_once(&s, &kick_features(pos, 0, false), &mut rt);
+                if rt.routes["r"].last_fire != before {
+                    out.push((pos + lead_ms.unwrap_or(0) as f64 / 500.0).round() as u64);
+                }
+            }
+            // (a route starting mid-beat is too late to be early for its first beat)
+            out.retain(|b| (start + 3..start + 19).contains(b));
+            out
+        };
+        for start in 32..36 {
+            for lead in [None, Some(0), Some(100), Some(300)] {
+                let on = |source, every| fires(source, every, lead, start);
+                assert_eq!(on("beat", 4), [36, 40, 44, 48, 52].into_iter().filter(|b| (start + 3..start + 19).contains(b)).collect::<Vec<_>>(), "{start} {lead:?}");
+                assert!(on("beat", 2).iter().all(|b| b % 2 == 0) && on("beat", 2).len() == 8);
+                assert_eq!(on("bar", 2), [40, 48], "{start} {lead:?}");
+                assert_eq!(on("beat", 1).len(), 16, "{start} {lead:?}");
+            }
+        }
     }
 
     #[test]
