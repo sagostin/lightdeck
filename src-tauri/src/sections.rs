@@ -23,6 +23,8 @@ const DROP: (u32, u32) = (64, 128);
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Heard {
     pub beats: u64,
+    /// 0..1 within the beat.
+    pub phase: f32,
     /// 0..1 overall level, for telling silence.
     pub level: f32,
     pub power: f32,
@@ -35,7 +37,7 @@ pub struct Heard {
 impl Heard {
     pub fn new(f: &Features, kick_band: &str) -> Self {
         let kicks = f.band(kick_band).map_or(0, |b| b.hits);
-        Self { beats: f.beats, level: f.level, power: f.power, low: f.low, high: f.high, kicks }
+        Self { beats: f.beats, phase: f.beat_phase, level: f.level, power: f.power, low: f.low, high: f.high, kicks }
     }
 }
 
@@ -84,6 +86,8 @@ struct Beat {
     /// Kicks heard, and hits of the kick band whether or not they were like the kick.
     kicks: u32,
     hits: u32,
+    /// The beat its first hit landed nearest.
+    hit_at: u64,
 }
 
 #[derive(Debug, Clone)]
@@ -96,6 +100,9 @@ pub struct Detector {
     now: Mean,
     peak_now: f32,
     kicks_now: u32,
+    /// The beats the first hit in this beat, and the last hit of all, landed nearest.
+    hit_at: u64,
+    last_hit_at: u64,
     hits: Option<u64>,
     /// The last few readings, for reacting within a beat.
     recent: VecDeque<Powers>,
@@ -119,6 +126,9 @@ pub struct Detector {
     beating: u32,
     /// Readings of silence in a row.
     silent: u32,
+    /// The beat a phrase last clearly began on, and the one before that.
+    phrase: Option<u64>,
+    phrase_before: Option<u64>,
 }
 
 impl Default for Detector {
@@ -131,6 +141,8 @@ impl Default for Detector {
             now: Mean::default(),
             peak_now: 0.0,
             kicks_now: 0,
+            hit_at: 0,
+            last_hit_at: 0,
             hits: None,
             recent: VecDeque::new(),
             after_kick: u32::MAX,
@@ -145,6 +157,8 @@ impl Default for Detector {
             flat: 0,
             beating: 0,
             silent: 0,
+            phrase: None,
+            phrase_before: None,
         }
     }
 }
@@ -170,6 +184,9 @@ impl Detector {
             self.recent.pop_front();
         }
         self.after_kick = if kicks > 0 { 0 } else { self.after_kick.saturating_add(1) };
+        if self.beat.is_some_and(|b| h.beats > b + 1) {
+            self.phrase = Some(h.beats); // you set the 1
+        }
         // The beat that just ended doesn't include this reading.
         if self.beat != Some(h.beats) {
             if self.beat.is_some() && self.now.n > 0 {
@@ -181,11 +198,39 @@ impl Detector {
         }
         self.now.add(p);
         self.peak_now = self.peak_now.max(h.low);
+        if kicks > 0 {
+            self.last_hit_at = h.beats + (h.phase > 0.5) as u64;
+            if self.kicks_now == 0 {
+                self.hit_at = self.last_hit_at;
+            }
+        }
         self.kicks_now += kicks;
         if matches!(self.section, "breakdown" | "build") && self.is_back() {
-            self.come_back();
+            self.come_back(self.back_at());
         }
         self.section != was
+    }
+
+    /// Beats since a phrase began. Phrases are counted from what gives them away: a drop, or
+    /// the kick stopping or starting; before that, from the clock's bars.
+    pub fn phrase_beat(&self, beats: u64) -> i64 {
+        beats as i64 - self.phrase.unwrap_or(0) as i64
+    }
+
+    /// Beats in this section.
+    pub fn age(&self) -> u32 {
+        self.age
+    }
+
+    fn phrase_began(&mut self, beat: u64) {
+        self.phrase_before = self.phrase;
+        self.phrase = Some(beat);
+    }
+
+    /// The bar line nearest a beat, in the bars counted so far.
+    fn bar_line(&self, beat: u64) -> u64 {
+        let from = self.phrase.unwrap_or(0) as i64;
+        (from + (beat as i64 - from + 2).div_euclid(4) * 4).max(0) as u64
     }
 
     fn enter(&mut self, section: &'static str) {
@@ -237,7 +282,8 @@ impl Detector {
             let lately: Vec<f32> = self.beats.iter().rev().take(64).map(|b| b.peak).collect();
             if lately.len() < 16 { f32::MIN } else { percentile(lately, 0.75) }
         };
-        peak > loud - 12.0 && peak > usual - 3.0
+        // With the beat going, allow for a quieter part.
+        peak > loud - 12.0 && peak > usual - if on_break { 3.0 } else { 4.5 }
     }
 
     /// The kick band hits as often as this music's kick, over the last bar.
@@ -279,7 +325,7 @@ impl Detector {
         let mut bar = Mean::default();
         bar.add(power);
         self.beats.iter().rev().take(3).for_each(|b| bar.add(b.power));
-        self.beats.push_back(Beat { power, bar: bar.get().map(db), peak, kicks: self.kicks_now, hits });
+        self.beats.push_back(Beat { power, bar: bar.get().map(db), peak, kicks: self.kicks_now, hits, hit_at: self.hit_at });
         if self.beats.len() > HISTORY {
             self.beats.pop_front();
         }
@@ -303,7 +349,9 @@ impl Detector {
         let no_kick = self.since_kick >= (2 * self.kick_gap()).max(4) + 1;
         // (two bars overlapping: one bar without them is a fill)
         let thin = |ago| self.bar(ago, LOW).is_some_and(|l| l < self.usual_low() - 8.0);
-        let no_low = self.beats.len() >= 16 && thin(0) && thin(1);
+        // (just after a drop, the last bars are still the break's)
+        let landing = self.section == "drop" && self.age <= 6;
+        let no_low = self.beats.len() >= 16 && !landing && thin(0) && thin(1);
         let broken = no_kick || no_low;
         self.beating = if self.hits_like_the_kick() { self.beating + 1 } else { 0 };
 
@@ -311,12 +359,23 @@ impl Detector {
             "groove" | "drop" => {
                 if broken && self.section == "drop" && self.age <= 8 && self.broke >= BREAK {
                     self.broke += self.age; // it wasn't the drop after all
+                    self.phrase = self.phrase_before;
                     self.enter("build");
                 } else if broken {
                     let i = self.beats.len().saturating_sub(10);
                     self.before_bar = self.beats[i].bar;
                     self.before = (self.section, self.before_bar[LOUD]);
                     self.broke = self.since_kick.max(4);
+                    // It began when the next kick was due. An even kick tells which beat that
+                    // was; otherwise it's the nearest bar line.
+                    let starting = self.beat.unwrap_or(0) + 1;
+                    let gap = self.kick_gap();
+                    let even = self.gaps.len() >= 6 && self.gaps.iter().rev().take(6).all(|g| *g == gap);
+                    self.phrase_began(if even && self.since_kick >= gap {
+                        (starting + gap as u64).saturating_sub(1 + self.since_kick as u64)
+                    } else {
+                        self.bar_line(starting.saturating_sub(self.broke as u64))
+                    });
                     self.enter("breakdown");
                 } else if self.section == "drop" {
                     self.top = self.top.max(loud);
@@ -328,6 +387,8 @@ impl Detector {
                 } else if self.age >= 16 && self.jumped(loud, mid) {
                     self.before = ("groove", mid);
                     self.broke = 0;
+                    let began = self.beat.unwrap_or(0).saturating_sub(1);
+                    self.phrase_began(self.bar_line(began));
                     self.enter("drop");
                 } else if self.age >= 16 && self.climbs(0.8, 4.0) {
                     self.before = ("groove", mid);
@@ -338,6 +399,7 @@ impl Detector {
             _ => {
                 self.broke += 1;
                 if self.broke < 48 && self.beating >= 4 && self.turned_down() {
+                    self.phrase = self.phrase_before;
                     self.enter(self.before.0);
                     return;
                 }
@@ -394,10 +456,23 @@ impl Detector {
         }
         // After a build, the first kick is the drop. Otherwise it takes the pattern coming back.
         let lately = self.kicks_now + self.beats.iter().rev().take(4).map(|b| b.kicks).sum::<u32>();
-        lately >= if self.section == "build" || self.kick_gap() >= 4 { 1 } else { 2 }
+        lately >= if self.one_is_enough() { 1 } else { 2 }
     }
 
-    fn come_back(&mut self) {
+    fn one_is_enough(&self) -> bool {
+        self.section == "build" || self.kick_gap() >= 4
+    }
+
+    /// The beat the kick came back on: the first of those that `is_back` counted.
+    fn back_at(&self) -> u64 {
+        if self.one_is_enough() {
+            return self.last_hit_at;
+        }
+        let lately = self.beats.iter().rev().take(4).filter(|b| b.kicks > 0).map(|b| b.hit_at);
+        lately.chain((self.kicks_now > 0).then_some(self.hit_at)).min().unwrap_or(self.last_hit_at)
+    }
+
+    fn come_back(&mut self, beat: u64) {
         let next = if self.section == "build" || (self.broke >= BREAK && self.knows_the_kick()) {
             "drop"
         } else if self.broke < BREAK {
@@ -406,6 +481,11 @@ impl Detector {
             "groove" // an intro ends: nothing has dropped yet
         };
         self.since_kick = 0;
+        if self.broke >= BREAK {
+            self.phrase_began(beat);
+        } else if self.section == "breakdown" {
+            self.phrase = self.phrase_before; // only a fill
+        }
         self.enter(next);
     }
 }
@@ -608,6 +688,39 @@ mod tests {
             }
             if matches!(t.name, "steady" | "fills") {
                 assert_eq!(log.len(), 1, "{}: one long groove: {log:?}", t.name);
+            }
+        });
+    }
+
+    /// After a break or a drop, eight-bar phrases are counted from where the music changed.
+    #[test]
+    fn phrases_are_counted_from_the_music() {
+        let phrased = [(8, 8), (16, 16), (16, 8)].map(|(quiet, rise)| Track { name: "phrased", bpm: 128.0, kicks: FOUR, snares: BACK, parts: vec![
+            ("groove", 16, FULL), ("breakdown", quiet, PAD), ("build", rise, RISE), ("drop", 16, LOUDER), ("groove", 8, FULL),
+        ] });
+        let known = |t: &Track| matches!(t.name, "house" | "compressed" | "half-time" | "intro and outro" | "bass stays");
+        let all: Vec<Track> = tracks().into_iter().filter(known).chain(phrased).collect();
+        assert_eq!(all.len(), 8);
+        std::thread::scope(|s| {
+            for t in &all {
+                s.spawn(move || {
+                    // where a break, drop or first beat begins, in bars
+                    let mut at = 0;
+                    let starts: Vec<(usize, &str)> = t.parts.iter().map(|p| { let r = (at, p.0); at += p.1; r }).collect();
+                    let from: Vec<usize> = starts.iter().enumerate().skip(1)
+                        .filter(|(i, x)| matches!(x.1, "breakdown" | "drop") || starts[i - 1].1 == "breakdown" && x.1 == "groove")
+                        .map(|(_, x)| x.0).collect();
+                    let mut d = Detector::default();
+                    listen(t, 0.0, |at, f| {
+                        d.hear(Heard::new(f, "kick"));
+                        // Judged from two bars after each start (a break takes over a bar to notice).
+                        let Some(start) = from.iter().rev().find(|x| at >= **x as f64) else { return };
+                        if at < *start as f64 + 2.0 { return }
+                        let heard = (d.phrase_beat(f.beats) as f64 + f.beat_phase as f64) / 4.0;
+                        let off = (heard - (at - *start as f64) + 4.0).rem_euclid(8.0) - 4.0;
+                        assert!(off.abs() < 0.1, "{} at bar {at:.2}: {off:.2} bars off", t.name);
+                    });
+                });
             }
         });
     }

@@ -12,7 +12,7 @@ export const SECTIONS: { id: Section; name: string; color: string; hint: string 
 ];
 export const sectionInfo = (id: string) => SECTIONS.find((s) => s.id === id);
 
-export const DEFAULT_AUTOPILOT: AutopilotSettings = { min_bars: 8, max_bars: 32, drop_bars: 2, pause_s: 60 };
+export const DEFAULT_AUTOPILOT: AutopilotSettings = { min_bars: 8, max_bars: 32, drop_bars: 2, pause_s: 60, phrase_bars: 8, before_drop: 0.4 };
 
 /** The show's autopilot settings, filled in if the show predates them. */
 export function autopilotSettings(show: Show): AutopilotSettings {

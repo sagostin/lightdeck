@@ -45,6 +45,11 @@ pub struct AutopilotSettings {
     pub drop_bars: u32,
     /// After you pick a scene yourself, wait this long before switching again.
     pub pause_s: u32,
+    /// Changes for variety wait for a phrase of this many bars to end; 0 = any bar.
+    pub phrase_bars: u32,
+    /// Dim to this (0..1) over the last bar of a build, when a phrase is about to end;
+    /// 1 = don't.
+    pub before_drop: f32,
     /// Limits per section ("breakdown" -> no strobe…). Missing = no limits. These apply
     /// whatever plays, autopilot on or off.
     pub rules: std::collections::BTreeMap<String, SectionRule>,
@@ -52,7 +57,7 @@ pub struct AutopilotSettings {
 
 impl Default for AutopilotSettings {
     fn default() -> Self {
-        Self { min_bars: 8, max_bars: 32, drop_bars: 2, pause_s: 60, rules: Default::default() }
+        Self { min_bars: 8, max_bars: 32, drop_bars: 2, pause_s: 60, phrase_bars: 8, before_drop: 0.4, rules: Default::default() }
     }
 }
 

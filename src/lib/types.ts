@@ -147,6 +147,10 @@ export interface Show {
 export type Section = "breakdown" | "groove" | "build" | "drop";
 export interface AutopilotSettings {
   min_bars: number; max_bars: number; drop_bars: number; pause_s: number;
+  /** Changes for variety wait for a phrase this many bars long to end (0 = any bar). */
+  phrase_bars: number;
+  /** Dim to this (0..1) over the last bar before a likely drop (1 = don't). */
+  before_drop: number;
   /** Limits per section; a missing section has none. */
   rules?: Partial<Record<Section, SectionRule>>;
 }
@@ -157,6 +161,8 @@ export interface AutopilotStatus {
   paused_s: number; reason: string; scenes: number; loudness: number;
   /** A section held on a pad or on screen. */
   forced?: Section | null;
+  /** The bar of the phrase playing, from 1, and how long phrases are (0 = not counted). */
+  phrase_bar?: number; phrase_bars?: number;
 }
 /** An autopilot set-up suggested by the AI, checked against the show. */
 export interface AutopilotPlan { sections: Record<string, Section[]>; settings: AutopilotSettings; notes: string; warnings: string[] }

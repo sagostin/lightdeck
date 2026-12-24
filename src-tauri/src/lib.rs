@@ -779,7 +779,7 @@ pub fn run() {
             let dark = Arc::new(std::sync::atomic::AtomicBool::new(false));
             let engine = Engine::start(app.handle().clone(), show, audio.features.clone(), zb.clone(), dark.clone());
             let rehearsal = rehearsal::Rehearsal::start(audio.features.clone(), audio.params.clone(), audio.commands(), dark);
-            let pilot = autopilot::Autopilot::new(engine.section.clone());
+            let pilot = autopilot::Autopilot::new(engine.section.clone(), engine.dim.clone());
             let (controls, control_tx) = control::Controls::start(
                 engine.show.clone(),
                 engine.manual.clone(),

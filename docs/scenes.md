@@ -123,7 +123,13 @@ In **Settings → When to switch scenes**:
 | Stay at least | 8 bars | A scene plays at least this long |
 | A drop cuts in after | 2 bars | A drop can replace the scene sooner than that |
 | Change scene anyway after | 32 bars | Move to another scene for the same section, for variety (0 = never) |
+| …and at the start of a phrase | Every 8 bars | Those changes wait for the phrase to end, where the music usually changes too |
 | After you pick a scene, wait | 60 s | How long it holds off after you recall a scene yourself |
+| Before a drop, dim to | 40% | In a build, the lights fade over the last bar of a phrase and come back exactly on the beat (100% = off) |
+
+**Phrases** are counted from what gives them away: a drop, or the kick stopping or coming back. Until then they follow the beat clock's bars, so **Set the 1** helps. The bar shows where you are ("Bar 5 of 8"). A new section never waits for a phrase, only changes for variety do.
+
+LightDeck can't know which phrase ends in the drop, so a build longer than one phrase dips at each of them. The dim works only while the autopilot is on, not paused, and no section is held.
 
 If no scene is tagged for a section, it uses the nearest one: a drop with no drop scene uses a build scene, a groove with no groove scene a breakdown scene, and so on. The bar says which sections have no scene.
 

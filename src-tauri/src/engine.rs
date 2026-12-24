@@ -29,6 +29,8 @@ pub struct Engine {
     /// The section playing now (index into `SECTIONS`), set by the autopilot's detector
     /// or a force-section pad. Routes with sections run only in theirs.
     pub section: Arc<AtomicU8>,
+    /// Brightness the autopilot asks for (0..1, as f32 bits), on top of the master.
+    pub dim: Arc<std::sync::atomic::AtomicU32>,
     /// The scene playing (recalled last) and when: its looks and base values are the
     /// layer underneath the routes.
     pub scene: Arc<Mutex<Option<(String, Instant)>>>,
@@ -246,16 +248,17 @@ impl Engine {
         let master = Arc::new(std::sync::atomic::AtomicU32::new(1.0f32.to_bits()));
         let preview = Arc::new(Mutex::new(HashMap::new()));
         let section = Arc::new(AtomicU8::new(1)); // groove
+        let dim = Arc::new(std::sync::atomic::AtomicU32::new(1.0f32.to_bits()));
         let scene = Arc::new(Mutex::new(None));
         let browsing = Arc::new(Mutex::new(HashMap::new()));
         let tests = Arc::new(Mutex::new(vec![]));
         let (s, m, b, ms, pv, sec, sc, br) = (show.clone(), manual.clone(), blackout.clone(), master.clone(), preview.clone(), section.clone(), scene.clone(), browsing.clone());
-        let te = tests.clone();
+        let (te, di) = (tests.clone(), dim.clone());
         std::thread::Builder::new()
             .name("engine".into())
-            .spawn(move || run(app, s, features, m, b, ms, pv, sec, sc, br, te, zb, dark))
+            .spawn(move || run(app, s, features, m, b, ms, di, pv, sec, sc, br, te, zb, dark))
             .expect("spawn engine");
-        Self { show, manual, blackout, master, preview, section, scene, browsing, tests }
+        Self { show, manual, blackout, master, preview, section, dim, scene, browsing, tests }
     }
 }
 
@@ -266,6 +269,7 @@ fn run(
     manual: Arc<Mutex<HashMap<Key, u8>>>,
     blackout: Arc<AtomicBool>,
     master: Arc<std::sync::atomic::AtomicU32>,
+    dim: Arc<std::sync::atomic::AtomicU32>,
     preview: Arc<Mutex<HashMap<String, (Look, Instant, Instant)>>>,
     section: Arc<AtomicU8>,
     scene: Arc<Mutex<Option<(String, Instant)>>>,
@@ -302,7 +306,8 @@ fn run(
         let keep_dark = dark.load(Ordering::Relaxed);
         let (universes, fixtures_out, lights_out) = {
             let show = show.read().unwrap();
-            let m = f32::from_bits(master.load(Ordering::Relaxed)).clamp(0.0, 1.0);
+            let level = |x: &std::sync::atomic::AtomicU32| f32::from_bits(x.load(Ordering::Relaxed)).clamp(0.0, 1.0);
+            let m = level(&master) * level(&dim);
             let sec = SECTIONS.get(section.load(Ordering::Relaxed) as usize).copied().unwrap_or("groove");
             let sc = scene.lock().unwrap().clone();
             let sc = sc.as_ref().map(|(id, t)| (id.as_str(), *t));

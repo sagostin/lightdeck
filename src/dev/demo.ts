@@ -120,7 +120,7 @@ export function demoShow(sample: Show): Show {
       { id: "c-chill", name: "Chill", enabled: true, trigger: { source: "key", kind: "note", channel: 1, number: 0, key: "c", mode: "on" }, action: { type: "preset", preset: "pre-chill" } },
     ],
     midi: { enabled: true, inputs: [], feedback: true, feedback_style: "" },
-    autopilot: { min_bars: 8, max_bars: 32, drop_bars: 2, pause_s: 60 },
+    autopilot: { min_bars: 8, max_bars: 32, drop_bars: 2, pause_s: 60, phrase_bars: 8, before_drop: 0.4 },
     zigbee: { ...sample.zigbee, enabled: false, password: "", host: "" },
     active_room: "room-main",
   };
@@ -220,6 +220,8 @@ function demoAutopilot(beats: number, kick: number) {
   ap.loudness = { breakdown: 0.15, groove: 0.5, build: 0.7, drop: 0.95 }[section] * (0.9 + 0.1 * kick);
   ap.scenes = app.show.presets.filter((p) => p.sections?.length).length;
   ap.bars_in_scene++;
+  ap.phrase_bars = app.show.autopilot?.phrase_bars ?? 8;
+  ap.phrase_bar = ap.phrase_bars ? (bar % ap.phrase_bars) + 1 : 0;
   if (!ap.running) return;
   const fits = app.show.presets.filter((p) => p.sections?.includes(section));
   if (fits.length && !fits.some((p) => p.id === ap.scene)) {

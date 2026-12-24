@@ -99,7 +99,7 @@ test("an AI suggestion applies and undoes cleanly", () => {
   s.presets = [scene("a", "One", {}, ["groove"]), scene("b", "Two")];
   assert.deepEqual(autopilotSettings(s), DEFAULT_AUTOPILOT, "older shows get the defaults");
   const before = JSON.stringify(s);
-  const undo = applyAutopilotPlan(s, { sections: { b: ["drop", "build"] }, settings: { min_bars: 4, max_bars: 16, drop_bars: 1, pause_s: 30 }, notes: "", warnings: [] });
+  const undo = applyAutopilotPlan(s, { sections: { b: ["drop", "build"] }, settings: { min_bars: 4, max_bars: 16, drop_bars: 1, pause_s: 30, phrase_bars: 8, before_drop: 0.4 }, notes: "", warnings: [] });
   assert.deepEqual(s.presets.map((p) => p.sections), [["groove"], ["drop", "build"]]);
   assert.equal(s.autopilot!.min_bars, 4);
   undoAutopilotPlan(s, undo);

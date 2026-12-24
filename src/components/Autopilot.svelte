@@ -72,6 +72,9 @@
       <div class="history" title="The last bars, oldest first">
         {#each st?.history ?? [] as h, i (i)}<i style="--c:{sectionInfo(h)?.color}" title={sectionInfo(h)?.name}></i>{/each}
       </div>
+      {#if st?.phrase_bars && st.phrase_bar}
+        <span class="small muted phrase" title="Phrases are counted from the last drop or break, or from bar 1 until there's been one">Bar {st.phrase_bar} of {st.phrase_bars}</span>
+      {/if}
       <span class="grow"></span>
       {#if st?.running}
         <span class="small">Playing <b>{sceneName(st.scene)}</b> · {st.bars_in_scene} bar{st.bars_in_scene === 1 ? "" : "s"}</span>
@@ -99,9 +102,20 @@
       <span><input id="ap-drop" type="number" min="1" max={settings.min_bars} bind:value={settings.drop_bars} /> bars</span>
       <label for="ap-max">Change scene anyway after</label>
       <span><input id="ap-max" type="number" min="0" max="256" bind:value={settings.max_bars} /> bars <span class="faint small">(0 = never)</span></span>
+      <label for="ap-phrase">…and at the start of a phrase</label>
+      <select id="ap-phrase" bind:value={settings.phrase_bars} title="Dance music usually changes every 8 or 16 bars">
+        <option value={0}>No, on any bar</option>
+        {#each [4, 8, 16] as n}<option value={n}>Every {n} bars</option>{/each}
+      </select>
       <label for="ap-pause">After you pick a scene, wait</label>
       <span><input id="ap-pause" type="number" min="0" max="600" bind:value={settings.pause_s} /> s</span>
+      <label for="ap-dim">Before a drop, dim to</label>
+      <span><input id="ap-dim" type="range" min="0" max="1" step="0.05" bind:value={settings.before_drop} disabled={!settings.phrase_bars} />
+        <span class="small mono">{settings.before_drop >= 1 ? "off" : `${Math.round(settings.before_drop * 100)}%`}</span></span>
     </div>
+    <span class="small muted">
+      {settings.phrase_bars ? `In a build, the lights fade over the last bar of each ${settings.phrase_bars}-bar phrase and come back on the beat. A longer build dips more than once.` : "Dimming before a drop needs phrases."}
+    </span>
 
     <h3>Limits per section</h3>
     <span class="small muted">
@@ -153,6 +167,8 @@
   .grid { display: grid; grid-template-columns: auto auto; gap: 6px 10px; align-items: center; justify-items: start; }
   .grid label { margin: 0; }
   .grid input { width: 64px; }
+  .grid input[type="range"] { width: 110px; vertical-align: middle; }
+  .phrase { white-space: nowrap; }
   .rules { border-collapse: collapse; }
   .rules td, .rules th { padding: 3px 10px 3px 0; text-align: left; font-weight: normal; }
   .rules th { color: var(--faint); font-size: 12px; }
