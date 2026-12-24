@@ -265,3 +265,46 @@ test("capture takes the looks and values of the scene that's playing", () => {
   captureScene(s, p, {}, p);
   assert.equal(p.looks[0].look, "Changed", "recapturing the playing scene keeps its own");
 });
+
+// ---------- duplicate, and what a scene leaves alone ----------
+import { carriedOver, duplicateScene, rowUsed, turnedOff } from "../src/lib/scenes.ts";
+
+test("a duplicated scene gets its own routes, next to the original's", () => {
+  const s = twoScenes();
+  const [older] = s.presets;
+  older.sections = ["drop"];
+  s.routes.push({ ...s.routes[0], id: "hand", scene: "", name: "By hand" });
+  older.routes.hand = true;
+  const before = JSON.stringify(older.blocks);
+  const p = duplicateScene(s, "old", "copy")!;
+  assert.deepEqual(s.presets.map((x) => x.name), ["old", "old copy", "new"]);
+  assert.deepEqual(p.sections, [], "the autopilot doesn't pick it yet");
+  assert.equal(JSON.stringify(older.blocks), before);
+  const mine = ownedRoutes(s, "copy"), theirs = ownedRoutes(s, "old");
+  assert.equal(mine.length, theirs.length);
+  assert.equal(new Set(s.routes.map((r) => r.id)).size, s.routes.length, "no shared ids");
+  assert.deepEqual(s.routes.map((r) => r.scene), ["old", "copy", "new", ""], "same place in the run order");
+  assert.deepEqual([p.routes.hand, sceneRoute(p, mine[0]), sceneRoute(p, theirs[0]), sceneRoute(older, mine[0])], [true, "on", "off", "off"]);
+  assert.equal(duplicateScene(s, "old", "copy2")!.name, "old copy 2");
+  // editing the copy leaves the original alone
+  p.blocks!.length = 0;
+  rebuildScene(s, "copy");
+  assert.equal(ownedRoutes(s, "old").length, theirs.length);
+});
+
+test("a scene knows which routes carry over and which parts of the rig it uses", () => {
+  const s = twoScenes();
+  const p = s.presets[1];
+  s.routes.push({ ...s.routes[0], id: "hand", scene: "", name: "By hand", groups: [], fixtures: [s.fixtures[0].id] });
+  assert.deepEqual(carriedOver(s, p).map((r) => r.id), ["hand"], "other scenes' routes go off, so they don't count");
+  p.blocks = [];
+  rebuildScene(s, "new");
+  const used = () => rigRows(s).filter((r) => rowUsed(p, r)).length;
+  assert.equal(used(), 0);
+  p.routes.hand = false;
+  assert.deepEqual(carriedOver(s, p), []);
+  assert.deepEqual(turnedOff(s, p).map((r) => r.id), ["hand"]);
+  assert.equal(used(), 0, "only turning a route off isn't using the fixture");
+  p.routes.hand = true;
+  assert.ok(used() > 0);
+});

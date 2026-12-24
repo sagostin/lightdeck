@@ -3,20 +3,23 @@
 The **Scenes** screen is where a show's scenes are made, edited and played:
 
 - **The autopilot bar** (top): switch the autopilot on, see which part of the track it hears, and hold a section by hand.
-- **Your scenes** (left): click one to edit it; **Recall** plays it.
-- **The selected scene** (right): the whole rig in that scene, its pads, autopilot tags and building blocks. The same space shows **+ From template or AI…** and the autopilot **Settings**.
+- **Your scenes** (left): click one to edit it; **Recall** plays it and **Stop** takes it off.
+- **The selected scene** (right): its pads and autopilot tags, the blocks it's built from, and the rig in that scene. The same space shows **+ From template or AI…** and the autopilot **Settings**.
 
 A scene is a **state of the whole rig** that one press switches to: every group in a look, with the routes you want running on top. For example, *Node mode*: pars on node hop to the kick with the wash routes off, lasers on a look tagged "node" with their rotation route on, fog off. Recall it from here, Live, or a pad or key, and every fixture changes together.
 
-![The Scenes screen: the autopilot bar on top, the scene list on the left, and the selected scene's rig on the right, with a look and routes for each fixture group](images/scenes.png)
+![The Scenes screen: the autopilot bar on top, the scene list on the left, and the selected scene on the right, with its blocks above the fixture groups it uses](images/scenes.png)
 
 ## The rig in this scene
 
-The scene page lists your rig: **Whole rig** (routes aimed at everything), each fixture group, then any fixtures that aren't in a group. For each one:
+Under its blocks, the scene page lists the parts of the rig the scene uses: **Whole rig** (routes aimed at everything), fixture groups, then fixtures that aren't in a group. **Show the whole rig** lists the rest too. For each one:
 
 - **Look**: a saved look the fixtures sit in while the scene plays, picked from their fixture types' looks (from the pattern browser), listed under the pattern each was made on. Fixtures without that look are left alone.
-- **Routes**: the routes aimed at it. Click one to cycle **on** → **off** → **leave** (— : left as it is when the scene is recalled). Routes built from the scene's blocks show as **block** and are always on.
+- **Blocks**: the routes built from the scene's blocks. They're always on in this scene.
+- **Routes**: the other routes aimed at it. Each is **On**, **Off** or **Leave** (stays as it was when the scene starts). On a playing scene, On and Off work straight away. Routes built for other scenes go off by themselves, so they're only listed with the whole rig.
 - **Set values**: channel values captured from the rig, with **clear**.
+
+Routes left alone **carry over** from whatever played before, so the same scene can look different each time. The page names them, and **Turn off in this scene** switches them all off for it.
 
 Looks and set values sit **underneath** the routes. Routes still play on top (a rotation or strobe route over a laser look), and nothing needs releasing: the next scene takes over. That's the difference from a [preset](control.md#presets), whose values are manual overrides that win over routes until released.
 
@@ -28,7 +31,9 @@ Looks and set values sit **underneath** the routes. Routes still play on top (a 
 - **+ From template or AI… → From a template** builds several scenes at once (below) for you to review and add. Template scenes are block scenes, so you edit them afterwards like any other.
 - **+ From template or AI… → Ask the AI → New scenes** writes scenes from a description (below).
 
-Scenes made by an AI design, or older shows, switch routes rather than having blocks. Their page says so, and **Add blocks to this scene** lets you build more for them.
+Scenes made by an AI design, or older shows, switch routes rather than having blocks. **Add blocks** on their page lets you build more for them.
+
+**Duplicate** copies a scene to try a variation. The copy has its own blocks and routes, so editing it doesn't change the original. It starts with no pads and no autopilot tags, so the autopilot won't play it until you tag it.
 
 ### Blocks
 
@@ -58,7 +63,7 @@ Blocks your rig can't drive (lasers without saved looks, no fog machine) are gre
 
 ### Recalling and pads
 
-**Recall** on a scene (here, on Live, or from a pad or key) turns its routes on and switches off routes built for other scenes. Routes you made by hand and left at — stay as they are. One scene plays at a time: the last one's looks and hand-set values go with it. A pad set to **While held** or **Toggle** goes back to the scene before when you let go or press it again. **+ MIDI pad** and **+ Key** on a scene add a control that recalls it and start Learn: press the pad or key. **Other routes this scene switches** sets any other route groups On, Off or leave (—) for this scene, for routes you made by hand.
+**Recall** on a scene (here, on Live, or from a pad or key) turns its routes on and switches off routes built for other scenes. Routes you made by hand and set to **Leave** stay as they are. One scene plays at a time: the last one's looks and hand-set values go with it. A pad set to **While held** or **Toggle** goes back to the scene before when you let go or press it again. **+ MIDI pad** and **+ Key** on a scene add a control that recalls it and start Learn: press the pad or key. **Stop** ends the scene and the routes it turned on, and if the autopilot is running it pauses, as when you pick a scene. A scene put on by a held or toggled pad goes back to the one before instead.
 
 ## Sections
 

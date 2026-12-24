@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { AutopilotStatus, ChannelDef, ControlState, Fixture, Frame, MidiEvent, Profile, ProjectInfo, RehearsalStatus, Show } from "./types";
+import { tick } from "svelte";
 import { mergeInto } from "./library";
 
 export const app = $state({
@@ -108,15 +109,34 @@ export async function saveProject(saveAs = false) {
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 export function scheduleSave() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    if (!app.show) return;
-    try {
-      await invoke("save_show", { show: $state.snapshot(app.show) });
-      app.saveError = "";
-    } catch (e) {
-      app.saveError = String(e);
-    }
-  }, 250);
+  saveTimer = setTimeout(saveNow, 250);
+}
+
+async function saveNow() {
+  clearTimeout(saveTimer);
+  saveTimer = undefined;
+  if (!app.show) return;
+  try {
+    await invoke("save_show", { show: $state.snapshot(app.show) });
+    app.saveError = "";
+  } catch (e) {
+    app.saveError = String(e);
+  }
+}
+
+/** Put a scene or preset on. The engine gets any edits still waiting to be saved first,
+ *  or it would play the scene as it was before them. */
+export async function recallPreset(preset: string) {
+  await tick();
+  if (saveTimer) await saveNow();
+  await invoke("preset_apply", { preset });
+}
+
+/** Take a scene or preset off. */
+export async function releasePreset(preset: string) {
+  await tick();
+  if (saveTimer) await saveNow();
+  await invoke("preset_release", { preset });
 }
 
 export async function init() {

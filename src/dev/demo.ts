@@ -1,5 +1,6 @@
 // Development only: a demo show plus a fake audio feed, for README screenshots and
 // trying the UI without hardware. Open http://localhost:1420/?demo (add &view=<screen>).
+import { isScene, sceneRoute } from "../lib/scenes";
 import { app } from "../lib/store.svelte";
 import type { BandOut, Fixture, Frame, Profile, Route, RouteAction, Section, Show } from "../lib/types";
 
@@ -228,4 +229,22 @@ function demoAutopilot(beats: number, kick: number) {
     app.activePresets = [fits[0].id];
     app.scene = fits[0].id;
   }
+}
+
+/** Enough of the engine's scene switching (stage.rs) to show the UI at work. */
+export function demoRecall(id: string) {
+  const show = app.show, p = show?.presets.find((x) => x.id === id);
+  if (!show || !p) return;
+  if (!isScene(p)) { app.activePresets = [...new Set([...app.activePresets, id])]; return; }
+  for (const r of show.routes) { const st = sceneRoute(p, r); if (st !== "leave") r.enabled = st === "on"; }
+  app.activePresets = [...app.activePresets.filter((x) => x !== app.scene), id];
+  app.scene = id;
+}
+export function demoRelease(id: string) {
+  const show = app.show;
+  app.activePresets = app.activePresets.filter((x) => x !== id);
+  if (!show || app.scene !== id) return;
+  app.scene = null;
+  const p = show.presets.find((x) => x.id === id);
+  for (const r of show.routes) if (p?.routes[r.id]) r.enabled = false;
 }

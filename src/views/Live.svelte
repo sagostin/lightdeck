@@ -1,13 +1,16 @@
 <script lang="ts">
-  import { invoke } from "@tauri-apps/api/core";
   import RoomCanvas from "../components/RoomCanvas.svelte";
   import Meters from "../components/Meters.svelte";
   import Autopilot from "../components/Autopilot.svelte";
-  import { app, modeChannels, capabilityAt, profileOf } from "../lib/store.svelte";
+  import { isScene } from "../lib/scenes";
+  import { app, modeChannels, capabilityAt, profileOf, recallPreset, releasePreset } from "../lib/store.svelte";
 
   const show = app.show!;
   let selected = $state<string | null>(null);
   const room = $derived(show.rooms.find((r) => r.id === show.active_room) ?? show.rooms[0]);
+  const scenes = $derived(show.presets.filter(isScene));
+  const presets = $derived(show.presets.filter((p) => !isScene(p)));
+  const playing = $derived(scenes.find((p) => p.id === app.scene));
   const sel = $derived(show.fixtures.find((f) => f.id === selected));
 </script>
 
@@ -28,13 +31,29 @@
 
     {#if show.presets.length}
       <div class="panel">
-        <div class="row" style="margin-bottom:8px"><h2>Scenes</h2><span class="muted small grow">recall a scene or saved look</span><Autopilot mode="compact" /></div>
-        <div class="routes">
-          {#each show.presets as p (p.id)}
-            <button class="preset" class:on={app.activePresets.includes(p.id)} style="--c:{p.color}"
-              onclick={() => invoke("preset_apply", { preset: p.id })}>{p.name}</button>
-          {/each}
-        </div>
+        {#if scenes.length}
+          <div class="row" style="margin-bottom:8px">
+            <h2>Scenes</h2><span class="muted small grow">one plays at a time</span>
+            <button class="small" disabled={!playing} onclick={() => playing && releasePreset(playing.id)} title="Stop the playing scene and the routes it turned on">Stop scene</button>
+            <Autopilot mode="compact" />
+          </div>
+          <div class="routes">
+            {#each scenes as p (p.id)}
+              <button class="preset" class:on={app.scene === p.id} aria-pressed={app.scene === p.id} style="--c:{p.color}"
+                onclick={() => recallPreset(p.id)}>{p.name}</button>
+            {/each}
+          </div>
+        {/if}
+        {#if presets.length}
+          <div class="row" class:gap={scenes.length} style="margin-bottom:8px"><h2>Presets</h2><span class="muted small">channels set by hand, on top of the scene; click again to take one off</span></div>
+          <div class="routes">
+            {#each presets as p (p.id)}
+              {@const on = app.activePresets.includes(p.id)}
+              <button class="preset" class:on aria-pressed={on} style="--c:{p.color}"
+                onclick={() => (on ? releasePreset : recallPreset)(p.id)}>{p.name}</button>
+            {/each}
+          </div>
+        {/if}
       </div>
     {/if}
 
@@ -79,6 +98,7 @@
   .live { display: flex; gap: 16px; align-items: flex-start; }
   .side { width: 320px; flex-shrink: 0; }
   .routes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .gap { margin-top: 14px; }
   .route { color: var(--muted); }
   .preset { border-left: 4px solid var(--c); min-width: 110px; padding: 8px 12px; }
   .preset.on { background: color-mix(in srgb, var(--c) 22%, transparent); border-color: var(--c); color: var(--text); }

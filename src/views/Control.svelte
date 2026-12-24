@@ -8,7 +8,7 @@
   import { isScene } from "../lib/scenes";
   import { SECTIONS } from "../lib/autopilot";
   import { TEMPO_OPS } from "../lib/tempo";
-  import { app, uid, toast, modeChannels, startLearn } from "../lib/store.svelte";
+  import { app, uid, toast, modeChannels, recallPreset, releasePreset, startLearn } from "../lib/store.svelte";
   import { FEEDBACK_STYLES, type ControlAction, type ControlMapping, type MidiStatus, type Preset } from "../lib/types";
 
   const show = app.show!;
@@ -196,7 +196,8 @@
           <input class="pname" bind:value={p.name} />
           <span class="grow small faint">{describePreset(p)}</span>
           <label class="row small" title="Clear other manual values first"><input type="checkbox" bind:checked={p.exclusive} /> replace others</label>
-          <button class="primary" onclick={() => invoke("preset_apply", { preset: p.id })}>Recall</button>
+          <button class="primary" onclick={() => recallPreset(p.id)}>Recall</button>
+          {#if app.activePresets.includes(p.id)}<button onclick={() => releasePreset(p.id)} title="Give its channels back">Take off</button>{/if}
           <button class="ghost" onclick={() => updatePreset(p)} title="Replace its hand-set channels with what's set now">Update from current</button>
           <ConfirmButton onconfirm={() => removePreset(p)}>Delete</ConfirmButton>
         </div>

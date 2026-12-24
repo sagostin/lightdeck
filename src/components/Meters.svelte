@@ -36,5 +36,5 @@
   .lbl { width: 54px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lamps { flex-wrap: wrap; margin-bottom: 4px; gap: 4px; }
   .lamp { flex: 1; min-width: 56px; text-align: center; padding: 6px 0; border-radius: 6px; background: var(--panel-2); color: var(--faint); font-size: 12px; border: 1px solid var(--line); transition: background 80ms; }
-  .lamp.lit { background: var(--c); color: #0d0e13; border-color: var(--c); }
+  .lamp.lit { background: color-mix(in srgb, var(--c) 45%, var(--panel-2)); color: var(--text); border-color: var(--c); }
 </style>

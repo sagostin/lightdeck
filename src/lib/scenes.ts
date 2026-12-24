@@ -1,5 +1,5 @@
 // Scenes are presets that switch routes. A scene says, per route, "on", "off" or
-// nothing (leave it as it is). These helpers edit that by route group as well as by route.
+// nothing (leave it as it is).
 import type { Fixture, Preset, Route, SceneLook, Show, Target } from "./types";
 import { profileFor } from "./rig";
 import { clone } from "./clone";
@@ -8,16 +8,6 @@ import { buildScenes, type BlockUse } from "./blocks";
 import type { Genre } from "./genres";
 
 export type RouteState = "on" | "off" | "leave";
-export type GroupState = RouteState | "mixed";
-
-export const groupKey = (r: Route) => r.group.trim() || "Ungrouped";
-
-/** Route groups in the order they first appear, with their routes. */
-export function routeGroups(routes: Route[]): [string, Route[]][] {
-  const m = new Map<string, Route[]>();
-  for (const r of routes) m.set(groupKey(r), [...(m.get(groupKey(r)) ?? []), r]);
-  return [...m.entries()];
-}
 
 export function routeState(p: Preset, id: string): RouteState {
   const v = p.routes[id];
@@ -30,26 +20,11 @@ export function sceneRoute(p: Preset, r: Route): RouteState {
   return st === "leave" && r.scene && r.scene !== p.id ? "off" : st;
 }
 
-export function groupState(p: Preset, routes: Route[]): GroupState {
-  const states = new Set(routes.map((r) => sceneRoute(p, r)));
-  return states.size === 1 ? [...states][0] : "mixed";
-}
-
 export function setRoutes(p: Preset, ids: string[], state: RouteState) {
   for (const id of ids) {
     if (state === "leave") delete p.routes[id];
     else p.routes[id] = state === "on";
   }
-}
-
-/** Record every route as it is right now (on or off). */
-export function captureRoutes(p: Preset, routes: Route[]) {
-  p.routes = Object.fromEntries(routes.map((r) => [r.id, r.enabled]));
-}
-
-/** These groups on, every other route off. */
-export function soloGroups(p: Preset, routes: Route[], groups: string[]) {
-  p.routes = Object.fromEntries(routes.map((r) => [r.id, groups.includes(groupKey(r))]));
 }
 
 /** How many routes a scene turns on and off. */
@@ -143,6 +118,45 @@ export function addBlockScene(show: Show, id: string, name?: string): Preset {
   const p = { ...newScene(show, id, name), blocks: [] as BlockUse[] };
   show.presets.push(p);
   return p;
+}
+
+/** Copy a scene, placed right after it, with its own routes built from the copied blocks. Pads
+ *  aren't copied, nor autopilot tags: the autopilot shouldn't pick a copy you're still editing. */
+export function duplicateScene(show: Show, id: string, newId: string, genre: Genre | null = null): Preset | null {
+  const at = show.presets.findIndex((x) => x.id === id);
+  if (at < 0) return null;
+  const names = new Set(show.presets.map((x) => x.name));
+  const base = `${show.presets[at].name} copy`;
+  let name = base;
+  for (let n = 2; names.has(name); n++) name = `${base} ${n}`;
+  const p: Preset = { ...clone(show.presets[at]), id: newId, name, sections: [] };
+  show.presets.splice(at + 1, 0, p);
+  if (!p.blocks) return p;
+  const theirs = new Set(ownedRoutes(show, id).map((r) => r.id));
+  for (const k of theirs) delete p.routes[k];
+  for (const b of p.blocks) delete b.routes;
+  rebuildScene(show, newId, genre);
+  // Run order matters (later routes win), so the copy's routes go next to the original's.
+  if (theirs.size) {
+    const mine = ownedRoutes(show, newId);
+    show.routes = show.routes.filter((r) => r.scene !== newId);
+    const last = Math.max(...show.routes.map((r, i) => (theirs.has(r.id) ? i : -1)));
+    show.routes.splice(last + 1, 0, ...mine);
+  }
+  return p;
+}
+
+/** Routes made by hand that a scene neither turns on nor off: they carry over from what played before. */
+export const carriedOver = (show: Show, p: Preset) => show.routes.filter((r) => r.scene !== p.id && sceneRoute(p, r) === "leave");
+
+/** Routes made by hand that a scene turns off. */
+export const turnedOff = (show: Show, p: Preset) => show.routes.filter((r) => !r.scene && routeState(p, r.id) === "off");
+
+/** Does a scene light this part of the rig? (Only turning routes off doesn't count.) */
+export function rowUsed(p: Preset, row: RigRow): boolean {
+  return !!rowLook(p, row)
+    || row.routes.some((r) => r.scene === p.id || sceneRoute(p, r) === "on")
+    || (row.id !== "all" && (p.base ?? []).some((v) => row.fixtures.some((f) => f.id === v.fixture)));
 }
 
 /** Delete a scene and the routes it built. */

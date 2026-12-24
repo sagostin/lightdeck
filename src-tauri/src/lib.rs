@@ -333,6 +333,12 @@ fn preset_apply(state: State<AppState>, preset: String) {
     control_send(&state, control::Input::Preset { preset });
 }
 
+/// Take a scene or preset off.
+#[tauri::command]
+fn preset_release(state: State<AppState>, preset: String) {
+    control_send(&state, control::Input::PresetOff { preset });
+}
+
 #[tauri::command]
 fn set_master(state: State<AppState>, value: f32) {
     control_send(&state, control::Input::Master { value });
@@ -868,6 +874,7 @@ pub fn run() {
             control_key,
             control_fire,
             preset_apply,
+            preset_release,
             set_master,
             control_state,
             autopilot_set,

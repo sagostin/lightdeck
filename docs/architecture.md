@@ -41,7 +41,7 @@ LightDeck is a [Tauri 2](https://tauri.app) app. A Rust backend does everything 
 | `src/lib/aim.ts` | Fixture aiming: where a beam lands and its footprint (mirrors `light_spot` in model.rs) |
 | `src/lib/rig.ts` | Reading fixture capabilities without app state (shared by templates and auto-mapping) |
 | `src/views/` | One file per screen: Live, Rooms, Patch, Library (fixture types), Routes, Scenes (with Designer as its add-scenes pane), Control, Audio, Outputs (Art-Net), Zigbee, AiSettings |
-| `src/components/` | Shared UI: SceneBuilder, SceneEditor, ControllerSetup, RoomCanvas, SpectrumEditor, PatternBrowser, TargetPicker, ChannelSelect, Palette*, GroupsPanel, FileMenu, ConfirmButton, Tags, Meters |
+| `src/components/` | Shared UI: SceneDetail, SceneBlocks, ControllerSetup, RoomCanvas, SpectrumEditor, PatternBrowser, TargetPicker, ChannelSelect, Palette*, GroupsPanel, FileMenu, ConfirmButton, Tags, Meters |
 | `src-tauri/src/model.rs` | The show format (serde), defaults, migrations |
 | `src-tauri/src/engine.rs` | The frame loop, routes, effects, limits, target resolution |
 | `src-tauri/src/audio.rs` | Input via `cpal`, FFT bands, onset and level detection |
@@ -155,7 +155,7 @@ The UI calls these through `invoke` (see `generate_handler!` in `lib.rs`):
 - **Audio:** `list_audio_devices`, `restart_audio`
 - **AI:** `get_ai_settings`, `save_ai_settings`, `ai_test`, `ai_interpret`, `ai_design` (takes the show and a design request, returns a checked plan and warnings; the UI applies it), `design_check` (checks a template plan the same way, no AI)
 - **Zigbee:** `zigbee_status`, `zigbee_ports`, `zigbee_permit_join`, `zigbee_identify`, `zigbee_remove`, `zigbee_reinterview`, `zigbee_reconnect`, `zigbee_profiles`
-- **Control:** `midi_status`, `control_key`, `control_fire`, `control_state`, `preset_apply`, `set_master`, `route_test`
+- **Control:** `midi_status`, `control_key`, `control_fire`, `control_state`, `preset_apply`, `preset_release`, `set_master`, `route_test`
 
 ## Previewing the UI in a browser
 

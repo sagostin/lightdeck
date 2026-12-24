@@ -7,7 +7,6 @@
   // Scenes: everything about the show's scenes in one place. The autopilot bar on top, the
   // scenes on the left, and on the right the selected scene, adding scenes (templates or
   // AI), or the autopilot's settings.
-  import { invoke } from "@tauri-apps/api/core";
   import Autopilot from "../components/Autopilot.svelte";
   import SceneDetail from "../components/SceneDetail.svelte";
   import Designer from "./Designer.svelte";
@@ -15,7 +14,7 @@
   import { addBlockScene, isScene, rebuildScene, sceneSummaryText } from "../lib/scenes";
   import { currentGenre } from "../lib/genres";
   import { newBlock } from "../lib/blocks";
-  import { app, uid } from "../lib/store.svelte";
+  import { app, recallPreset, releasePreset, uid } from "../lib/store.svelte";
 
   const show = app.show!;
   const scenes = $derived(show.presets.filter(isScene));
@@ -58,7 +57,7 @@
             <b class="grow nm">{p.name}</b>
             <button class="ghost x" onclick={(e) => { e.stopPropagation(); move(i, -1); }} disabled={i === 0} aria-label="Move up">↑</button>
             <button class="ghost x" onclick={(e) => { e.stopPropagation(); move(i, 1); }} disabled={i === scenes.length - 1} aria-label="Move down">↓</button>
-            <button class="recall" onclick={(e) => { e.stopPropagation(); invoke("preset_apply", { preset: p.id }); }}>Recall</button>
+            <button class="recall" onclick={(e) => { e.stopPropagation(); (playing(p.id) ? releasePreset : recallPreset)(p.id); }}>{playing(p.id) ? "Stop" : "Recall"}</button>
           </div>
           <div class="row small">
             {#each p.sections ?? [] as s}<span class="dot" style="--d:{sectionInfo(s)?.color}" title={sectionInfo(s)?.name}></span>{/each}
@@ -84,7 +83,7 @@
         <div class="row"><h2 class="grow">Autopilot settings</h2><button class="ghost" onclick={() => (ui.pane = "scene")}>Close</button></div>
         <Autopilot mode="settings" />
       {:else if selected}
-        {#key selected.id}<SceneDetail preset={selected} onclose={() => (ui.selected = "")} />{/key}
+        {#key selected.id}<SceneDetail preset={selected} onopen={open} />{/key}
       {:else}
         <div class="empty col">
           <span>Pick a scene on the left, make a <b>+ New scene</b>, or start from a template or the AI.</span>

@@ -26,6 +26,8 @@ pub enum Input {
     /// From an on-screen button: pressed/released, or a fader value 0..1.
     Fire { mapping: String, pressed: bool, value: Option<f32> },
     Preset { preset: String },
+    /// Take a scene or preset off, from the screen.
+    PresetOff { preset: String },
     Master { value: f32 },
     /// The autopilot picked a scene.
     Autopilot { preset: String },
@@ -142,6 +144,15 @@ impl Controls {
             Input::Preset { preset } => {
                 self.recall(&preset, false);
                 self.picked_scene(&preset);
+            }
+            Input::PresetOff { preset } => {
+                let stops = self.playing().as_deref() == Some(preset.as_str());
+                self.release(&preset);
+                if stops && self.playing().is_none() {
+                    // or a running autopilot would start another within a bar
+                    let pause = self.show.read().unwrap().autopilot.pause_s;
+                    self.autopilot.hold_off("you stopped the scene; paused", pause);
+                }
             }
             Input::Master { value } => self.master.store(value.clamp(0.0, 1.0).to_bits(), Ordering::Relaxed),
             Input::Autopilot { preset } => {

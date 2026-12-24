@@ -321,11 +321,16 @@ impl Autopilot {
 
     /// You picked a scene: follow it, and hold off switching for the pause time.
     pub fn manual_scene(&self, id: &str, pause_s: u32) {
+        self.inner.lock().unwrap().pilot.set_scene(id);
+        self.hold_off("you picked a scene; paused", pause_s);
+    }
+
+    /// Don't switch scenes for a while.
+    pub fn hold_off(&self, why: &str, pause_s: u32) {
         let mut i = self.inner.lock().unwrap();
-        i.pilot.set_scene(id);
         if i.running && pause_s > 0 {
             i.paused_until = Some(Instant::now() + Duration::from_secs(pause_s as u64));
-            i.reason = "you picked a scene; paused".into();
+            i.reason = why.into();
         }
     }
 
