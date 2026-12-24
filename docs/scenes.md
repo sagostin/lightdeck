@@ -74,7 +74,7 @@ LightDeck hears four parts of a track, bar by bar (see [how it decides](#how-the
 | **Breakdown** | Quiet, or the kick has dropped out (intros, breakdowns, outros) |
 | **Groove** | The steady main part with a kick |
 | **Build** | Loudness rising towards a drop |
-| **Drop** | The loudest part with a full kick |
+| **Drop** | The kick and bass come back after a break, or the music jumps in loudness |
 
 Sections are used in three separate ways. They work together, and only the first one needs the autopilot:
 
@@ -107,7 +107,7 @@ The detection can miss a drop, or you may want the drop look early. **Hold a sec
 
 ## Autopilot
 
-The autopilot plays your scenes for you. Each bar, it switches to a scene tagged for the section it hears.
+The autopilot plays your scenes for you. It switches to a scene tagged for the section it hears, on the bar, or straight away for a drop.
 
 1. **Tag scenes**: on each scene, pick the sections under **Autopilot plays it in**. A scene can have several; untagged scenes are never picked (good for a blackout or test scene). Templates and AI designs come tagged. **Guess untagged scenes** (in Settings) tags them from their names ("Drop", "Chill", "Build up"…) or, failing that, from what they switch on.
 2. **Switch it on** with **Off/On** on the autopilot bar, the switch next to the scenes on Live, or a pad or key with the *Autopilot on/off* action.
@@ -129,7 +129,14 @@ If no scene is tagged for a section, it uses the nearest one: a drop with no dro
 
 ### How the autopilot hears the music
 
-Each bar, LightDeck compares the bar's loudness with what it heard over the last couple of minutes (so it adapts to quiet and loud rooms and to the input gain), checks whether the kick (the band that detects kick drums, or else the first one on the [Audio](audio.md) screen) is playing, and whether loudness has been rising for a few bars. A section has to last two bars before it counts, except a drop, which counts straight away. Section detection always runs, so block sections and limits follow the music even with the autopilot off.
+Every beat, LightDeck listens to the kick (the band that detects kick drums, or else the first one on the [Audio](audio.md) screen), the low end, the highs and the overall loudness. It compares them with this music's own usual levels and kick pattern over the last few minutes, so quiet rooms, input gain and half-time beats don't matter.
+
+- The kick or the bass has been gone for more than a bar: **breakdown**. A one-bar fill doesn't count.
+- The highs or the loudness climb bar after bar: **build**. It takes about two or three bars to be sure.
+- Kick and bass come back after a break, or everything gets clearly louder: **drop**, usually within a beat, and the autopilot doesn't wait for the next bar.
+- A steady beat is a **groove**, however loud. A drop turns into one when it quietens down, after 16 bars, or after 32 if it's louder than the music before it.
+
+If the next track is quieter and mixed differently, it can sound like a breakdown for about 15 bars; **hold a section** if you need to. After 8 seconds of silence, it starts afresh. Section detection always runs, so block sections and limits follow the music even with the autopilot off.
 
 ## Templates
 

@@ -9,6 +9,7 @@
 
 use crate::audio::Features;
 use crate::control::Input;
+use crate::sections::{Detector, Heard};
 use crate::model::{AutopilotSettings, BandDef, Show, SECTIONS};
 use serde::Serialize;
 use std::collections::VecDeque;
@@ -22,97 +23,6 @@ use tauri::{AppHandle, Emitter};
 fn kick_band(bands: &[BandDef]) -> String {
     let on = || bands.iter().filter(|b| b.enabled);
     on().find(|b| b.detect == "kick").or_else(|| on().find(|b| b.id == "kick")).or(bands.first()).map(|b| b.id.clone()).unwrap_or_default()
-}
-
-/// What one bar sounded like.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct BarStats {
-    /// Mean overall level, 0..1.
-    pub level: f32,
-    /// Kick hits in the bar.
-    pub kicks: u32,
-}
-
-const HISTORY: usize = 64;
-
-#[derive(Debug, Clone)]
-pub struct Detector {
-    levels: VecDeque<f32>,
-    pub section: &'static str,
-    candidate: Option<(&'static str, u32)>,
-    no_kick: u32,
-    /// Where this bar sits between the quiet and loud parts heard recently, 0..1.
-    pub rel: f32,
-}
-
-impl Default for Detector {
-    fn default() -> Self {
-        Self { levels: VecDeque::new(), section: "groove", candidate: None, no_kick: 0, rel: 0.5 }
-    }
-}
-
-fn percentile(v: &[f32], p: f32) -> f32 {
-    let mut s = v.to_vec();
-    s.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    s[((s.len() - 1) as f32 * p).round() as usize]
-}
-
-impl Detector {
-    /// Feed one bar; returns the section, which changes only once a new one is confirmed
-    /// (a drop at once, anything else after two bars).
-    pub fn bar(&mut self, b: BarStats) -> &'static str {
-        self.levels.push_back(b.level);
-        while self.levels.len() > HISTORY {
-            self.levels.pop_front();
-        }
-        let v: Vec<f32> = self.levels.iter().copied().collect();
-        let (lo, hi) = (percentile(&v, 0.1), percentile(&v, 0.9));
-        let mid = percentile(&v, 0.5);
-        self.rel = if v.len() < 4 {
-            0.6
-        } else if hi - lo < 0.03 {
-            // Everything so far sounded the same: only a clear change counts.
-            if b.level > mid + 0.05 { 1.0 } else if b.level < mid - 0.05 { 0.0 } else { 0.5 }
-        } else {
-            ((b.level - lo) / (hi - lo)).clamp(0.0, 1.0)
-        };
-        let range = (hi - lo).max(0.03);
-        let n = v.len();
-        let trend = if n >= 6 {
-            let recent = (v[n - 1] + v[n - 2]) / 2.0;
-            let before = v[n - 6..n - 2].iter().sum::<f32>() / 4.0;
-            (recent - before) / range
-        } else {
-            0.0
-        };
-        let kick = b.kicks >= 2;
-        self.no_kick = if kick { 0 } else { self.no_kick + 1 };
-
-        let raw = if kick && (self.rel >= 0.65 || (self.section == "drop" && self.rel >= 0.4)) {
-            "drop"
-        } else if trend >= 0.15 && self.rel >= 0.3 {
-            "build"
-        } else if self.no_kick >= 2 || self.rel < 0.2 {
-            "breakdown"
-        } else {
-            "groove"
-        };
-        if raw == self.section {
-            self.candidate = None;
-        } else {
-            let count = match self.candidate {
-                Some((s, c)) if s == raw => c + 1,
-                _ => 1,
-            };
-            if raw == "drop" || count >= 2 {
-                self.section = raw;
-                self.candidate = None;
-            } else {
-                self.candidate = Some((raw, count));
-            }
-        }
-        self.section
-    }
 }
 
 /// A scene the autopilot may use and the sections it's for.
@@ -142,7 +52,6 @@ fn fallbacks(section: &str) -> &'static [&'static str] {
 
 #[derive(Debug, Clone, Default)]
 pub struct Pilot {
-    pub detector: Detector,
     pub scene: Option<String>,
     pub bars_in_scene: u32,
     recent: VecDeque<String>,
@@ -173,19 +82,14 @@ impl Pilot {
         }
     }
 
-    /// One bar. Returns the scene to switch to and why, if it's time. `forced` is a section
-    /// held on a pad, which counts instead of the one heard.
-    pub fn on_bar(&mut self, b: BarStats, scenes: &[Scene], s: &AutopilotSettings, paused: bool, forced: Option<&'static str>) -> Option<(String, String)> {
-        if b.level < 0.02 && forced.is_none() {
-            return None; // silence: nothing to follow
-        }
-        let heard = self.detector.bar(b);
-        let section = forced.unwrap_or(heard);
-        let how = if forced.is_some() { "forced" } else { "detected" };
+    /// A bar went by.
+    pub fn bar(&mut self) {
         self.bars_in_scene += 1;
-        if paused || scenes.is_empty() {
-            return None;
-        }
+    }
+
+    /// The scene to switch to and why, if it's time: asked every bar, and the moment a drop
+    /// lands. `how` the section is known: "detected", or "forced" when it's held on a pad.
+    pub fn choose(&mut self, section: &str, how: &str, scenes: &[Scene], s: &AutopilotSettings) -> Option<(String, String)> {
         let (wanted, fits): (&str, Vec<&Scene>) = fallbacks(section)
             .iter()
             .map(|sec| (*sec, scenes.iter().filter(|x| x.sections.iter().any(|y| y == sec)).collect::<Vec<_>>()))
@@ -240,6 +144,7 @@ pub struct Status {
 }
 
 struct Inner {
+    detector: Detector,
     pilot: Pilot,
     running: bool,
     paused_until: Option<Instant>,
@@ -259,7 +164,7 @@ impl Autopilot {
     pub fn new(section: Arc<AtomicU8>) -> Arc<Self> {
         let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1);
         Arc::new(Self {
-            inner: Mutex::new(Inner { pilot: Pilot::new(seed), running: false, paused_until: None, history: VecDeque::new(), reason: String::new() }),
+            inner: Mutex::new(Inner { detector: Detector::default(), pilot: Pilot::new(seed), running: false, paused_until: None, history: VecDeque::new(), reason: String::new() }),
             app: Mutex::new(None),
             section,
             forced: Mutex::new(None),
@@ -279,7 +184,7 @@ impl Autopilot {
     /// switches scenes for it on the next bar.
     pub fn force(&self, section: Option<&str>) {
         *self.forced.lock().unwrap() = section.and_then(|s| SECTIONS.iter().copied().find(|x| *x == s));
-        let heard = self.inner.lock().unwrap().pilot.detector.section;
+        let heard = self.inner.lock().unwrap().detector.section;
         self.publish(heard);
         self.emit();
     }
@@ -289,14 +194,14 @@ impl Autopilot {
         let paused_s = i.paused_until.map(|t| t.saturating_duration_since(Instant::now()).as_secs() as u32).unwrap_or(0);
         Status {
             running: i.running,
-            section: self.forced().unwrap_or(i.pilot.detector.section).to_string(),
+            section: self.forced().unwrap_or(i.detector.section).to_string(),
             history: i.history.iter().cloned().collect(),
             scene: i.pilot.scene.clone(),
             bars_in_scene: i.pilot.bars_in_scene,
             paused_s,
             reason: i.reason.clone(),
             scenes: scenes(show).len(),
-            loudness: i.pilot.detector.rel,
+            loudness: i.detector.loudness,
             forced: self.forced().map(String::from),
         }
     }
@@ -357,50 +262,47 @@ impl Autopilot {
             .name("autopilot".into())
             .spawn(move || {
                 let mut last_bar: Option<u64> = None;
-                let mut last_hits: Option<u64> = None;
-                let (mut sum, mut count, mut kicks) = (0.0f32, 0u32, 0u32);
                 loop {
                     std::thread::sleep(Duration::from_millis(20));
-                    let kick_id = kick_band(&show.read().unwrap().audio.bands);
-                    let (bar, level, hits) = {
-                        let f = features.lock().unwrap();
-                        (f.beats / 4, f.level, f.band(&kick_id).map(|b| b.hits).unwrap_or(0))
-                    };
-                    sum += level;
-                    count += 1;
-                    if let Some(h) = last_hits {
-                        kicks += hits.saturating_sub(h) as u32;
-                    }
-                    last_hits = Some(hits);
-                    if last_bar == Some(bar) {
-                        continue;
-                    }
-                    let first = last_bar.is_none();
+                    let kick = kick_band(&show.read().unwrap().audio.bands);
+                    let heard = Heard::new(&features.lock().unwrap(), &kick);
+                    let changed = me.inner.lock().unwrap().detector.hear(heard);
+                    let bar = heard.beats / 4;
+                    let new_bar = last_bar.is_some_and(|b| b != bar);
                     last_bar = Some(bar);
-                    if first || count == 0 {
-                        (sum, count, kicks) = (0.0, 0, 0);
+                    if !new_bar && !changed {
                         continue;
                     }
-                    let stats = BarStats { level: sum / count as f32, kicks };
-                    (sum, count, kicks) = (0.0, 0, 0);
                     let (list, settings) = {
                         let s = show.read().unwrap();
                         (scenes(&s), s.autopilot.clone())
                     };
+                    let forced = me.forced();
                     let switch = {
                         let mut i = me.inner.lock().unwrap();
+                        let section = i.detector.section;
+                        me.publish(section);
                         if i.paused_until.is_some_and(|t| t <= Instant::now()) {
                             i.paused_until = None;
                         }
-                        let paused = !i.running || i.paused_until.is_some();
-                        let forced = me.forced();
-                        let r = i.pilot.on_bar(stats, &list, &settings, paused, forced);
-                        let heard = i.pilot.detector.section;
-                        me.publish(heard);
-                        let sec = forced.unwrap_or(heard).to_string();
-                        i.history.push_back(sec);
-                        while i.history.len() > 32 {
-                            i.history.pop_front();
+                        // With silence there's nothing to follow.
+                        let quiet = heard.level < 0.02 && forced.is_none();
+                        if new_bar && !quiet {
+                            i.pilot.bar();
+                        }
+                        // Scenes change on the bar, except that a drop doesn't wait for one.
+                        let time = new_bar || (section == "drop" && forced.is_none());
+                        let r = if i.running && i.paused_until.is_none() && time && !quiet {
+                            let how = if forced.is_some() { "forced" } else { "detected" };
+                            i.pilot.choose(forced.unwrap_or(section), how, &list, &settings)
+                        } else {
+                            None
+                        };
+                        if new_bar {
+                            i.history.push_back(forced.unwrap_or(section).to_string());
+                            while i.history.len() > 32 {
+                                i.history.pop_front();
+                            }
                         }
                         if let Some((_, why)) = &r {
                             i.reason = why.clone();
@@ -421,18 +323,10 @@ impl Autopilot {
 mod tests {
     use super::*;
 
-    fn bar(level: f32, kicks: u32) -> BarStats {
-        BarStats { level, kicks }
-    }
-
-    /// A track: intro groove, breakdown, build, drop.
-    fn track() -> Vec<BarStats> {
-        let mut t = vec![];
-        t.extend((0..16).map(|_| bar(0.45, 4)));
-        t.extend((0..8).map(|_| bar(0.2, 0)));
-        t.extend((0..6).map(|i| bar(0.25 + 0.06 * i as f32, 0)));
-        t.extend((0..16).map(|_| bar(0.7, 4)));
-        t
+    /// A bar of a section, and the scene picked at its end.
+    fn bar(p: &mut Pilot, section: &str, scenes: &[Scene], s: &AutopilotSettings) -> Option<(String, String)> {
+        p.bar();
+        p.choose(section, "detected", scenes, s)
     }
 
     #[test]
@@ -442,27 +336,6 @@ mod tests {
         assert_eq!(kick_band(&[band("kick", "transient", true), band("drum", "kick", true)]), "drum");
         assert_eq!(kick_band(&[band("low", "transient", true), band("kick", "kick", false)]), "low");
         assert_eq!(kick_band(&[]), "");
-    }
-
-    #[test]
-    fn detects_the_parts_of_a_track() {
-        let mut d = Detector::default();
-        let got: Vec<&str> = track().into_iter().map(|b| d.bar(b)).collect();
-        assert_eq!(got[10], "groove");
-        assert_eq!(got[20], "breakdown", "{got:?}");
-        assert!(got[24..30].contains(&"build"), "{got:?}");
-        assert_eq!(got[30], "drop", "a drop is recognised in its first bar: {got:?}");
-        assert_eq!(got[45], "drop");
-    }
-
-    #[test]
-    fn one_odd_bar_does_not_change_the_section() {
-        let mut d = Detector::default();
-        for _ in 0..12 {
-            d.bar(bar(0.45, 4));
-        }
-        d.bar(bar(0.44, 1)); // a fill without kicks
-        assert_eq!(d.bar(bar(0.45, 4)), "groove");
     }
 
     fn scene(id: &str, sections: &[&str]) -> Scene {
@@ -475,33 +348,34 @@ mod tests {
         let s = AutopilotSettings { min_bars: 4, max_bars: 0, drop_bars: 1, pause_s: 0, ..Default::default() };
         let mut p = Pilot::new(7);
         let mut log = vec![];
-        for (i, b) in track().into_iter().enumerate() {
-            if let Some((id, why)) = p.on_bar(b, &scenes, &s, false, None) {
+        let track = [("groove", 16), ("breakdown", 8), ("build", 6), ("drop", 16)];
+        for (i, sec) in track.iter().flat_map(|(s, n)| std::iter::repeat(*s).take(*n)).enumerate() {
+            if let Some((id, why)) = bar(&mut p, sec, &scenes, &s) {
                 log.push((i, id, why));
             }
         }
-        let ids: Vec<&str> = log.iter().map(|(_, id, _)| id.as_str()).collect();
-        assert_eq!(ids, ["main", "calm", "rise", "peak"], "{log:?}");
+        let got: Vec<(usize, &str)> = log.iter().map(|(i, id, _)| (*i, id.as_str())).collect();
+        assert_eq!(got, [(0, "main"), (16, "calm"), (24, "rise"), (30, "peak")], "{log:?}");
         assert_eq!(log[0].2, "starting on groove");
-        assert_eq!(log[3].0, 30, "the drop cuts in at once: {log:?}");
     }
 
     #[test]
     fn keeps_a_scene_for_the_minimum_bars() {
         let scenes = [scene("a", &["groove"]), scene("b", &["drop"])];
-        let s = AutopilotSettings { min_bars: 8, max_bars: 0, drop_bars: 8, pause_s: 0, ..Default::default() };
+        let s = AutopilotSettings { min_bars: 8, max_bars: 0, drop_bars: 3, pause_s: 0, ..Default::default() };
         let mut p = Pilot::new(1);
         p.set_scene("a");
-        for _ in 0..3 {
-            p.on_bar(bar(0.45, 4), &scenes, &s, false, None);
+        assert_eq!(bar(&mut p, "drop", &scenes, &s), None);
+        assert_eq!(bar(&mut p, "drop", &scenes, &s), None);
+        assert_eq!(bar(&mut p, "drop", &scenes, &s).unwrap().0, "b", "a drop cuts in after drop_bars");
+        for _ in 0..7 {
+            assert_eq!(bar(&mut p, "groove", &scenes, &s), None);
         }
-        // loud with kicks: a drop, but only 4 bars into the scene
-        assert_eq!(p.on_bar(bar(0.9, 4), &scenes, &s, false, None), None);
-        let mut switched = None;
-        for _ in 0..6 {
-            switched = switched.or(p.on_bar(bar(0.9, 4), &scenes, &s, false, None));
-        }
-        assert_eq!(switched.unwrap().0, "b");
+        assert_eq!(bar(&mut p, "groove", &scenes, &s).unwrap().0, "a");
+        // a drop can land partway through a bar
+        (0..3).for_each(|_| p.bar());
+        assert_eq!(p.choose("drop", "detected", &scenes, &s).unwrap(), ("b".into(), "drop detected".into()));
+        assert_eq!(p.choose("drop", "detected", &scenes, &s), None, "once");
     }
 
     #[test]
@@ -510,43 +384,11 @@ mod tests {
         let scenes = [scene("g1", &["groove"]), scene("g2", &["groove"]), scene("up", &["build"])];
         let s = AutopilotSettings { min_bars: 1, max_bars: 8, drop_bars: 1, pause_s: 0, ..Default::default() };
         let mut p = Pilot::new(3);
-        let mut seen = std::collections::HashSet::new();
-        for _ in 0..40 {
-            if let Some((id, _)) = p.on_bar(bar(0.45, 4), &scenes, &s, false, None) {
-                seen.insert(id);
-            }
-        }
+        let seen: std::collections::HashSet<String> = (0..40).filter_map(|_| bar(&mut p, "groove", &scenes, &s)).map(|x| x.0).collect();
         assert!(seen.contains("g1") && seen.contains("g2") && !seen.contains("up"), "max_bars rotates groove scenes: {seen:?}");
-        let mut out = None;
-        for _ in 0..3 {
-            out = out.or(p.on_bar(bar(1.0, 4), &scenes, &s, false, None));
-        }
-        let (id, why) = out.unwrap();
+        let (id, why) = bar(&mut p, "drop", &scenes, &s).unwrap();
         assert_eq!(id, "up");
         assert!(why.contains("no drop scene"), "{why}");
-    }
-
-    #[test]
-    fn a_held_section_counts_instead_of_the_heard_one() {
-        let scenes = [scene("a", &["groove"]), scene("b", &["drop"])];
-        let s = AutopilotSettings { min_bars: 1, max_bars: 0, drop_bars: 1, pause_s: 0, ..Default::default() };
-        let mut p = Pilot::new(1);
-        p.set_scene("a");
-        let (id, why) = p.on_bar(bar(0.45, 4), &scenes, &s, false, Some("drop")).unwrap();
-        assert_eq!((id.as_str(), why.as_str()), ("b", "drop forced"));
-        // even in silence
-        p.set_scene("a");
-        assert_eq!(p.on_bar(bar(0.0, 0), &scenes, &s, false, Some("drop")).unwrap().0, "b");
-    }
-
-    #[test]
-    fn paused_or_silent_means_no_switching() {
-        let scenes = [scene("a", &["groove"])];
-        let s = AutopilotSettings::default();
-        let mut p = Pilot::new(1);
-        assert_eq!(p.on_bar(bar(0.5, 4), &scenes, &s, true, None), None);
-        assert_eq!(p.on_bar(bar(0.0, 0), &scenes, &s, false, None), None);
-        assert_eq!(p.on_bar(bar(0.5, 4), &scenes, &s, false, None).unwrap().0, "a");
-        assert_eq!(p.on_bar(bar(0.5, 4), &[], &s, false, None), None);
+        assert_eq!(bar(&mut p, "groove", &[], &s), None);
     }
 }

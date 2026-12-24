@@ -58,6 +58,14 @@ pub struct Features {
     /// 0..1 position within the current beat.
     pub beat_phase: f32,
     pub spectrum: Vec<f32>,
+    /// Power (mean square) of everything, the kick and bass range, and the highs, whatever
+    /// bands the show has: what the section detector listens to.
+    #[serde(skip)]
+    pub power: f32,
+    #[serde(skip)]
+    pub low: f32,
+    #[serde(skip)]
+    pub high: f32,
 }
 
 impl Features {
@@ -69,6 +77,7 @@ impl Features {
     pub fn silence(&mut self) {
         self.running = false;
         (self.level, self.energy, self.tempo) = (0.0, 0.0, "searching");
+        (self.power, self.low, self.high) = (0.0, 0.0, 0.0);
         self.spectrum.fill(0.0);
         for b in &mut self.bands {
             (b.level, b.flux, b.ready) = (0.0, 0.0, false);
@@ -539,7 +548,12 @@ impl Analyzer {
             }
         }
 
+        let bin = |hz: f32| ((hz / self.sr as f32 * FFT as f32) as usize).min(mags.len());
+        let power = |lo: f32, hi: f32| mags[bin(lo)..bin(hi)].iter().map(|m| m * m).sum::<f32>();
+        let (low, high) = (power(30.0, 160.0), power(3000.0, 16000.0));
+
         let mut f = self.features.lock().unwrap();
+        (f.power, f.low, f.high) = (rms * rms, low, high);
         f.level = self.level;
         f.energy = self.e_short / self.e_long;
         f.bands = outs;

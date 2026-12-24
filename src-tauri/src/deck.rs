@@ -92,6 +92,17 @@ pub fn probe(path: &Path) -> Result<Option<f64>, String> {
     Source::open(path).map(|s| s.duration)
 }
 
+/// Go through a whole file as fast as it decodes: `f` gets the sample rate and each frame.
+#[cfg(test)]
+pub fn each_frame(path: &Path, mut f: impl FnMut(u32, [f32; 2])) -> Result<(), String> {
+    let mut s = Source::open(path)?;
+    let rate = s.rate;
+    while let Some(frames) = s.next() {
+        frames.into_iter().for_each(|x| f(rate, x));
+    }
+    Ok(())
+}
+
 /// Decoded audio on its way to the speakers, at the output's sample rate.
 #[derive(Default)]
 pub struct Queue {

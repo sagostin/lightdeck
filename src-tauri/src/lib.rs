@@ -15,6 +15,7 @@ mod punch;
 mod qxf;
 mod rehearsal;
 mod rhythm;
+mod sections;
 mod stage;
 mod zigbee;
 
