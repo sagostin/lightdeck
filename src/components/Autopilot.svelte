@@ -4,8 +4,9 @@
   //  - "settings": when to switch, limits per section, guessing scene tags
   //  - "compact": the switch on the Live screen
   import { invoke } from "@tauri-apps/api/core";
+  import AutopilotSteer from "./AutopilotSteer.svelte";
   import { app, toast } from "../lib/store.svelte";
-  import { SECTIONS, autopilotSettings, coverageNote, fadeSettings, fadeTimes, guessAll, sectionInfo } from "../lib/autopilot";
+  import { ENERGY, SECTIONS, autopilotSettings, coverageNote, energyOf, fadeSettings, fadeTimes, guessAll, sectionInfo } from "../lib/autopilot";
   import type { Section, SectionRule } from "../lib/types";
 
   let { mode = "bar", onsettings }: { mode?: "bar" | "settings" | "compact"; onsettings?: () => void } = $props();
@@ -60,8 +61,10 @@
       <span class="sec" style="--c:{sectionInfo(st.section)?.color}">{sectionInfo(st.section)?.name}{st.forced ? " (held)" : ""}</span>
       {#if st.running}<span class="small">{sceneName(st.scene)}</span>{/if}
       {#if st.running && st.paused_s}<button class="ghost small" onclick={() => invoke("autopilot_resume")}>paused {st.paused_s}s · resume</button>{/if}
+      {#if st.phrase_bars && st.phrase_bar}<span class="small muted phrase">Bar {st.phrase_bar} of {st.phrase_bars}</span>{/if}
     {/if}
   </div>
+  <AutopilotSteer />
 {:else if mode === "bar"}
   <div class="panel bar">
     <div class="row wrap">
@@ -83,6 +86,7 @@
       {/if}
       {#if onsettings}<button class="ghost" onclick={onsettings}>Settings</button>{/if}
     </div>
+    <AutopilotSteer />
     <div class="row wrap small">
       <span class="faint">Hold a section:</span>
       {#each SECTIONS as s}
@@ -96,6 +100,7 @@
 {:else}
   <div class="col settings-pane">
     <h3>When to switch scenes</h3>
+    {#if energyOf(show) !== 2}<span class="small warn">The energy is at {ENERGY[energyOf(show)]?.name}: {ENERGY[energyOf(show)]?.hint.toLowerCase()}.</span>{/if}
     <div class="grid">
       <label for="ap-min">Stay at least</label>
       <span><input id="ap-min" type="number" min="1" max="64" bind:value={settings.min_bars} /> bars</span>
@@ -191,7 +196,7 @@
   .rules th { color: var(--faint); font-size: 12px; }
   .rules input[type="range"] { width: 110px; vertical-align: middle; }
   .warn { color: var(--warn); }
-  .compact { gap: 8px; }
+  .compact { gap: 8px; margin-bottom: 8px; }
   .settings-pane { gap: 8px; }
   h3 { margin: 8px 0 0; }
 </style>

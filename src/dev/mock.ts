@@ -4,7 +4,7 @@
 // and ?demo for the demo show with a fake audio feed (see demo.ts).
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import sample from "./sample-show.json";
-import { demoRecall, demoRelease, demoShow } from "./demo";
+import { demoRecall, demoRelease, demoSteer, demoShow } from "./demo";
 import { demoDesign } from "./demo-design";
 import type { Show } from "../lib/types";
 
@@ -74,6 +74,8 @@ export function installMocks(demo = false) {
       case "preset_apply": if (demo) demoRecall(a.preset as string); return null;
       case "preset_release": if (demo) demoRelease(a.preset as string); return null;
       case "autopilot_resume": return null;
+      case "autopilot_do": if (demo) demoSteer(a.op as string); return null;
+      case "autopilot_energy": return null; // the screen has set it already
       case "autopilot_force": return null; // the demo feed reads app.autopilot.forced
       case "ai_autopilot":
         return demo

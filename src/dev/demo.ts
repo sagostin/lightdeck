@@ -222,7 +222,8 @@ function demoAutopilot(beats: number, kick: number) {
   ap.bars_in_scene++;
   ap.phrase_bars = app.show.autopilot?.phrase_bars ?? 8;
   ap.phrase_bar = ap.phrase_bars ? (bar % ap.phrase_bars) + 1 : 0;
-  if (!ap.running) return;
+  demoNext();
+  if (!ap.running || ap.stay) return;
   const fits = app.show.presets.filter((p) => p.sections?.includes(section));
   if (fits.length && !fits.some((p) => p.id === ap.scene)) {
     ap.scene = fits[0].id;
@@ -230,7 +231,25 @@ function demoAutopilot(beats: number, kick: number) {
     ap.reason = `${section} detected`;
     app.activePresets = [fits[0].id];
     app.scene = fits[0].id;
+    demoNext();
   }
+}
+
+/** Next, Stay and "Heard wrong", near enough. */
+export function demoSteer(op: string) {
+  const ap = app.autopilot, show = app.show;
+  if (!ap || !show) return;
+  if (op === "stay") ap.stay = !ap.stay;
+  if (op === "wrong") ap.section = "groove";
+  if (op === "next" && ap.next) { demoRecall(ap.next.scene); ap.scene = ap.next.scene; ap.bars_in_scene = 0; ap.reason = "you asked for the next scene"; }
+  demoNext();
+}
+function demoNext() {
+  const ap = app.autopilot!, tagged = app.show!.presets.filter((p) => p.sections?.length);
+  const other = tagged.find((p) => p.id !== ap.scene);
+  const after = ap.section === "drop" ? "groove" : ap.section === "groove" ? "breakdown" : "drop";
+  const then = tagged.find((p) => p.sections?.includes(after));
+  ap.next = other ? { scene: other.id, bars: null, then: then ? [after, then.id] : null } : null;
 }
 
 /** Enough of the engine's scene switching (stage.rs) to show the UI at work. */

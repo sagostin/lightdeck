@@ -20,6 +20,7 @@ With **Light up pads** ticked (the default), LightDeck lights the pads on your c
 | Route group / routes | Any of its routes is on | Green (white for strobe) |
 | Blackout | Blackout is on | Red |
 | Autopilot | The autopilot is on | Purple |
+| Stay on this scene | The autopilot is staying | Purple |
 | Hold a section | That section is held | The section's colour |
 | Fog / set a channel (button) | Held or switched on | Cyan for fog, amber otherwise |
 | Mute bands | The bands are on | The band's colour |
@@ -57,6 +58,7 @@ Click **+ MIDI control** or **+ Keyboard key**. Learn starts straight away: touc
 | Band sensitivity | – | Sets a band's hit sensitivity |
 | Release all manual control | Clears every manual value and switches off the pads that set them | – |
 | Autopilot on/off | Switches the [autopilot](scenes.md#autopilot) | Top half on, bottom half off |
+| Steer the autopilot | [Next scene, stay, heard wrong, more or less energy](scenes.md#steer-it-while-it-plays) | Top half presses it |
 | Hold a section | Plays as if that [section](scenes.md#sections) were heard (use *While held* for a pad you hold) | Top half on |
 | Tempo | Tap tempo, set the 1, half time, double time or follow the music (see [Tempo and the beat](audio.md#tempo-and-the-beat)) | – |
 
@@ -93,9 +95,9 @@ Recall a preset or a scene from a pad or key with the *Recall scene or preset* a
 
 **Controller setup** (on the left of the Control screen) maps a whole controller in one go, from what the show has now:
 
-- **Pads, in order:** scenes, route groups (on/off), **Strobe (hold)** for every strobe route, **Fog (hold)** for fog machines, **Autopilot on/off** (once scenes are tagged), then **Blackout** and **Release manual**.
+- **Pads, in order:** scenes, route groups (on/off), **Strobe (hold)** for every strobe route, **Fog (hold)** for fog machines, **Autopilot on/off** (once scenes are tagged), then **Blackout** and **Release manual**, and last, if there are pads left, the autopilot's **Next scene**, **Stay**, **Heard wrong**, **Less energy** and **More energy**.
 - **Faders, in order:** master, brightness per fixture group, then each band's sensitivity.
-- **Keys** (optional): 1–9 and 0 for the first ten scenes, S for strobe, F for fog, A for the autopilot.
+- **Keys** (optional): 1–9 and 0 for the first ten scenes, S for strobe, F for fog, A for the autopilot, N for the next scene, K to stay (keep) and X for heard wrong.
 
 It only maps what exists: strobe needs a strobe route, fog needs a fixture with a fog channel, and group faders need groups with a brightness channel. Untick anything you don't want. **Preview** lists which pad or fader gets what and anything that didn't fit. Pads and keys your own controls already use are skipped. **Map controller** replaces only controls from an earlier auto-map, never your own, so run it again whenever you add scenes or fixtures. **Undo** puts the previous controls back.
 

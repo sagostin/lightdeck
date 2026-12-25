@@ -18,6 +18,8 @@ const HISTORY: usize = 256;
 const BREAK: u32 = 8;
 /// How long a drop lasts: one no louder than the music before the break, and one that is.
 const DROP: (u32, u32) = (64, 128);
+/// Beats a section isn't heard again after you said it was wrong.
+const RULED_OUT: u32 = 32;
 
 /// What's heard at one moment.
 #[derive(Debug, Clone, Copy, Default)]
@@ -129,6 +131,8 @@ pub struct Detector {
     /// The beat a phrase last clearly began on, and the one before that.
     phrase: Option<u64>,
     phrase_before: Option<u64>,
+    /// The section you said was wrong, and for how many more beats.
+    ruled_out: (&'static str, u32),
 }
 
 impl Default for Detector {
@@ -159,6 +163,7 @@ impl Default for Detector {
             silent: 0,
             phrase: None,
             phrase_before: None,
+            ruled_out: ("", 0),
         }
     }
 }
@@ -220,6 +225,34 @@ impl Detector {
     /// Beats in this section.
     pub fn age(&self) -> u32 {
         self.age
+    }
+
+    fn may_be(&self, section: &str) -> bool {
+        self.ruled_out.1 == 0 || self.ruled_out.0 != section
+    }
+
+    /// You say this isn't the section playing: go back to what it must be then, and don't
+    /// hear the same thing again for a while. A drop after a break still counts. Returns
+    /// whether the section changed (a groove is what's left when nothing else is).
+    pub fn wrong(&mut self) -> bool {
+        let was = self.section;
+        let now = match was {
+            "groove" => return false,
+            "build" if self.broke >= BREAK => "breakdown",
+            _ => "groove",
+        };
+        if was == "breakdown" {
+            // The music is simply like this now: forget what it was like before.
+            let keep = (self.broke as usize).clamp(4, 32).min(self.beats.len());
+            self.beats.drain(..self.beats.len() - keep);
+            self.kick_peaks.clear();
+        }
+        if now == "groove" {
+            self.since_kick = 0;
+        }
+        self.ruled_out = (was, RULED_OUT);
+        self.enter(now);
+        true
     }
 
     fn phrase_began(&mut self, beat: u64) {
@@ -340,6 +373,7 @@ impl Detector {
             self.since_kick = 0;
         }
         self.age += 1;
+        self.ruled_out.1 = self.ruled_out.1.saturating_sub(1);
 
         let loud = self.bar(0, LOUD).unwrap();
         let all: Vec<f32> = self.beats.iter().map(|b| b.bar[LOUD]).collect();
@@ -361,7 +395,7 @@ impl Detector {
                     self.broke += self.age; // it wasn't the drop after all
                     self.phrase = self.phrase_before;
                     self.enter("build");
-                } else if broken {
+                } else if broken && self.may_be("breakdown") {
                     let i = self.beats.len().saturating_sub(10);
                     self.before_bar = self.beats[i].bar;
                     self.before = (self.section, self.before_bar[LOUD]);
@@ -384,13 +418,13 @@ impl Detector {
                     if self.flat >= 4 || self.age >= if louder { DROP.1 } else { DROP.0 } {
                         self.enter("groove");
                     }
-                } else if self.age >= 16 && self.jumped(loud, mid) {
+                } else if self.age >= 16 && self.jumped(loud, mid) && self.may_be("drop") {
                     self.before = ("groove", mid);
                     self.broke = 0;
                     let began = self.beat.unwrap_or(0).saturating_sub(1);
                     self.phrase_began(self.bar_line(began));
                     self.enter("drop");
-                } else if self.age >= 16 && self.climbs(0.8, 4.0) {
+                } else if self.age >= 16 && self.climbs(0.8, 4.0) && self.may_be("build") {
                     self.before = ("groove", mid);
                     self.broke = 0;
                     self.enter("build");
@@ -412,7 +446,7 @@ impl Detector {
                     return;
                 }
                 if self.section == "breakdown" {
-                    if self.broke >= 16 && self.climbs(0.4, 2.0) {
+                    if self.broke >= 16 && self.climbs(0.4, 2.0) && self.may_be("build") {
                         self.enter("build");
                     }
                     return;
@@ -767,6 +801,52 @@ mod tests {
             assert_eq!(got, ["groove", "breakdown", "build", "drop"], "{} BPM: {log:?}", t.bpm);
             assert!((log[3].0 - at).abs() < 0.5, "{} BPM, bar {at}: {log:?}", t.bpm);
         });
+    }
+
+    /// Play a track and say "wrong" a bar after this section is first heard.
+    fn corrected(t: &Track, section: &str) -> Vec<(f64, &'static str)> {
+        let mut d = Detector::default();
+        let (mut log, mut say_at) = (vec![], None);
+        listen(t, 0.0, |at, f| {
+            let mut changed = d.hear(Heard::new(f, "kick"));
+            if changed && d.section == section && say_at.is_none() {
+                say_at = Some(at + 1.0);
+            }
+            if say_at.is_some_and(|x| at >= x) {
+                say_at = Some(f64::MAX);
+                changed |= d.wrong();
+            }
+            if changed {
+                log.push(((at * 100.0).round() / 100.0, d.section));
+            }
+        });
+        log
+    }
+
+    #[test]
+    fn takes_your_word_when_it_is_wrong() {
+        let all = tracks();
+        let find = |name: &str| all.iter().find(|t| t.name == name).unwrap();
+        std::thread::scope(|s| {
+            // A track that's mixed differently isn't a breakdown: told so once, it stays a groove.
+            s.spawn(|| {
+                let log = corrected(find("quieter, other mix"), "breakdown");
+                assert_eq!(log.iter().map(|x| x.1).collect::<Vec<_>>(), ["breakdown", "groove"], "{log:?}");
+            });
+            // Not a build: a breakdown again, and the drop still lands.
+            s.spawn(|| {
+                let log = corrected(find("house"), "build");
+                let at: Vec<&str> = log.iter().map(|x| x.1).collect();
+                assert_eq!(at[..4], ["breakdown", "build", "breakdown", "drop"], "{log:?}");
+                assert!((log[3].0 - 44.0).abs() < 0.2, "{log:?}");
+            });
+            // Not a drop: a groove, for as long as the beat goes on.
+            s.spawn(|| {
+                let log = corrected(find("house"), "drop");
+                assert_eq!(log.iter().map(|x| x.1).collect::<Vec<_>>(), ["breakdown", "build", "drop", "groove"], "{log:?}");
+            });
+        });
+        assert!(!Detector::default().wrong(), "a groove is what's left");
     }
 
     #[test]

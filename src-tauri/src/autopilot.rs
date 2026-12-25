@@ -10,9 +10,9 @@
 use crate::audio::Features;
 use crate::control::Input;
 use crate::sections::{Detector, Heard};
-use crate::model::{AutopilotSettings, BandDef, Show, SECTIONS};
+use crate::model::{AutopilotSettings, BandDef, Show, ENERGY_MAX, SECTIONS};
 use serde::Serialize;
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicU32, AtomicU8, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, RwLock};
@@ -61,8 +61,10 @@ pub fn scenes(show: &Show) -> Vec<Scene> {
 }
 
 /// Sections to fall back on, in order, when no scene is tagged for one.
-fn fallbacks(section: &str) -> &'static [&'static str] {
+fn fallbacks(section: &str, energy: u8) -> &'static [&'static str] {
     match section {
+        // Chilled: a drop doesn't get its big scene if there's a calmer one.
+        "drop" if energy == 0 => &["groove", "build", "drop"],
         "drop" => &["drop", "build", "groove"],
         "build" => &["build", "groove", "drop"],
         "breakdown" => &["breakdown", "groove"],
@@ -70,11 +72,37 @@ fn fallbacks(section: &str) -> &'static [&'static str] {
     }
 }
 
+/// The scenes for a section, and the section they're tagged for.
+fn fitting<'a>(section: &str, energy: u8, scenes: &'a [Scene]) -> Option<(&'static str, Vec<&'a Scene>)> {
+    let tagged = |sec: &str, x: &Scene| x.sections.iter().any(|y| y == sec);
+    fallbacks(section, energy).iter().find(|sec| scenes.iter().any(|x| tagged(sec, x))).map(|sec| {
+        // Full-on: grooves borrow the build scenes too.
+        let borrow = energy >= ENERGY_MAX && *sec == "groove" && section == "groove";
+        (*sec, scenes.iter().filter(|x| tagged(sec, x) || borrow && tagged("build", x)).collect())
+    })
+}
+
+/// The section that usually follows.
+fn following(section: &str) -> &'static str {
+    match section {
+        "breakdown" | "build" => "drop",
+        "drop" => "groove",
+        _ => "breakdown",
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Pilot {
     pub scene: Option<String>,
+    /// The scene before this one.
+    before: Option<String>,
     pub bars_in_scene: u32,
+    /// Scenes played, the last one at the end.
     recent: VecDeque<String>,
+    /// The scene already picked for when a section is next due one ("any": for `step`).
+    planned: HashMap<&'static str, String>,
+    /// You stepped to this scene during this section, so it's fine there.
+    stepped: Option<String>,
     seed: u64,
 }
 
@@ -94,12 +122,17 @@ impl Pilot {
 
     /// A scene was picked (by you or by the pilot).
     pub fn set_scene(&mut self, id: &str) {
-        self.scene = Some(id.to_string());
+        if self.scene.as_deref() != Some(id) {
+            self.before = self.scene.replace(id.to_string());
+        }
         self.bars_in_scene = 0;
+        self.stepped = None;
+        self.recent.retain(|x| x != id);
         self.recent.push_back(id.to_string());
-        while self.recent.len() > 2 {
+        while self.recent.len() > 32 {
             self.recent.pop_front();
         }
+        self.planned.retain(|_, x| x != id);
     }
 
     /// A bar went by.
@@ -107,39 +140,135 @@ impl Pilot {
         self.bars_in_scene += 1;
     }
 
+    /// Pick one of these scenes, other than the one playing, and keep to it until it's played.
+    /// Leaves out the half played most recently.
+    fn plan(&mut self, key: &'static str, pool: &[&Scene]) -> Option<String> {
+        let mut pool: Vec<&str> = pool.iter().map(|x| x.id.as_str()).filter(|x| Some(*x) != self.scene.as_deref()).collect();
+        if let Some(p) = self.planned.get(key).filter(|p| pool.contains(&p.as_str())) {
+            return Some(p.clone());
+        }
+        let keep = pool.len().div_ceil(2);
+        for old in self.recent.iter().rev() {
+            if pool.len() <= keep {
+                break;
+            }
+            pool.retain(|x| x != old);
+        }
+        let i = (self.random() * pool.len() as f32) as usize;
+        let pick = pool.get(i.min(pool.len().checked_sub(1)?))?.to_string();
+        self.planned.insert(key, pick.clone());
+        Some(pick)
+    }
+
+    /// The other scene planned for a section, if there is one.
+    fn planned_for(&mut self, section: &str, scenes: &[Scene], s: &AutopilotSettings) -> Option<String> {
+        let key = SECTIONS.iter().find(|x| **x == section)?;
+        self.plan(key, &fitting(section, s.energy, scenes)?.1)
+    }
+
+    /// Does the scene playing suit the section?
+    fn fits(&self, section: &str, scenes: &[Scene], s: &AutopilotSettings) -> bool {
+        let Some(current) = &self.scene else { return false };
+        scenes.iter().any(|x| &x.id == current)
+            && (self.stepped.as_deref() == Some(section) || fitting(section, s.energy, scenes).is_some_and(|(_, v)| v.iter().any(|x| &x.id == current)))
+    }
+
+    /// Bars to stay on a scene that doesn't suit the section.
+    fn wait(section: &str, s: &AutopilotSettings) -> u32 {
+        if section == "drop" { s.drop_bars.min(s.min_bars) } else { s.min_bars }.max(1)
+    }
+
     /// The scene to switch to and why, if it's time: asked every bar, and the moment a drop
     /// lands. Changes for variety wait until a `phrase` begins. `how` the section is known: "detected", or "forced" when it's held on a pad.
     pub fn choose(&mut self, section: &str, how: &str, phrase: bool, scenes: &[Scene], s: &AutopilotSettings) -> Option<(String, String)> {
-        let (wanted, fits): (&str, Vec<&Scene>) = fallbacks(section)
-            .iter()
-            .map(|sec| (*sec, scenes.iter().filter(|x| x.sections.iter().any(|y| y == sec)).collect::<Vec<_>>()))
-            .find(|(_, v)| !v.is_empty())?;
-        let current = self.scene.clone();
-        let current_fits = current.as_ref().is_some_and(|c| fits.iter().any(|x| &x.id == c));
-        let reason = if current.is_none() || !scenes.iter().any(|x| Some(&x.id) == current.as_ref()) {
+        let s = &s.paced();
+        let (wanted, _) = fitting(section, s.energy, scenes)?;
+        let reason = if !scenes.iter().any(|x| Some(&x.id) == self.scene.as_ref()) {
             format!("starting on {wanted}")
-        } else if !current_fits {
-            let wait = if section == "drop" { s.drop_bars.min(s.min_bars) } else { s.min_bars };
-            if self.bars_in_scene < wait.max(1) {
+        } else if !self.fits(section, scenes, s) {
+            if self.bars_in_scene < Self::wait(section, s) {
                 return None;
             }
-            if section == wanted { format!("{section} {how}") } else { format!("{section} {how}; no {section} scene, using {wanted}") }
-        } else if phrase && s.max_bars > 0 && self.bars_in_scene >= s.max_bars && fits.len() > 1 {
+            if section == wanted {
+                format!("{section} {how}")
+            } else if section == "drop" && s.energy == 0 {
+                format!("{section} {how}; chilled, so using {wanted}")
+            } else {
+                format!("{section} {how}; no {section} scene, using {wanted}")
+            }
+        } else if phrase && s.max_bars > 0 && self.bars_in_scene >= s.max_bars {
             format!("{} bars of {wanted}, changing it up", self.bars_in_scene)
         } else {
             return None;
         };
-        let others: Vec<&Scene> = fits.iter().copied().filter(|x| Some(&x.id) != current.as_ref()).collect();
-        let pool = if others.is_empty() { fits } else { others };
-        let fresh: Vec<&Scene> = pool.iter().copied().filter(|x| !self.recent.contains(&x.id)).collect();
-        let pool = if fresh.is_empty() { pool } else { fresh };
-        let pick = pool[((self.random() * pool.len() as f32) as usize).min(pool.len() - 1)].id.clone();
-        if Some(&pick) == current.as_ref() {
-            return None;
-        }
+        let pick = self.planned_for(section, scenes, s)?;
         self.set_scene(&pick);
         Some((pick, reason))
     }
+
+    /// Where Next goes: another scene for this section, or else the nearest that isn't playing.
+    fn next(&mut self, section: &str, scenes: &[Scene], s: &AutopilotSettings) -> Option<String> {
+        if let Some(p) = self.planned_for(section, scenes, s) {
+            return Some(p);
+        }
+        let others: Vec<&Scene> = scenes.iter().filter(|x| Some(&x.id) != self.scene.as_ref()).collect();
+        let near = fallbacks(section, s.energy).iter().map(|sec| others.iter().copied().filter(|x| x.sections.iter().any(|y| y == sec)).collect::<Vec<_>>());
+        let pool = near.into_iter().find(|v| !v.is_empty()).unwrap_or(others);
+        self.plan("any", &pool)
+    }
+
+    /// Go to the next scene now, and count it as right for this section.
+    pub fn step(&mut self, section: &str, scenes: &[Scene], s: &AutopilotSettings) -> Option<(String, String)> {
+        let pick = self.next(section, scenes, s)?;
+        self.set_scene(&pick);
+        self.stepped = Some(section.to_string());
+        Some((pick, "you asked for the next scene".into()))
+    }
+
+    /// You said the last section was wrong: back to the scene before it, if that suits.
+    pub fn correct(&mut self, section: &str, scenes: &[Scene], s: &AutopilotSettings) -> Option<(String, String)> {
+        if self.fits(section, scenes, s) {
+            return None;
+        }
+        let before = self.before.clone().filter(|b| fitting(section, s.energy, scenes).is_some_and(|(_, v)| v.iter().any(|x| &x.id == b)));
+        let pick = before.or_else(|| self.planned_for(section, scenes, s))?;
+        self.set_scene(&pick);
+        Some((pick, format!("you corrected it: {section}")))
+    }
+
+    /// What comes next, if the section goes on: the scene, and in how many bars. No bars when
+    /// it only comes if you ask for it. `bar` is counted from a phrase's start.
+    pub fn upcoming(&mut self, section: &str, bar: i64, scenes: &[Scene], s: &AutopilotSettings) -> Option<(String, Option<u32>)> {
+        let s = &s.paced();
+        let Some(planned) = self.planned_for(section, scenes, s) else { return self.next(section, scenes, s).map(|x| (x, None)) };
+        let left = |bars: u32| bars.saturating_sub(self.bars_in_scene).max(1);
+        let bars = if self.scene.is_none() {
+            Some(1)
+        } else if !self.fits(section, scenes, s) {
+            Some(left(Self::wait(section, s)))
+        } else if s.max_bars > 0 {
+            let n = left(s.max_bars);
+            Some(if s.phrase_bars > 0 { n + (-(bar + n as i64)).rem_euclid(s.phrase_bars as i64) as u32 } else { n })
+        } else {
+            None
+        };
+        Some((planned, bars))
+    }
+
+    /// The scene that plays when a section begins: maybe the same one.
+    pub fn when(&mut self, section: &str, scenes: &[Scene], s: &AutopilotSettings) -> Option<String> {
+        if self.fits(section, scenes, s) { self.scene.clone() } else { self.planned_for(section, scenes, s) }
+    }
+}
+
+/// The scene that follows, for the screen.
+#[derive(Debug, Clone, Serialize, Default, PartialEq)]
+pub struct Next {
+    pub scene: String,
+    /// Bars until it plays if the section goes on; missing when it's only for the Next button.
+    pub bars: Option<u32>,
+    /// The section that usually comes after this one, and its scene.
+    pub then: Option<(String, String)>,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -164,6 +293,17 @@ pub struct Status {
     /// The bar of the phrase playing, from 1, and how long phrases are (0 = not counted).
     pub phrase_bar: u32,
     pub phrase_bars: u32,
+    /// You're keeping this scene until you say otherwise.
+    pub stay: bool,
+    /// What's coming up.
+    pub next: Option<Next>,
+}
+
+/// Something you asked for, done on the next tick.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Asked {
+    Next,
+    Corrected,
 }
 
 struct Inner {
@@ -173,6 +313,8 @@ struct Inner {
     pilot: Pilot,
     running: bool,
     paused_until: Option<Instant>,
+    stay: bool,
+    asked: Option<Asked>,
     history: VecDeque<String>,
     reason: String,
 }
@@ -191,7 +333,7 @@ impl Autopilot {
     pub fn new(section: Arc<AtomicU8>, dim: Arc<AtomicU32>) -> Arc<Self> {
         let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1);
         Arc::new(Self {
-            inner: Mutex::new(Inner { detector: Detector::default(), bar: 0, pilot: Pilot::new(seed), running: false, paused_until: None, history: VecDeque::new(), reason: String::new() }),
+            inner: Mutex::new(Inner { detector: Detector::default(), bar: 0, pilot: Pilot::new(seed), running: false, paused_until: None, stay: false, asked: None, history: VecDeque::new(), reason: String::new() }),
             app: Mutex::new(None),
             section,
             dim,
@@ -218,22 +360,33 @@ impl Autopilot {
     }
 
     pub fn status(&self, show: &Show) -> Status {
-        let i = self.inner.lock().unwrap();
+        let mut i = self.inner.lock().unwrap();
+        let i = &mut *i;
         let phrase_bars = show.autopilot.phrase_bars;
+        let list = scenes(show);
+        let section = self.forced().unwrap_or(i.detector.section);
+        let on_hold = i.stay || i.paused_until.is_some_and(|t| t > Instant::now());
+        let next = i.pilot.upcoming(section, i.bar, &list, &show.autopilot).map(|(scene, bars)| {
+            let after = following(section);
+            let then = i.pilot.when(after, &list, &show.autopilot).map(|x| (after.to_string(), x));
+            Next { scene, bars: bars.filter(|_| !on_hold), then: then.filter(|_| !on_hold) }
+        });
         let paused_s = i.paused_until.map(|t| t.saturating_duration_since(Instant::now()).as_secs() as u32).unwrap_or(0);
         Status {
             running: i.running,
-            section: self.forced().unwrap_or(i.detector.section).to_string(),
+            section: section.to_string(),
             history: i.history.iter().cloned().collect(),
             scene: i.pilot.scene.clone(),
             bars_in_scene: i.pilot.bars_in_scene,
             paused_s,
             reason: i.reason.clone(),
-            scenes: scenes(show).len(),
+            scenes: list.len(),
             loudness: i.detector.loudness,
             forced: self.forced().map(String::from),
             phrase_bar: if phrase_bars > 0 { i.bar.rem_euclid(phrase_bars as i64) as u32 + 1 } else { 0 },
             phrase_bars,
+            stay: i.stay,
+            next,
         }
     }
 
@@ -252,6 +405,8 @@ impl Autopilot {
             i.reason = "switched on".into();
         }
         i.running = on;
+        i.stay = false;
+        i.asked = None;
         i.paused_until = None;
     }
 
@@ -279,7 +434,43 @@ impl Autopilot {
         self.inner.lock().unwrap().paused_until = None;
     }
 
-    fn emit(&self) {
+    pub fn staying(&self) -> bool {
+        self.inner.lock().unwrap().stay
+    }
+
+    /// Keep this scene (and any you pick, or step to) until told otherwise.
+    pub fn set_stay(&self, on: bool) {
+        {
+            let mut i = self.inner.lock().unwrap();
+            if !i.running || i.stay == on {
+                return;
+            }
+            i.stay = on;
+            i.paused_until = None;
+            i.reason = if on { "staying, as you asked" } else { "carrying on" }.into();
+        }
+        self.emit();
+    }
+
+    /// Go to the next scene now. Ends a pause, but not a stay.
+    pub fn next(&self) {
+        let mut i = self.inner.lock().unwrap();
+        if i.running {
+            i.asked = Some(Asked::Next);
+            i.paused_until = None;
+        }
+    }
+
+    /// The section heard is wrong. (Not while you hold one: it's yours, not heard.)
+    pub fn wrong(&self) {
+        let mut i = self.inner.lock().unwrap();
+        if self.forced().is_none() && i.detector.wrong() {
+            i.asked = Some(Asked::Corrected);
+        }
+    }
+
+    /// Tell the screen how things stand now.
+    pub fn emit(&self) {
         let Some((app, show)) = self.app.lock().unwrap().clone() else { return };
         let st = self.status(&show.read().unwrap());
         let _ = app.emit("autopilot", st);
@@ -299,15 +490,15 @@ impl Autopilot {
                     let kick = kick_band(&show.read().unwrap().audio.bands);
                     let heard = Heard::new(&features.lock().unwrap(), &kick);
                     let playing = me.forced().is_none() && heard.level >= 0.02;
-                    let (changed, bar, dim) = {
+                    let (changed, bar, dim, asked) = {
                         let s = show.read().unwrap();
                         let mut i = me.inner.lock().unwrap();
                         let changed = i.detector.hear(heard);
                         let beat = i.detector.phrase_beat(heard.beats);
                         i.bar = beat.div_euclid(4);
-                        let on = playing && i.running && i.paused_until.is_none();
+                        let on = playing && i.running && !i.stay && i.paused_until.is_none();
                         let dim = if on { before_drop(i.detector.section, i.detector.age(), beat as f64 + heard.phase as f64, &s.autopilot) } else { 1.0 };
-                        (changed, i.bar, dim)
+                        (changed, i.bar, dim, i.asked.take())
                     };
                     // At a drop, let the scene change go first, or the old scene shows at full for a frame.
                     let landing = changed && dim > last_dim;
@@ -317,7 +508,7 @@ impl Autopilot {
                     }
                     let new_bar = last_bar.is_some_and(|b| b != bar);
                     last_bar = Some(bar);
-                    if !new_bar && !changed {
+                    if !new_bar && !changed && asked.is_none() {
                         continue;
                     }
                     let (list, settings) = {
@@ -341,11 +532,16 @@ impl Autopilot {
                         // Scenes change on the bar, except that a drop doesn't wait for one.
                         let time = new_bar || (section == "drop" && forced.is_none());
                         let phrase = settings.phrase_bars == 0 || bar.rem_euclid(settings.phrase_bars as i64) == 0;
-                        let r = if i.running && i.paused_until.is_none() && time && !quiet {
-                            let how = if forced.is_some() { "forced" } else { "detected" };
-                            i.pilot.choose(forced.unwrap_or(section), how, phrase, &list, &settings)
-                        } else {
-                            None
+                        let now = forced.unwrap_or(section);
+                        let follows = i.running && !i.stay && i.paused_until.is_none();
+                        let r = match asked {
+                            Some(Asked::Next) if i.running => i.pilot.step(now, &list, &settings),
+                            Some(Asked::Corrected) if follows => i.pilot.correct(now, &list, &settings),
+                            _ if follows && time && !quiet => {
+                                let how = if forced.is_some() { "forced" } else { "detected" };
+                                i.pilot.choose(now, how, phrase, &list, &settings)
+                            }
+                            _ => None,
                         };
                         if new_bar {
                             i.history.push_back(forced.unwrap_or(section).to_string());
@@ -451,6 +647,95 @@ mod tests {
         assert_eq!(at, [8, 16, 24], "5 bars, then the next phrase");
         p.bar();
         assert_eq!(p.choose("breakdown", "detected", false, &scenes, &s).unwrap().0, "calm", "a new section doesn't wait");
+    }
+
+    #[test]
+    fn what_is_coming_up_is_what_plays() {
+        let scenes = [scene("g1", &["groove"]), scene("g2", &["groove"]), scene("g3", &["groove"]), scene("calm", &["breakdown"]), scene("p1", &["drop"]), scene("p2", &["drop"])];
+        for energy in 0..=ENERGY_MAX {
+            for phrase_bars in [0, 4, 8] {
+                let s = AutopilotSettings { min_bars: 4, max_bars: 10, drop_bars: 2, phrase_bars, energy, ..Default::default() };
+                let mut p = Pilot::new(energy as u64);
+                let mut expected: Option<(i64, String)> = None;
+                let mut then: Option<(&str, String)> = None;
+                let mut last = "groove";
+                for bar in 0..400i64 {
+                    let section = ["groove", "breakdown", "drop"][(bar / 45 % 3) as usize];
+                    p.bar();
+                    if section != last {
+                        // The section that usually follows plays the scene it said it would.
+                        if let Some((sec, id)) = then.take().filter(|x| x.0 == section) {
+                            assert_eq!(p.when(sec, &scenes, &s), Some(id));
+                        }
+                        (expected, last) = (None, section);
+                    }
+                    let phrase = phrase_bars == 0 || bar % phrase_bars as i64 == 0;
+                    let got = p.choose(section, "detected", phrase, &scenes, &s).map(|x| x.0);
+                    if let Some((at, id)) = &expected {
+                        assert_eq!(got.as_ref(), (bar == *at).then_some(id), "bar {bar}, energy {energy}, phrases {phrase_bars}");
+                    }
+                    expected = p.upcoming(section, bar, &scenes, &s).and_then(|(id, n)| Some((bar + n? as i64, id)));
+                    then = p.when(following(section), &scenes, &s).map(|x| (following(section), x));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn next_goes_on_at_once_and_stays_put() {
+        let s = AutopilotSettings { min_bars: 8, max_bars: 0, drop_bars: 2, pause_s: 0, ..Default::default() };
+        // one scene per section: Next still goes somewhere, and isn't taken back in the same section
+        let scenes = [scene("calm", &["breakdown"]), scene("main", &["groove"]), scene("rise", &["build"]), scene("peak", &["drop"])];
+        let mut p = Pilot::new(2);
+        p.set_scene("peak");
+        assert_eq!(p.upcoming("drop", 0, &scenes, &s), Some(("rise".into(), None)));
+        assert_eq!(p.step("drop", &scenes, &s).unwrap().0, "rise");
+        assert!((0..30).all(|_| bar(&mut p, "drop", &scenes, &s).is_none()));
+        assert_eq!(bar(&mut p, "groove", &scenes, &s).unwrap().0, "main", "a new section carries on as usual");
+        assert_eq!(p.step("groove", &scenes[1..2], &s), None, "nothing else to play");
+        // several: each gets its turn
+        let many: Vec<Scene> = (0..6).map(|i| scene(&format!("s{i}"), &["groove"])).collect();
+        let mut last: Vec<String> = vec![];
+        for _ in 0..60 {
+            let (id, _) = p.step("groove", &many, &s).unwrap();
+            assert!(!last.iter().rev().take(2).any(|x| x == &id), "{id} again after {last:?}");
+            last.push(id);
+        }
+        assert!(many.iter().all(|x| last.contains(&x.id)));
+    }
+
+    #[test]
+    fn a_wrong_drop_goes_back_to_the_scene_before() {
+        let scenes = [scene("g1", &["groove"]), scene("g2", &["groove"]), scene("g3", &["groove"]), scene("peak", &["drop"]), scene("both", &["groove", "drop"])];
+        let s = AutopilotSettings { min_bars: 8, ..Default::default() };
+        for seed in 0..8 {
+            let mut p = Pilot::new(seed);
+            p.set_scene("g2");
+            p.set_scene("peak");
+            assert_eq!(p.correct("groove", &scenes, &s).unwrap().0, "g2");
+            p.set_scene("both");
+            assert_eq!(p.correct("groove", &scenes, &s), None, "it suits both");
+        }
+    }
+
+    #[test]
+    fn energy_sets_the_pace_and_the_scenes() {
+        let scenes = [scene("main", &["groove"]), scene("rise", &["build"]), scene("peak", &["drop"])];
+        let with = |energy| AutopilotSettings { min_bars: 4, max_bars: 16, drop_bars: 1, phrase_bars: 0, energy, ..Default::default() };
+        let drop = |energy| { let mut p = Pilot::new(1); p.choose("drop", "detected", true, &scenes, &with(energy)).unwrap().0 };
+        assert_eq!([0, 1, 2, 4].map(drop), ["main", "peak", "peak", "peak"]);
+        let two = [scene("a", &["groove"]), scene("b", &["groove"])];
+        let after = |energy| {
+            let mut p = Pilot::new(1);
+            p.set_scene("a");
+            (1..100).find(|_| bar(&mut p, "groove", &two, &with(energy)).is_some()).unwrap()
+        };
+        assert_eq!([0, 1, 2, 3, 4].map(after), [32, 24, 16, 12, 8]);
+        // full-on, a groove may play the build scene
+        let mut p = Pilot::new(1);
+        p.set_scene("main");
+        assert_eq!(p.planned_for("groove", &scenes, &with(2)), None);
+        assert_eq!(p.planned_for("groove", &scenes, &with(4)), Some("rise".into()));
     }
 
     #[test]

@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  DEFAULT_AUTOPILOT, SECTIONS, applyAutopilotPlan, autopilotSettings, coverage, coverageNote, guessAll, guessSections, toggleSection, undoAutopilotPlan,
+  DEFAULT_AUTOPILOT, SECTIONS, applyAutopilotPlan, autopilotSettings, comingUp, coverage, coverageNote, guessAll, guessSections, toggleSection, undoAutopilotPlan,
 } from "../src/lib/autopilot.ts";
 import { TEMPLATES, buildTemplate } from "../src/lib/templates.ts";
 import { buildScenes } from "../src/lib/blocks.ts";
 import { BUILTIN_CONTROLLERS, DEFAULT_AUTOMAP, automap } from "../src/lib/controllers.ts";
-import type { Preset, RouteAction, Show } from "../src/lib/types.ts";
+import type { AutopilotStatus, Preset, RouteAction, Show } from "../src/lib/types.ts";
 import { route, show } from "./fixtures.ts";
 import { clubRig } from "./rig.ts";
 
@@ -92,6 +92,30 @@ test("controller mapping adds an autopilot pad once scenes are tagged", () => {
   assert.deepEqual(got.map((a) => [a.control.trigger.source, a.control.trigger.mode]), [["midi", "toggle"], ["key", "toggle"]]);
   assert.equal(got[1].control.trigger.key, "a");
   assert.equal(automap(s, apc, { ...DEFAULT_AUTOMAP, autopilot: false }).assigned.filter((a) => a.control.action.type === "autopilot").length, 0);
+});
+
+test("small controllers keep their usual pads before the steering ones", () => {
+  const s = show();
+  s.presets[0].sections = ["groove"];
+  const { assigned } = automap(s, BUILTIN_CONTROLLERS[0], DEFAULT_AUTOMAP);
+  const pads = assigned.filter((a) => a.control.trigger.kind === "note" && a.control.trigger.source === "midi").map((a) => a.control);
+  const first = pads.findIndex((c) => c.action.type === "autopilot_do");
+  assert.ok(first > pads.findIndex((c) => c.action.type === "release_manual"));
+  assert.deepEqual(pads.slice(first).map((c) => c.action.type === "autopilot_do" && c.action.op), ["next", "stay", "wrong", "energy_down", "energy_up"]);
+  const keys = assigned.filter((a) => a.control.trigger.source === "key" && a.control.action.type === "autopilot_do").map((a) => a.control.trigger.key);
+  assert.deepEqual(keys, ["n", "k", "x"]);
+});
+
+test("what's coming up is said in words", () => {
+  const s = show();
+  s.presets = [scene("a", "Main", {}, ["groove"]), scene("b", "Rise", {}, ["build"]), scene("c", "Peak", {}, ["drop"])];
+  const st = (x: object) => ({ running: true, section: "build", history: [], scene: "b", bars_in_scene: 1, paused_s: 0, reason: "", scenes: 3, loudness: 0, ...x }) as AutopilotStatus;
+  const next = { scene: "a", bars: 1, then: ["drop", "c"] };
+  assert.equal(comingUp(s, st({ next })), "Coming up: Main in 1 bar · Peak on a drop");
+  assert.equal(comingUp(s, st({ next: { ...next, bars: 6, then: ["groove", "b"] } })), "Coming up: Main in 6 bars", "not the scene that's playing");
+  assert.equal(comingUp(s, st({ next: { ...next, bars: null } })), "Coming up: Peak on a drop");
+  for (const x of [{ next, stay: true }, { next, paused_s: 9 }, { next, running: false }, { next: null }]) assert.equal(comingUp(s, st(x)), "");
+  assert.equal(comingUp(s, null), "");
 });
 
 test("an AI suggestion applies and undoes cleanly", () => {

@@ -67,6 +67,9 @@ pub struct AutopilotSettings {
     /// Dim to this (0..1) over the last bar of a build, when a phrase is about to end;
     /// 1 = don't.
     pub before_drop: f32,
+    /// How far to take things, 0 (chilled) to 4 (full-on); 2 plays the show as it's set up.
+    /// Brightness and strobe follow it whatever plays, like the limits.
+    pub energy: u8,
     /// Limits per section ("breakdown" -> no strobe…). Missing = no limits. These apply
     /// whatever plays, autopilot on or off.
     pub rules: std::collections::BTreeMap<String, SectionRule>,
@@ -74,9 +77,34 @@ pub struct AutopilotSettings {
 
 impl Default for AutopilotSettings {
     fn default() -> Self {
-        Self { min_bars: 8, max_bars: 32, drop_bars: 2, pause_s: 60, phrase_bars: 8, before_drop: 0.4, rules: Default::default() }
+        Self { min_bars: 8, max_bars: 32, drop_bars: 2, pause_s: 60, phrase_bars: 8, before_drop: 0.4, energy: 2, rules: Default::default() }
     }
 }
+
+impl AutopilotSettings {
+    /// What's allowed in a section: its own limits, held down further when the energy is low.
+    /// More energy never lifts a limit.
+    pub fn limits(&self, section: &str) -> SectionRule {
+        let mut r = self.rules.get(section).cloned().unwrap_or_default();
+        let (brightness, strobe) = match self.energy {
+            0 => (0.6, false),
+            1 => (0.8, section == "drop"),
+            _ => (1.0, true),
+        };
+        r.brightness = r.brightness.clamp(0.0, 1.0) * brightness;
+        r.strobe &= strobe;
+        r
+    }
+
+    /// These settings with the bars between changes stretched or shortened to suit the energy.
+    pub fn paced(&self) -> Self {
+        let by = [2.0, 1.5, 1.0, 0.75, 0.5][self.energy.min(ENERGY_MAX) as usize];
+        let bars = |n: u32| if n == 0 { 0 } else { ((n as f32 * by).round() as u32).max(1) };
+        Self { min_bars: bars(self.min_bars), max_bars: bars(self.max_bars), ..self.clone() }
+    }
+}
+
+pub const ENERGY_MAX: u8 = 4;
 
 /// What's allowed during a section.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -271,11 +299,15 @@ pub enum ControlAction {
     Autopilot {},
     /// Play as if this section were heard (hold or toggle), e.g. a drop the detector missed.
     ForceSection { section: String },
+    /// Steer the autopilot: one of `AUTOPILOT_OPS`.
+    AutopilotDo { op: String },
     /// Steer the beat clock: one of `TEMPO_OPS`.
     Tempo { op: String },
 }
 
 /// Tap the beat, mark the first beat of the bar, halve or double the tempo, or follow the music again.
+/// Go to the next scene, stay on this one, the section heard is wrong, more or less energy.
+pub const AUTOPILOT_OPS: [&str; 5] = ["next", "stay", "wrong", "energy_up", "energy_down"];
 pub const TEMPO_OPS: [&str; 5] = ["tap", "downbeat", "half", "double", "auto"];
 
 impl Default for ControlAction {

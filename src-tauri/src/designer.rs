@@ -97,7 +97,7 @@ How LightDeck works
   look {set:"" or look-set id, include_defaults, tags:[...], looks:[look names, or [] for any], mode:"random"|"cycle", hold_ms (stay at least), max_ms (change anyway after, 0 = only on hits), follow_section (bool: prefer looks tagged with the section playing, e.g. "drop"), rest (0..1 chance a change shows no look), rest_ms, heads:[...]}  applies saved looks (lasers/patterns) chosen by tags. Use source "bar" with every N to change every N bars.
 - Presets (scenes): {id, name, color "#rrggbb", values:[{fixture, channel, value}], routes:{route_id: true|false}, exclusive, sections:[...], looks:[{target:{rooms,groups,fixtures}, look: a saved look's name from own_looks, heads:[] (empty = the head it was saved on)}], base:[{fixture, channel, value}]}. "looks" put fixtures in a fixed look while the scene plays and "base" sets channel values; both sit UNDER the routes (routes still change those channels), so use them for a scene's resting state, e.g. lasers on a calm look with a rotation route on top. "sections" lists the parts of a track the AUTOPILOT may use the scene for: "breakdown" (quiet, no kick), "groove" (steady main part), "build" (rising tension), "drop" (loudest, full kick). A preset with routes switches those routes; every generated route NOT listed in a scene preset is switched OFF by it, so list the ones that should be on. Keep "values" empty unless a fixed static look is wanted.
 - Controls: {id, name, enabled, color "#rrggbb" or "" (pad light colour on controllers with RGB pads; "" = automatic), trigger:{source:"midi"|"key", kind:"note"|"cc"|"program", channel 0-16 (0 = any), number 0-127, key (lower-case KeyboardEvent.key for source "key"), mode:"toggle"|"momentary"|"on"|"off"|"fader"}, action}.
-  Control actions (field "type"): routes {routes:[ids]}, route_group {group}, bands {bands:[band ids]} (mute), blackout {}, master {} (fader = master brightness), preset {preset}, release_manual {}, channel_value {target:{rooms,groups,fixtures}, channel, min, max}, band_sensitivity {band} (fader), autopilot {} (switch the autopilot on/off), force_section {section} (hold to play as if that section were heard), tempo {op} (op: tap = tap the beat, downbeat = mark the first beat of the bar, half, double, auto = follow the music again).
+  Control actions (field "type"): routes {routes:[ids]}, route_group {group}, bands {bands:[band ids]} (mute), blackout {}, master {} (fader = master brightness), preset {preset}, release_manual {}, channel_value {target:{rooms,groups,fixtures}, channel, min, max}, band_sensitivity {band} (fader), autopilot {} (switch the autopilot on/off), autopilot_do {op} (op: next = go to the next scene now, stay = keep this scene until switched off, wrong = the section heard is wrong, energy_up / energy_down), force_section {section} (hold to play as if that section were heard), tempo {op} (op: tap = tap the beat, downbeat = mark the first beat of the bar, half, double, auto = follow the music again).
   Faders/knobs: kind "cc", mode "fader". Pads/buttons: kind "note"; scene presets use mode "on"; momentary effects (strobe, fog blast) use "momentary".
 - Bands: {id (lower-case slug), name, enabled, ranges:[{lo_hz, hi_hz, weight}], detect:"kick" (kick drums, ignoring bass notes)|"transient" (other drums)|"level" (swells), level_threshold, gain_db, sensitivity 0..1, min_gap_ms, release 0..0.98, color}. Bands are MERGED by id: reuse existing ids to retune them; new ids add bands. Never rename ids existing routes use.
 
@@ -850,6 +850,7 @@ pub fn sanitize(show: &Show, raw: &Value) -> (Plan, Vec<String>) {
             ControlAction::BandSensitivity { band } => band_ids.contains(band.as_str()),
             ControlAction::Blackout {} | ControlAction::Master {} | ControlAction::ReleaseManual {} | ControlAction::Autopilot {} => true,
             ControlAction::ForceSection { section } => SECTIONS.contains(&section.as_str()),
+            ControlAction::AutopilotDo { op } => AUTOPILOT_OPS.contains(&op.as_str()),
             ControlAction::Tempo { op } => TEMPO_OPS.contains(&op.as_str()),
         };
         if !c.color.is_empty() && !hex_ok(&c.color) {
@@ -1040,6 +1041,7 @@ mod tests {
             ControlAction::BandSensitivity { .. } => "band_sensitivity",
             ControlAction::Autopilot {} => "autopilot",
             ControlAction::ForceSection { .. } => "force_section",
+            ControlAction::AutopilotDo { .. } => "autopilot_do",
             ControlAction::Tempo { .. } => "tempo",
         }
     }
@@ -1073,6 +1075,7 @@ mod tests {
             ControlAction::BandSensitivity { band: String::new() },
             ControlAction::Autopilot {},
             ControlAction::ForceSection { section: String::new() },
+            ControlAction::AutopilotDo { op: String::new() },
             ControlAction::Tempo { op: String::new() },
         ]
     }

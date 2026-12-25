@@ -511,8 +511,8 @@ fn compute(
     rt: &mut Runtime,
 ) -> (HashMap<String, [u8; 512]>, HashMap<String, Vec<u8>>) {
     let now = Instant::now();
-    let rule = show.autopilot.rules.get(section).cloned().unwrap_or_default();
-    let master = master * rule.brightness.clamp(0.0, 1.0);
+    let rule = show.autopilot.limits(section);
+    let master = master * rule.brightness;
     let profiles: HashMap<&str, &Profile> = show.profiles.iter().map(|p| (p.id.as_str(), p)).collect();
 
     // 1. defaults
@@ -1611,6 +1611,25 @@ mod tests {
         s.routes[0].action = RouteAction::Strobe { rate: "4".into(), hz: 10.0, duty: 0.3, burst_ms: 100, threshold: 0.5 };
         s.autopilot.rules.insert("groove".into(), SectionRule { strobe: false, ..Default::default() });
         assert_eq!(status(&s, 7).why, "strobe");
+    }
+
+    #[test]
+    fn low_energy_holds_back_and_high_energy_lifts_no_limit() {
+        let mut a = AutopilotSettings::default();
+        a.rules.insert("build".into(), SectionRule { brightness: 0.5, strobe: false, fog: false });
+        let at = |energy: u8, section: &str| {
+            let r = AutopilotSettings { energy, ..a.clone() }.limits(section);
+            ((r.brightness * 100.0).round() as u32, r.strobe, r.fog)
+        };
+        assert_eq!([0, 1, 2, 4].map(|e| at(e, "drop")), [(60, false, true), (80, true, true), (100, true, true), (100, true, true)]);
+        assert_eq!([0, 1, 2, 4].map(|e| at(e, "groove")), [(60, false, true), (80, false, true), (100, true, true), (100, true, true)]);
+        assert_eq!([0, 2, 4].map(|e| at(e, "build")), [(30, false, false), (50, false, false), (50, false, false)]);
+        // and the engine goes by it
+        let mut s = effect_show(RouteAction::Strobe { rate: "4".into(), hz: 10.0, duty: 0.3, burst_ms: 500, threshold: 0.5 }, "kick");
+        s.autopilot.energy = 1;
+        let mut rt = Runtime::default();
+        run_once(&s, &kick_features(1.5, 5, false), &mut rt);
+        assert_eq!(rt.status["r"].why, "strobe");
     }
 
     #[test]

@@ -154,6 +154,8 @@ export interface AutopilotSettings {
   phrase_bars: number;
   /** Dim to this (0..1) over the last bar before a likely drop (1 = don't). */
   before_drop: number;
+  /** 0 (chilled) to 4 (full-on); missing = 2, as set up. */
+  energy?: number;
   /** Limits per section; a missing section has none. */
   rules?: Partial<Record<Section, SectionRule>>;
 }
@@ -166,9 +168,14 @@ export interface AutopilotStatus {
   forced?: Section | null;
   /** The bar of the phrase playing, from 1, and how long phrases are (0 = not counted). */
   phrase_bar?: number; phrase_bars?: number;
+  /** You're keeping this scene. */
+  stay?: boolean;
+  /** The scene that follows, in how many bars (null: only if you ask), and [section, scene] after that. */
+  next?: { scene: string; bars: number | null; then: [Section, string] | null } | null;
 }
 /** An autopilot set-up suggested by the AI, checked against the show. */
 export interface AutopilotPlan { sections: Record<string, Section[]>; settings: AutopilotSettings; notes: string; warnings: string[] }
+export type AutopilotOp = "next" | "stay" | "wrong" | "energy_up" | "energy_down";
 export type TempoState = "locked" | "holding" | "set" | "searching";
 export type TempoOp = "tap" | "downbeat" | "half" | "double" | "auto";
 export interface Features {
@@ -291,6 +298,7 @@ export type ControlAction =
   | { type: "channel_value"; target: Target; channel: string; min: number; max: number }
   | { type: "band_sensitivity"; band: string }
   | { type: "autopilot" }
+  | { type: "autopilot_do"; op: AutopilotOp }
   | { type: "force_section"; section: Section }
   | { type: "tempo"; op: TempoOp };
 export interface ControlMapping {
@@ -302,7 +310,7 @@ export interface MidiEvent { port: string; kind: "note" | "cc" | "program"; chan
 export interface MidiStatus { enabled: boolean; available: string[]; connected: string[]; feedback?: [string, string][]; error: string | null }
 export interface ControlState {
   routes: Record<string, boolean>; bands: Record<string, { enabled: boolean; sensitivity: number }>;
-  blackout: boolean; master: number; manual: Record<string, Record<string, number>>; active_presets: string[]; scene?: string | null; autopilot?: boolean; fired: string | null;
+  blackout: boolean; master: number; manual: Record<string, Record<string, number>>; active_presets: string[]; scene?: string | null; autopilot?: boolean; energy?: number; fired: string | null;
 }
 
 export interface Palette { id: string; name: string; colors: string[] }

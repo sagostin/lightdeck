@@ -1,7 +1,7 @@
 // Autopilot helpers for the UI: what the sections mean, which scenes cover them, and an
 // offline guess of each scene's sections from its name and what it switches on.
 // The autopilot itself runs in the engine (src-tauri/src/autopilot.rs).
-import type { AutopilotPlan, AutopilotSettings, FadeSettings, Preset, Route, Section, Show } from "./types";
+import type { AutopilotOp, AutopilotPlan, AutopilotSettings, AutopilotStatus, FadeSettings, Preset, Route, Section, Show } from "./types";
 import { clone } from "./clone";
 
 export const SECTIONS: { id: Section; name: string; color: string; hint: string }[] = [
@@ -12,12 +12,42 @@ export const SECTIONS: { id: Section; name: string; color: string; hint: string 
 ];
 export const sectionInfo = (id: string) => SECTIONS.find((s) => s.id === id);
 
-export const DEFAULT_AUTOPILOT: AutopilotSettings = { min_bars: 8, max_bars: 32, drop_bars: 2, pause_s: 60, phrase_bars: 8, before_drop: 0.4 };
+export const DEFAULT_AUTOPILOT: AutopilotSettings = { min_bars: 8, max_bars: 32, drop_bars: 2, pause_s: 60, phrase_bars: 8, before_drop: 0.4, energy: 2 };
 
 /** The show's autopilot settings, filled in if the show predates them. */
 export function autopilotSettings(show: Show): AutopilotSettings {
   show.autopilot ??= { ...DEFAULT_AUTOPILOT };
   return show.autopilot;
+}
+
+/** What a pad or key can do to the autopilot. */
+export const AUTOPILOT_OPS: { id: AutopilotOp; name: string; hint: string }[] = [
+  { id: "next", name: "Next scene", hint: "Goes to another scene now." },
+  { id: "stay", name: "Stay on this scene", hint: "While on, the autopilot doesn't change scenes." },
+  { id: "wrong", name: "Heard wrong", hint: "Not a drop (or build, or breakdown): goes back." },
+  { id: "energy_up", name: "More energy", hint: "One step up, towards Full-on." },
+  { id: "energy_down", name: "Less energy", hint: "One step down, towards Chilled." },
+];
+
+/** The energy levels, 0 to 4 (what they do is in model.rs: `limits` and `paced`). */
+export const ENERGY: { name: string; hint: string }[] = [
+  { name: "Chilled", hint: "Scenes change half as often, 60% brightness, no strobe, and drops play groove scenes" },
+  { name: "Easy", hint: "Scenes change less often, 80% brightness, strobe only in drops" },
+  { name: "Normal", hint: "The show as you set it up" },
+  { name: "High", hint: "Scenes change more often" },
+  { name: "Full-on", hint: "Scenes change twice as often, and grooves play build scenes too" },
+];
+export const energyOf = (show: Show) => show.autopilot?.energy ?? 2;
+
+const WHEN: Record<Section, string> = { breakdown: "in a breakdown", groove: "in a groove", build: "in a build", drop: "on a drop" };
+/** What the autopilot plays next, in words; "" when nothing is due. */
+export function comingUp(show: Show, st: AutopilotStatus | null): string {
+  if (!st?.running || !st.next || st.stay || st.paused_s) return "";
+  const name = (id: string) => show.presets.find((p) => p.id === id)?.name ?? "?";
+  const { scene, bars, then } = st.next, out = [];
+  if (bars != null) out.push(`${name(scene)} in ${bars} bar${bars === 1 ? "" : "s"}`);
+  if (then && then[1] !== st.scene) out.push(`${name(then[1])} ${WHEN[then[0]]}`);
+  return out.length ? `Coming up: ${out.join(" · ")}` : "";
 }
 
 export const DEFAULT_FADES: FadeSettings = { hand_ms: 1000, auto_beats: 4 };

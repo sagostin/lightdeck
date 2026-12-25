@@ -249,6 +249,7 @@ export function applyControlState(cs: ControlState) {
       if (b.enabled !== st.enabled) b.enabled = st.enabled;
       if (Math.abs(b.sensitivity - st.sensitivity) > 0.001) b.sensitivity = st.sensitivity;
     }
+    if (show.autopilot && cs.energy !== undefined && show.autopilot.energy !== cs.energy) show.autopilot.energy = cs.energy;
   }
   app.blackout = cs.blackout;
   app.master = cs.master;

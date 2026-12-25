@@ -76,6 +76,14 @@ export function automap(show: Show, profile: ControllerProfile | null, opts: Aut
   if (opts.autopilot && presets.some((p) => p.sections?.length)) pads.push({ name: "Autopilot on/off", mode: "toggle", action: { type: "autopilot" }, key: "a" });
   if (opts.blackout) pads.push({ name: "Blackout", mode: "toggle", action: { type: "blackout" } });
   if (opts.blackout) pads.push({ name: "Release manual", mode: "on", action: { type: "release_manual" } });
+  // (last, so small controllers keep the pads above)
+  if (opts.autopilot && presets.some((p) => p.sections?.length)) pads.push(
+    { name: "Next scene", mode: "on", action: { type: "autopilot_do", op: "next" }, key: "n" },
+    { name: "Stay on this scene", mode: "toggle", action: { type: "autopilot_do", op: "stay" }, key: "k" },
+    { name: "Heard wrong", mode: "on", action: { type: "autopilot_do", op: "wrong" }, key: "x" },
+    { name: "Less energy", mode: "on", action: { type: "autopilot_do", op: "energy_down" } },
+    { name: "More energy", mode: "on", action: { type: "autopilot_do", op: "energy_up" } },
+  );
   if (opts.master) faders.push({ name: "Master", mode: "fader", action: { type: "master" } });
   if (opts.dimmers) for (const g of show.groups) {
     if (groupMembers(show, g.id).some((f) => hasType(show, f, "intensity")))

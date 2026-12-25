@@ -10,7 +10,7 @@
   import { tick } from "svelte";
   import RouteLamp from "../components/RouteLamp.svelte";
   import { coveredBy, moveRoute, routeNote } from "../lib/routes";
-  import { sectionInfo } from "../lib/autopilot";
+  import { energyOf, sectionInfo } from "../lib/autopilot";
   import Tags from "../components/Tags.svelte";
   import ConfirmButton from "../components/ConfirmButton.svelte";
   import TargetPicker from "../components/TargetPicker.svelte";
@@ -397,7 +397,7 @@
     const band = show.audio.bands.find((b) => b.id === r.source.replace(/\.level$/, ""));
     return routeNote(statusOf(r), {
       missing: missingBand(show, r.source), silenced: band && !band.enabled ? band.name : "",
-      plays: (r.sections ?? []).map((s) => sectionInfo(s)?.name ?? s), section: sectionInfo(app.autopilot?.section ?? "groove")?.name ?? "this section",
+      plays: (r.sections ?? []).map((s) => sectionInfo(s)?.name ?? s), section: (sectionInfo(app.autopilot?.section ?? "groove")?.name ?? "this section") + (energyOf(show) < 2 ? " at this energy" : ""),
       held, fixtures: routeFixtures(r).length, coveredBy: covered[r.id] ? `“${routeName(covered[r.id])}”` : "",
     });
   }

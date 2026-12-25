@@ -34,6 +34,10 @@ pub enum Input {
     Autopilot { preset: String, section: String, bpm: f32 },
     /// Switch the autopilot on/off from the screen.
     AutopilotSet { on: bool },
+    /// Steer the autopilot from the screen: one of `AUTOPILOT_OPS`.
+    AutopilotDo { op: String },
+    /// Set the energy from the screen.
+    Energy { level: u8 },
 }
 
 #[derive(Serialize, Clone, Default)]
@@ -53,6 +57,7 @@ pub struct ControlState {
     /// The scene playing (its looks are the layer under the routes).
     pub scene: Option<String>,
     pub autopilot: bool,
+    pub energy: u8,
     /// The mapping that just fired, for on-screen feedback.
     pub fired: Option<String>,
 }
@@ -166,6 +171,8 @@ impl Controls {
                 }
             }
             Input::AutopilotSet { on } => self.set_autopilot(on),
+            Input::AutopilotDo { op } => self.steer(&op, Some(!self.autopilot.staying())),
+            Input::Energy { level } => self.set_energy(|_| level),
         }
         self.emit_state(fired);
     }
@@ -252,6 +259,13 @@ impl Controls {
                     self.set_autopilot(on);
                 }
             }
+            ControlAction::AutopilotDo { op } => {
+                if op == "stay" {
+                    self.steer(op, fader_or_button(mode, pressed, value, self.autopilot.staying()));
+                } else if pressed {
+                    self.steer(op, None);
+                }
+            }
             ControlAction::ForceSection { section } => {
                 let current = self.autopilot.forced() == Some(section.as_str());
                 match fader_or_button(mode, pressed, value, current) {
@@ -316,6 +330,26 @@ impl Controls {
         self.autopilot.manual_scene(id, pause);
     }
 
+    /// Do one of `AUTOPILOT_OPS`; `stay` is what to switch staying to.
+    fn steer(&self, op: &str, stay: Option<bool>) {
+        match op {
+            "next" => self.autopilot.next(),
+            "wrong" => self.autopilot.wrong(),
+            "stay" => stay.into_iter().for_each(|on| self.autopilot.set_stay(on)),
+            "energy_up" => self.set_energy(|e| e.saturating_add(1)),
+            "energy_down" => self.set_energy(|e| e.saturating_sub(1)),
+            _ => {}
+        }
+    }
+
+    fn set_energy(&self, to: impl Fn(u8) -> u8) {
+        {
+            let mut show = self.show.write().unwrap();
+            show.autopilot.energy = to(show.autopilot.energy).min(ENERGY_MAX);
+        }
+        self.autopilot.emit(); // (what's coming up may change with it)
+    }
+
     fn set_autopilot(&self, on: bool) {
         self.autopilot.set_running(on, self.playing());
     }
@@ -338,6 +372,7 @@ impl Controls {
         let master = f32::from_bits(self.master.load(Ordering::Relaxed));
         let autopilot = self.autopilot.running();
         let forced = self.autopilot.forced();
+        let staying = self.autopilot.staying();
         let mut out: Vec<Led> = vec![];
         for m in show.controls.iter().filter(|m| m.enabled && m.trigger.source == "midi" && m.trigger.kind != "program") {
             // Faders have no light, except on/off actions on CC buttons.
@@ -368,6 +403,7 @@ impl Controls {
                 ControlAction::Tempo { .. } => (false, "#4fb3ff".into()),
                 ControlAction::BandSensitivity { .. } => (false, "#f2b54a".into()),
                 ControlAction::Autopilot {} => (autopilot, "#7c5cff".into()),
+                ControlAction::AutopilotDo { op } => (op == "stay" && staying, "#7c5cff".into()),
                 ControlAction::ForceSection { section } => (forced == Some(section.as_str()), section_color(section).into()),
             };
             let color = parse_hex(if m.color.is_empty() { &auto } else { &m.color });
@@ -479,6 +515,7 @@ impl Controls {
             active_presets,
             scene,
             autopilot: self.autopilot.running(),
+            energy: show.autopilot.energy,
             fired,
         }
     }

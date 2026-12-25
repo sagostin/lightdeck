@@ -351,6 +351,17 @@ fn autopilot_set(state: State<AppState>, on: bool) {
     control_send(&state, control::Input::AutopilotSet { on });
 }
 
+/// Next, stay, wrong… (one of `AUTOPILOT_OPS`).
+#[tauri::command]
+fn autopilot_do(state: State<AppState>, op: String) {
+    control_send(&state, control::Input::AutopilotDo { op });
+}
+
+#[tauri::command]
+fn autopilot_energy(state: State<AppState>, level: u8) {
+    control_send(&state, control::Input::Energy { level });
+}
+
 /// Hold a section from the screen (None lets go).
 #[tauri::command]
 fn autopilot_force(state: State<AppState>, section: Option<String>) {
@@ -883,6 +894,8 @@ pub fn run() {
             control_state,
             autopilot_set,
             autopilot_resume,
+            autopilot_do,
+            autopilot_energy,
             route_test,
             autopilot_force,
             autopilot_status,

@@ -30,7 +30,7 @@
   import { onMount } from "svelte";
   import { app, toast } from "../lib/store.svelte";
   import { GENRES, applyGenre, currentGenre } from "../lib/genres";
-  import { applyAutopilotPlan as applyAp, sectionInfo, undoAutopilotPlan } from "../lib/autopilot";
+  import { AUTOPILOT_OPS, applyAutopilotPlan as applyAp, sectionInfo, undoAutopilotPlan } from "../lib/autopilot";
   import { aiCounts, applyPlan, describeRoute, describeTrigger, type DesignRequest, type Plan } from "../lib/design";
   import { TEMPLATES, buildTemplate } from "../lib/templates";
   import type { AiSettings, ControlMapping, Show } from "../lib/types";
@@ -196,6 +196,7 @@
       case "bands": return `mute ${a.bands.join(", ")}`;
       case "blackout": return "blackout";
       case "autopilot": return "autopilot on/off";
+      case "autopilot_do": return AUTOPILOT_OPS.find((o) => o.id === a.op)?.name.toLowerCase() ?? "autopilot";
       case "force_section": return `hold ${a.section}`;
       case "tempo": return TEMPO_OPS.find((o) => o.id === a.op)?.name.toLowerCase() ?? "tempo";
       case "master": return "master brightness";

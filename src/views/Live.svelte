@@ -35,8 +35,8 @@
           <div class="row" style="margin-bottom:8px">
             <h2>Scenes</h2><span class="muted small grow">one plays at a time</span>
             <button class="small" disabled={!playing} onclick={() => playing && releasePreset(playing.id)} title="Stop the playing scene and the routes it turned on">Stop scene</button>
-            <Autopilot mode="compact" />
           </div>
+          <div class="pilot"><Autopilot mode="compact" /></div>
           <div class="routes">
             {#each scenes as p (p.id)}
               <button class="preset" class:on={app.scene === p.id} aria-pressed={app.scene === p.id} style="--c:{p.color}"
@@ -98,6 +98,7 @@
   .live { display: flex; gap: 16px; align-items: flex-start; }
   .side { width: 320px; flex-shrink: 0; }
   .routes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pilot { margin-bottom: 12px; }
   .gap { margin-top: 14px; }
   .route { color: var(--muted); }
   .preset { border-left: 4px solid var(--c); min-width: 110px; padding: 8px 12px; }

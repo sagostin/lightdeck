@@ -127,6 +127,27 @@ The autopilot plays your scenes for you. It switches to a scene tagged for the s
 
 The bar shows what it hears, a loudness meter, the last 32 bars coloured by section, the scene playing and for how many bars, and why it last switched. Recall any scene yourself and the autopilot follows you, then pauses for a while (**resume** ends the pause early). It doesn't switch during silence.
 
+### Steer it while it plays
+
+These are on Live and on the autopilot bar. For pads and keys, use the *Steer the autopilot* action.
+
+- **Next** goes to another scene straight away: one for the same section, or the nearest there is. It stays for that section, then the autopilot carries on. Next also ends a pause.
+- **Stay** keeps the scene playing until you press it again. You can still press Next or pick scenes; it stays on those too. The dim before a drop is off meanwhile.
+- **Not a drop** (or **build**, or **breakdown**) is for when it hears wrong. It goes back to the scene before, if that suits, and doesn't hear the same thing again for 8 bars. A real drop after a break still counts. For a drop it *missed*, hold the section instead.
+- **Coming up** shows the next scene, in how many bars if the section goes on, and the scene for the section that usually follows. Scenes are picked ahead, so that's what will play. The ones played most recently wait their turn.
+
+**Energy** turns the whole show down or up without editing scenes:
+
+| Energy | Scenes change | Brightness | Strobe | |
+|---|---|---|---|---|
+| Chilled | Half as often | 60% | Off | Drops play groove scenes, if there are any |
+| Easy | Less often | 80% | Only in drops | |
+| **Normal** | As set below | As set up | As set up | |
+| High | More often | As set up | As set up | |
+| Full-on | Twice as often | As set up | As set up | Grooves play build scenes too |
+
+Brightness and strobe follow the energy whatever plays, autopilot on or off, on top of the [limits per section](#limits-per-section). More energy never lifts a limit. The energy is saved with the project.
+
 ### When it switches
 
 In **Settings → When to switch scenes**:

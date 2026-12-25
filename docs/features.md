@@ -126,6 +126,8 @@ Everything LightDeck does today, by area. Each heading links to the guide with t
 - **Autopilot.** Switches to the scenes tagged for each section:
   - stays on a scene a minimum number of bars, lets a drop cut in sooner, and rotates scenes for variety;
   - follows and pauses for you when you pick a scene yourself;
+  - **Next**, **Stay** and **Not a drop** steer it from the screen, pads or keys, and it shows what's coming up;
+  - **energy**, from Chilled to Full-on, sets how often scenes change, how bright the show is and how much strobe it may use;
   - scenes are tagged by hand, guessed offline from their names and content, or set up by the AI along with timing and limits;
   - shows what it hears, the last 32 bars, and why it switched.
 - **Templates (offline).** Club night, Party, Chill / lounge and Test my rig build tagged block scenes from your rig with fixed rules.
