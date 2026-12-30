@@ -37,6 +37,20 @@ Downloaded builds aren't notarized by Apple. Open **System Settings → Privacy 
 - **Manual control:** a channel you moved by hand ignores routes until released. Click *Release N manual* in the top bar.
 - **Limits:** a Lock or Range limit on the channel always wins.
 
+### No route to host
+
+*Art-Net error … No route to host (os error 65)* means the Mac couldn't send to the node.
+
+- **macOS is blocking LightDeck.** Open *System Settings → Privacy & Security → Local Network* and switch LightDeck on, then quit and reopen it. If `ping` reaches the node from Terminal but LightDeck gets this error, this is the likely cause.
+- **LightDeck isn't in that list, or switching it on doesn't help.** An app you built yourself may not be signed properly, so macOS can't tell what it is. Build it with `npm run release:build`, which signs it (see [Building and releasing](releasing.md#unsigned-builds)).
+- **The node isn't reachable.** Check it's on, and that the Mac is on the same network.
+
+The name in the error is the output's name on the **Art-Net** screen.
+
+### Wrong colours, or pars copying each other
+
+The addresses probably overlap. A 7-channel par at address 1 uses channels 1–7, so the next one starts at 8, not 2. See [DMX addresses](rooms-and-patch.md#dmx-addresses). Also check that the fixture is in the mode chosen on Patch.
+
 ## A fixture is stuck on one pattern
 
 Something is holding its channels. Routes can't change channels under **manual control** (Patch sliders, presets, channel controls). Each affected route shows a yellow note with a **Release** button, and the top bar shows *Release N manual*. The pattern browser and the Patterns tab release their previews when you leave them, and LightDeck clears any leftover previews when it starts.

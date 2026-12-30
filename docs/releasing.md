@@ -6,7 +6,7 @@ LightDeck builds installers for macOS (Apple Silicon and Intel), Windows and Lin
 
 | Workflow | Runs on | What it does |
 |---|---|---|
-| `.github/workflows/ci.yml` | every push to `main`, every pull request, or by hand | UI type-check and build; `cargo test` on macOS, Windows and Linux |
+| `.github/workflows/ci.yml` | every push to `main`, every pull request, or by hand | UI type-check, tests and build; `cargo test` on macOS, Windows and Linux |
 | `.github/workflows/release.yml` | pushing a `v*` tag, or by hand | Creates a **draft** GitHub release, builds installers on all four targets, and uploads them to it |
 
 The release workflow outputs:
@@ -19,21 +19,11 @@ The release workflow outputs:
 
 ## First-time setup
 
-The project folder isn't a git repository yet. To put it on GitHub:
-
-```bash
-cd ~/Projects/lightdeck && git init -b main && git add . && git commit -m "Initial commit"
-```
-
-Create an empty repository on GitHub, then:
-
-```bash
-git remote add origin https://github.com/<you>/lightdeck.git && git push -u origin main
-```
+To build releases from your own copy, fork the repository on GitHub.
 
 `.gitignore` already leaves out `node_modules`, build output, and the downloaded Node runtime. Your show and settings live in `~/Library/Application Support/dev.lightdeck.app/`, outside the repository, so API keys and Zigbee network keys are never committed.
 
-Replace `OWNER` in the badge and download links at the top of `README.md` with your GitHub user or organisation name.
+Replace `sagostin` in the badge and download links in `README.md` with your GitHub user or organisation name.
 
 In the repository's **Settings → Actions → General**, make sure *Workflow permissions* allows **Read and write** (the release job creates releases with the built-in token).
 
@@ -93,6 +83,8 @@ Builds aren't signed with a developer certificate by default:
   ```bash
   xattr -dr com.apple.quarantine /Applications/LightDeck.app
   ```
+
+  Plain `npx tauri build` skips this step. On Apple Silicon the app still opens, but macOS doesn't see its usage text and can block it from the local network, so Art-Net fails with [No route to host](troubleshooting.md#no-route-to-host).
 
   Ad-hoc builds turn off the hardened runtime, which needs a real certificate and would otherwise block the microphone without extra entitlements.
 

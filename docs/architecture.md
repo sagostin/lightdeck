@@ -34,10 +34,11 @@ LightDeck is a [Tauri 2](https://tauri.app) app. A Rust backend does everything 
 | `src/lib/blocks.ts` | Scene building blocks: rig analysis, the block catalogue, building scenes of blocks into a plan |
 | `src/lib/templates.ts` | Setup templates: fixed scene lists made of blocks |
 | `src/lib/controllers.ts` | Built-in controller layouts, auto-mapping, learning profiles |
-| `src/lib/scenes.ts` | Scene (preset route state) editing helpers |
 | `src/lib/library.ts` | Fixture library: comparing and merging fixture types and their looks |
 | `src/lib/routes.ts` | Routes screen logic: moving routes in the run order, which routes a later one covers, and the note saying why a route isn't showing |
 | `src/lib/numbers.ts` | Keeps empty or out-of-range number boxes from reaching the show |
+| `src/lib/looks.ts` | Groups saved looks under the pattern each was made on |
+| `src/lib/tempo.ts`, `radar.ts`, `rehearsal.ts` | Tempo commands, the radar's geometry, and the rehearsal player's commands |
 | `src/lib/aim.ts` | Fixture aiming: where a beam lands and its footprint (mirrors `light_spot` in model.rs) |
 | `src/lib/rig.ts` | Reading fixture capabilities without app state (shared by templates and auto-mapping) |
 | `src/views/` | One file per screen: Live, Rooms, Patch, Library (fixture types), Routes, Scenes (with Designer as its add-scenes pane), Control, Audio, Outputs (Art-Net), Zigbee, AiSettings |
@@ -54,7 +55,8 @@ LightDeck is a [Tauri 2](https://tauri.app) app. A Rust backend does everything 
 | `src-tauri/src/control.rs` | MIDI/key/button → actions, presets, master |
 | `src-tauri/src/midi.rs` | MIDI input and feedback output via `midir`, hot-plug, message parsing |
 | `src-tauri/src/feedback.rs` | Pad-light styles per controller: palette mapping, message encoding, Launchpad Programmer mode |
-| `src-tauri/src/autopilot.rs` | Section detection per bar and scene switching |
+| `src-tauri/src/rehearsal.rs`, `deck.rs` | Rehearsal mode: playing audio files in place of the input, and decoding them |
+| `src-tauri/src/autopilot.rs` | Which scene plays when: switching, planning ahead, steering and energy |
 | `src-tauri/src/zigbee.rs` | USB-helper and MQTT backends, paced sender, value → light-state mapping, built-in Zigbee profiles |
 | `src-tauri/src/artnet.rs` | ArtDmx packets |
 | `src-tauri/src/qxf.rs` | QLC+ importer |
@@ -63,7 +65,9 @@ LightDeck is a [Tauri 2](https://tauri.app) app. A Rust backend does everything 
 | `src-tauri/src/project.rs` | Project and settings files, prefs |
 | `src-tauri/src/lib.rs` | App setup, shared state, Tauri commands, the starter show |
 | `zigbee-helper/index.mjs` | Zigbee coordinator helper |
-| `fixtures/` | QLC+ files bundled into the starter show |
+| `src-tauri/Info.plist` | Why macOS is asked for the microphone and the local network |
+| `fixtures/` | QLC+ files bundled into the starter show, and a LightDeck fixture type for the example shows |
+| `shows/` | Example shows for a four-par rig |
 | `scripts/` | `prepare-bundle.mjs` (release bundling), `version.mjs` (set the version everywhere), `screenshots.mjs` (README images) |
 | `.github/workflows/` | CI (`ci.yml`) and release builds (`release.yml`) |
 
@@ -163,7 +167,7 @@ The UI calls these through `invoke` (see `generate_handler!` in `lib.rs`):
 
 ## Previewing the UI in a browser
 
-During development, opening `http://localhost:1420` in a normal browser (while `npx tauri dev` or `npm run dev` runs) uses `src/dev/mock.ts` to fake the backend with `src/dev/sample-show.json`. Add `?view=routes` (or any screen id) to jump to a screen, and `?demo` for the demo show in `src/dev/demo.ts` with a simulated audio feed (`npm run screenshots` captures it for the README). `?view=scenes&autodesign` runs the designer against a canned plan in `src/dev/demo-design.ts`. Mocks are only loaded in development builds.
+During development, opening `http://localhost:1420` in a normal browser (while `npx tauri dev` or `npm run dev` runs) uses `src/dev/mock.ts` to fake the backend with `src/dev/sample-show.json`. Add `?view=routes` (or any screen id) to jump to a screen, and `?demo` for the demo show in `src/dev/demo.ts` with a simulated audio feed, plus `&autopilot` to start with the autopilot on (`npm run screenshots` captures it for the README). `?view=scenes&autodesign` runs the designer against a canned plan in `src/dev/demo-design.ts`. Mocks are only loaded in development builds.
 
 ## Tests
 

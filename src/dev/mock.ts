@@ -83,7 +83,7 @@ export function installMocks(demo = false) {
             sections: { "pre-chill": ["breakdown"], "pre-peak": ["build", "drop"] },
             settings: { min_bars: 8, max_bars: 32, drop_bars: 1, pause_s: 45, phrase_bars: 8, before_drop: 0.4 },
             notes: "Chill carries the breakdowns; Peak time takes builds and drops, cutting in on the first bar of a drop.",
-            warnings: ["No scene for: groove (the autopilot falls back to the nearest section)"],
+            warnings: [],
           }), 900))
           : Promise.reject("AI isn't available in the browser preview (try ?demo)");
       case "plugin:event|listen": return Math.floor(Math.random() * 1e6);

@@ -88,10 +88,10 @@ Sections are used in three separate ways. They work together, and only the first
 
 Open a block's **Sections…**:
 
-For laser looks, tick **follow the section** on a Laser looks block (or on a [Look route](routes.md#looks)) and tag your looks `breakdown` / `groove` / `build` / `drop` in the pattern browser: the route then picks looks for the section playing, and changes look when the section changes.
-
 - **Plays in**: untick sections where the block should stay quiet. A strobe block that plays only in **Drop**, a slow wave that plays only in **Breakdown**.
 - **Different in a section**: change the block's speed, sound, colours or laser looks for one section, and leave the rest as "same". For example, a Laser looks block on calm looks, but **peak looks, fast** in the drop; Colour hits on calm colours, but **hot colours** in the build and drop.
+
+For laser looks, tick **follow the section** on a Laser looks block (or on a [Look route](routes.md#looks)) and tag your looks `breakdown` / `groove` / `build` / `drop` in the pattern browser: the route then picks looks for the section playing, and changes look when the section changes.
 
 So one *Main* scene can carry a whole track: colour hits all the time, sparkle in the groove, energy-following brightness in the build, strobe and peak lasers in the drop. You can still have separate scenes and let the autopilot switch between them, or mix the two.
 
@@ -249,8 +249,6 @@ Tuning detection for a genre is on the [Audio](audio.md#tuning-for-a-genre) scre
 | Ambient / chill | 60–110 | Low sensitivity overall, slow release |
 
 Each genre is a complete set: every band it uses with all its settings, created if missing. Your other bands, frequency ranges, gains, names and colours are kept unless you choose otherwise. Every value stays editable on the [Audio](audio.md) screen.
-
-Each genre is a complete set: every band it uses with all its settings, created if missing. Your other bands, frequency ranges, gains, names and colours are kept unless you choose otherwise.
 
 ## AI cost and privacy
 

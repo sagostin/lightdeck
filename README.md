@@ -13,7 +13,7 @@ An audio-reactive lighting controller for macOS. LightDeck listens to music, det
 
 Built with [Tauri 2](https://tauri.app) (Rust engine) and Svelte 5 (UI). Developed and tested on macOS; Windows and Linux builds are produced too.
 
-![LightDeck's Live screen: a room plan with eight coloured pars, a laser and fog around a dance floor focus point, with band meters and routes](docs/images/live.png)
+![LightDeck's Live screen: a room plan with eight coloured pars, a laser and fog around a dance floor focus point, band meters, and the scenes with the autopilot switched on](docs/images/live.png)
 
 ## What it does
 
@@ -21,7 +21,7 @@ Built with [Tauri 2](https://tauri.app) (Rust engine) and Svelte 5 (UI). Develop
 - **Fixture library:** keep fixture types and their looks for every project. Projects copy from it and merge updates both ways without losing venue-only looks. Export and import `.lightdeck-fixture` files to share them.
 - **Two-head lasers:** fixtures with several projectors (P1/P2) show and route each head separately.
 - **Rooms and layout:** draw rooms to scale, place fixtures with height and direction, aim lights at the floor, ceiling or an angle and see where each beam lands (effects then work from the lit spots), use several rooms per project, and add **focus points** (DJ booth, dance floor) that effects ripple out from, rotate around or fade with distance from.
-- **Audio detection:** configurable bands on a live spectrum (Kick, Bass, Snare, Vocals, Hi-hat by default; add your own). A band can listen to several frequency ranges, and each has its own gain, sensitivity and detection mode. LightDeck also tracks BPM and the beat.
+- **Audio detection:** configurable bands on a live spectrum (Kick, Bass, Snare, Vocals, Hi-hat by default; add your own). A band can listen to several frequency ranges, and each has its own gain, sensitivity and detection mode. LightDeck also tracks BPM and the beat. **Rehearsal mode** plays your own tracks in place of the live input while the real lights stay dark.
 - **Routes:** connect a sound (a hit or a level) to an action on fixtures.
   - Channel actions: flash, random value from your catalogue, node hop (nearest neighbour in 3D), modulate, cycle, move (sweep, step, random, list or follow, with fixtures chasing each other) and saved laser looks.
   - Effects: strobe, colour palette, twinkle, wave. These drive each fixture's brightness and colour automatically.
@@ -29,7 +29,7 @@ Built with [Tauri 2](https://tauri.app) (Rust engine) and Svelte 5 (UI). Develop
   - Routes can play only in some sections of a track (breakdown, groove, build, drop).
   - Targets are picked room first, then groups or devices, then channel.
 - **Limits that always apply:** lock values, clamp ranges, hold times and blocked values keep a laser below a low ceiling and away from its built-in auto/sound modes, whatever the routes do.
-- **Scenes and the autopilot:** a scene switches the whole rig at once (each group in a saved look, with the routes you want running on top), set up per group or captured from the rig as it is. Make scenes from building blocks (colour hits, waves, strobe, laser looks, fog bursts…), from offline templates (club night, party, chill, rig test) or by describing the night to the AI. LightDeck hears breakdowns, grooves, builds and drops: blocks can play only in some sections or change in them (strobe and peak lasers only in the drop), limits per section cap brightness or stop strobe and fog, and the autopilot switches to the scenes tagged for each section, bar by bar.
+- **Scenes and the autopilot:** a scene switches the whole rig at once (each group in a saved look, with the routes you want running on top), set up per group or captured from the rig as it is. Make scenes from building blocks (colour hits, waves, strobe, laser looks, fog bursts…), from offline templates (club night, party, chill, rig test) or by describing the night to the AI. LightDeck hears breakdowns, grooves, builds and drops: blocks can play only in some sections or change in them (strobe and peak lasers only in the drop), limits per section cap brightness or stop strobe and fog, and the autopilot switches to the scenes tagged for each section, bar by bar. Scenes fade into each other, the lights can dim just before a drop, and you can steer the autopilot (next, stay, heard wrong, more or less energy) while it plays.
 - **Live control:** MIDI and keyboard mappings with Learn, one-click mapping for known controllers (APC mini, Launchpad, nanoKONTROL2, or your own learned layout) with pads lit in each scene's colour, presets of hand-set channels, a master brightness fader and blackout.
 - **Outputs:** Art-Net to any node (e.g. PKnight). Zigbee lights work either through a USB dongle, with LightDeck as the coordinator (no hub or MQTT needed), or through an existing Zigbee2MQTT setup.
 - **Projects:** `.lightdeck` project files, autosave, and export/import of app settings.
@@ -75,7 +75,7 @@ Run the app in development mode:
 npx tauri dev
 ```
 
-On first launch LightDeck opens a starter show with the bundled laser and fog fixtures patched and the Art-Net output **disabled**, so nothing is sent until you set your node's IP. See [Getting started](docs/getting-started.md) for a first-show walkthrough.
+On first launch LightDeck opens a starter show with the bundled laser and fog fixtures patched and the Art-Net output **disabled**, so nothing is sent until you set your node's IP. See [Getting started](docs/getting-started.md) for a first-show walkthrough, and [example shows](docs/getting-started.md#example-shows) for a small four-par rig you can open and adapt.
 
 To build a release app with the Zigbee helper and a Node.js runtime bundled:
 
@@ -125,7 +125,7 @@ npm test                               # UI logic tests, then Rust: engine, impo
 With the dev server running (`npm run dev` or `npx tauri dev`), open the UI in a normal browser to work on screens without hardware:
 
 - <http://localhost:1420/> uses a copy of a real show with a fake backend.
-- <http://localhost:1420/?demo> loads the demo club show (eight pars, laser, fog, two rooms) with a simulated 124 BPM audio feed. Add `&view=routes` (or `rooms`, `audio`, `control`, `library&tab=browser`…) to open a screen directly.
+- <http://localhost:1420/?demo> loads the demo club show (eight pars, laser, fog, two rooms) with a simulated 124 BPM audio feed. Add `&view=routes` (or `rooms`, `audio`, `control`, `library&tab=browser`…) to open a screen directly, and `&autopilot` to start with the autopilot on.
 - `npm run screenshots` regenerates the images in `docs/images/` from the demo (needs Google Chrome).
 
 See [Architecture](docs/architecture.md) for how the pieces fit together.

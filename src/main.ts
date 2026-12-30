@@ -14,7 +14,7 @@ async function start() {
     installMocks(demo);
     const view = params.get("view");
     if (view) app.view = view;
-    if (demo) (await import("./dev/demo")).startDemoFeed();
+    if (demo) (await import("./dev/demo")).startDemoFeed(params.has("autopilot"));
   }
   mount(App, { target: document.getElementById("app")! });
 }

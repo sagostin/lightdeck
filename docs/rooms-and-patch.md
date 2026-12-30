@@ -7,8 +7,20 @@ Open **Rooms** to draw the spaces you light. A project can hold several rooms.
 - **New room** creates a rectangle from the width and depth you enter (metres).
 - Drag the purple **corners** to reshape the walls (snaps to 10 cm).
 - **Double-click a wall's length label** to add a corner in the middle of that wall; **Alt-click a corner** to remove it.
-- **Ceiling** is the room's height, for reference.
+- **Ceiling** is the room's height. It decides where [aimed](#aiming-where-the-light-lands) lights land.
 - **Show on Live** picks which room the Live screen shows.
+
+### Several areas on one plan
+
+Live shows one room at a time. To see connected spaces together, such as a dance floor and a chill room, draw them as **one room** with the outer walls as its outline, and add the walls between them:
+
+1. Double-click the length label of the wall the inner wall starts from, then the labels on either side of the new corner, so that wall has three new corners.
+2. Drag the first and third to the same spot, where the inner wall meets the outer one.
+3. Drag the middle one to where the inner wall ends. Stop short of the far side to leave a doorway.
+
+Beams stop at inner walls like at any other. Mark each area with a [focus point](#focus-points), so effects can be centred there, and make a [fixture group](#fixture-groups) for its lights, so each area can have its own routes.
+
+Use separate rooms when the spaces aren't connected, or when you'd rather target routes by room.
 
 ### Placing fixtures
 
@@ -64,6 +76,12 @@ Focus points appear on the Live map too.
 | On | Disabled fixtures are sent their off values |
 
 A red **!** next to the address means it overlaps another fixture on the same output or runs past channel 512.
+
+### DMX addresses
+
+A fixture's address is its **first** channel, and it uses the ones after it too. A 7-channel par at address 1 listens to channels 1–7, so the next free address is 8. Four of them go at 1, 8, 15 and 22.
+
+Set the same address and mode on the fixture itself. Pars set to 1, 2, 3 and 4 would read each other's channels, and give odd colours, strobing or no light. Two fixtures at the same address do exactly the same thing. The order of the cables doesn't matter.
 
 ### Channels and manual control
 

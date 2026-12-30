@@ -19,12 +19,12 @@ const chrome = process.env.CHROME ?? [
 if (!chrome) throw new Error("Google Chrome not found. Set CHROME to its path.");
 
 const shots = {
-  live: "view=live",
+  live: "view=live&autopilot",
   routes: "view=routes",
   audio: "view=audio",
   rooms: "view=rooms",
   browser: "view=library&tab=browser",
-  scenes: "view=scenes",
+  scenes: "view=scenes&autopilot",
   "scenes-add": "view=scenes&autodesign",
   control: "view=control",
 };

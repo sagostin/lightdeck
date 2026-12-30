@@ -52,6 +52,8 @@ Nothing is sent to your lights until you enable the output.
 3. Set **Net**, **Subnet** and **Universe** to match the node (often all 0).
 4. Tick **Send**.
 
+macOS may ask whether LightDeck can find devices on your local network. Allow it, or nothing reaches the node (see [Troubleshooting](troubleshooting.md#no-route-to-host)).
+
 The bar under each output shows which addresses each fixture uses. If the top bar shows *Art-Net error*, hover it for details.
 
 To check the connection, open **Patch**, select the laser and move a channel slider. Moving a slider takes manual control of that channel; **Release** gives it back to the routes.
@@ -79,6 +81,34 @@ The light now pulses on every kick. From here:
 - Place fixtures properly in **Rooms** so node hop and waves move through the space.
 - Map a MIDI pad or key to turn routes on and off live. See [Live control](control.md).
 - Save the project with `⌘S`.
+
+## Example shows
+
+The `shows/` folder has ready-made shows for four Betopper LPC018 pars in 7-channel mode, one in each corner of a room and pointing up. Open one with `⌘O`:
+
+| File | Colours |
+|---|---|
+| `four-pars-demo.lightdeck` | Warm and club colours |
+| `four-pars-green-blue-gold.lightdeck` | Green, blue and gold, with a deeper fade in Warm-up |
+
+Before you use one:
+
+1. **Set your node's IP.** The shows come with **Send** ticked and an example address, so on the **Art-Net** screen change the IP (and Net, Subnet and Universe) to match your node.
+2. **Address the pars** at 1, 8, 15 and 22, clockwise from the top left of the plan. Each par needs seven channels, so addresses 1, 2, 3 and 4 would overlap (see [DMX addresses](rooms-and-patch.md#dmx-addresses)).
+3. **Use `⇧⌘S`** to save your own copy.
+
+Then work through the scenes with the number keys:
+
+| Key | Scene | What you should see |
+|---|---|---|
+| `1` | Line check | Par 1 red, 2 green, 3 blue, 4 white. Checks addresses and colours |
+| `2` | Strobe check | All four strobing white |
+| `3` | Mic check | Par 1 follows the kick, 2 the snare, 3 voices, 4 the hi-hat |
+| `4`–`8` | Warm-up, Build, Drop, Breakdown, Corner chase | The show itself |
+
+`A` switches the autopilot, `B` is blackout and `T` taps the tempo. Hold `Q`, `W`, `X` or `Z` for one par at full brightness.
+
+For other pars, import or make their [fixture type](fixtures.md) and change the type on **Patch**. The LPC018 type on its own is in `fixtures/betopper-lpc018.lightdeck-fixture`.
 
 ## Safety first
 

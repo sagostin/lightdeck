@@ -1,6 +1,6 @@
 // Development only: a demo show plus a fake audio feed, for README screenshots and
 // trying the UI without hardware. Open http://localhost:1420/?demo (add &view=<screen>).
-import { isScene, sceneRoute } from "../lib/scenes";
+import { isScene, rebuildScene, sceneRoute } from "../lib/scenes";
 import { app } from "../lib/store.svelte";
 import type { BandOut, Fixture, Frame, Profile, Route, RouteAction, Section, Show } from "../lib/types";
 
@@ -72,7 +72,7 @@ export function demoShow(sample: Show): Show {
       : b),
   };
 
-  return {
+  const show: Show = {
     ...sample,
     audio,
     profiles: [laser, fog, PAR],
@@ -108,6 +108,15 @@ export function demoShow(sample: Show): Show {
       route("r-fog", "Energy bursts fog", "Atmosphere", "energy", { type: "flash", on: 255, off: 0, decay_ms: 2500 }, { fixtures: ["fx-fog"], channel: "fog", cooldown_ms: 45000 }),
     ],
     presets: [
+      {
+        id: "pre-groove", name: "Groove", color: "#45d39a", values: [], exclusive: false, sections: ["groove"],
+        routes: { "r-kick-spread": false, "r-hat-twinkle": false, "r-bass-wave": false, "r-snare-strobe": false, "r-laser-look": false },
+        blocks: [
+          { block: "colour_hits", speed: "medium", target: "all", sound: "kick", palette: "hot" },
+          { block: "sparkle", speed: "medium", target: "g:grp-back", sound: "hat", palette: "calm" },
+          { block: "laser", speed: "slow", target: "lasers", sound: "bar", tag: "calm" },
+        ],
+      },
       { id: "pre-chill", name: "Chill", color: "#4fd1ff", values: [], routes: { "r-snare-strobe": false, "r-kick-spread": false, "r-bass-wave": true }, exclusive: true, sections: ["breakdown", "groove"] },
       { id: "pre-peak", name: "Peak time", color: "#ff5c6c", values: [], routes: { "r-snare-strobe": true, "r-kick-spread": true, "r-hat-twinkle": true }, exclusive: true, sections: ["build", "drop"] },
     ],
@@ -124,10 +133,12 @@ export function demoShow(sample: Show): Show {
     zigbee: { ...sample.zigbee, enabled: false, password: "", host: "" },
     active_room: "room-main",
   };
+  rebuildScene(show, "pre-groove"); // builds the routes for its blocks
+  return show;
 }
 
 /** Animate meters, spectrum and fixture colours as if music were playing (124 BPM). */
-export function startDemoFeed() {
+export function startDemoFeed(autopilot = false) {
   const bpm = 124;
   const t0 = performance.now();
   const hits: Record<string, number> = {};
@@ -202,15 +213,15 @@ export function startDemoFeed() {
       }])),
     };
     app.frame = frame;
-    demoAutopilot(beats, kick);
+    demoAutopilot(beats, kick, autopilot);
   }, 40);
 }
 
 // A scripted track for the autopilot panel: 8 bars groove, 4 breakdown, 4 build, 8 drop.
 const SCRIPT: Section[] = [...Array(8).fill("groove"), ...Array(4).fill("breakdown"), ...Array(4).fill("build"), ...Array(8).fill("drop")];
 let lastBar = -1;
-function demoAutopilot(beats: number, kick: number) {
-  const ap = (app.autopilot ??= { running: false, section: "groove", history: [], scene: null, bars_in_scene: 0, paused_s: 0, reason: "", scenes: 0, loudness: 0.5 });
+function demoAutopilot(beats: number, kick: number, on: boolean) {
+  const ap = (app.autopilot ??= { running: on, section: "groove", history: [], scene: null, bars_in_scene: 0, paused_s: 0, reason: "", scenes: 0, loudness: 0.5 });
   const bar = Math.floor(beats / 4);
   if (bar === lastBar || !app.show) return;
   lastBar = bar;
@@ -229,8 +240,7 @@ function demoAutopilot(beats: number, kick: number) {
     ap.scene = fits[0].id;
     ap.bars_in_scene = 0;
     ap.reason = `${section} detected`;
-    app.activePresets = [fits[0].id];
-    app.scene = fits[0].id;
+    demoRecall(fits[0].id);
     demoNext();
   }
 }
@@ -246,10 +256,11 @@ export function demoSteer(op: string) {
 }
 function demoNext() {
   const ap = app.autopilot!, tagged = app.show!.presets.filter((p) => p.sections?.length);
-  const other = tagged.find((p) => p.id !== ap.scene);
-  const after = ap.section === "drop" ? "groove" : ap.section === "groove" ? "breakdown" : "drop";
+  const others = tagged.filter((p) => p.id !== ap.scene);
+  const other = others.find((p) => p.sections?.includes(ap.section)) ?? others[0];
+  const after = ap.section === "drop" ? "groove" : ap.section === "groove" ? "build" : "drop";
   const then = tagged.find((p) => p.sections?.includes(after));
-  ap.next = other ? { scene: other.id, bars: null, then: then ? [after, then.id] : null } : null;
+  ap.next = other ? { scene: other.id, bars: Math.max(1, 32 - ap.bars_in_scene), then: then ? [after, then.id] : null } : null;
 }
 
 /** Enough of the engine's scene switching (stage.rs) to show the UI at work. */

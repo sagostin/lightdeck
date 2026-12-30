@@ -26,6 +26,7 @@ Everything LightDeck does today, by area. Each heading links to the guide with t
 - **Fixture placement.** Place each fixture with its position, height and facing.
 - **Aiming.** Point a light *Down*, *Up* or at an angle. LightDeck draws the beam's real footprint on the floor, the ceiling or the first wall in its way, and says where it lands.
 - **Effects follow the light.** Waves, spreads, rings, falloff, sparkles and node hop work from where each beam lands, not from where the fixture hangs.
+- **Inner walls.** Put connected areas on one plan, with walls and doorways between them that beams stop at.
 - **Focus points.** Mark the DJ booth, the dance floor and other spots. Effects ripple out from them, rotate around them or fade with distance from them. **Aim at** points a fixture at one, and can do the whole room at once.
 
 ## Patch and outputs ([guide](rooms-and-patch.md#patch))
@@ -118,6 +119,7 @@ Everything LightDeck does today, by area. Each heading links to the guide with t
 
 - **One Scenes screen.** The autopilot bar, your scenes, and the selected scene in one place; recall any scene from here, Live, or a pad or key.
 - **Scenes are states of the rig.** For each fixture group: a saved look it sits in, and which routes are on, off or left alone; routes play on top of the looks and nothing needs releasing. **Capture** saves the rig as it is now (routes on, hand-set values) into a scene.
+- **Fades between scenes.** A scene fades in while the last one keeps running underneath. Set the time for autopilot changes, for scenes you pick, or per scene; drops cut straight in.
 - **Scenes made of blocks.** Colour hits, colour changes, wave, sparkle, flash, strobe, node hop, brightness follows, laser looks and fog bursts. Pick what each drives, which sound triggers it, colours and speed; the scene's routes are rebuilt as you edit, and pads mapped to them keep working.
 - **Sections.** LightDeck hears breakdown, groove, build and drop, bar by bar, autopilot on or off:
   - **block sections:** a block plays only in some sections, or with different speed, sound, colours or laser looks in some (peak looks and faster in the drop), so one scene can follow a whole track;
@@ -125,6 +127,7 @@ Everything LightDeck does today, by area. Each heading links to the guide with t
   - **hold a section** from the screen or a pad when the detection misses a drop.
 - **Autopilot.** Switches to the scenes tagged for each section:
   - stays on a scene a minimum number of bars, lets a drop cut in sooner, and rotates scenes for variety;
+  - counts phrases, so changes for variety land where the music usually changes, and dims the lights just before a drop;
   - follows and pauses for you when you pick a scene yourself;
   - **Next**, **Stay** and **Not a drop** steer it from the screen, pads or keys, and it shows what's coming up;
   - **energy**, from Chilled to Full-on, sets how often scenes change, how bright the show is and how much strobe it may use;
@@ -138,6 +141,7 @@ Everything LightDeck does today, by area. Each heading links to the guide with t
 
 - **Project files.** `.lightdeck` files with Save, Save as and Open, plus autosave to a working copy, so nothing is lost if the app closes.
 - **App settings.** Export and import AI settings, band presets, controller profiles and the fixture library.
+- **Example shows.** Two shows for a small four-par rig, with scenes for checking addresses, strobe and mic ([guide](getting-started.md#example-shows)).
 - **Demo show.** `?demo` runs a club show with simulated audio for trying things without hardware.
 
 ## Platform
