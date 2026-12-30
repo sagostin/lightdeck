@@ -9,7 +9,7 @@
   import Routes from "./views/Routes.svelte";
   import Audio from "./views/Audio.svelte";
   import Outputs from "./views/Outputs.svelte";
-  import AiSettings from "./views/AiSettings.svelte";
+  import AiClients from "./views/AiClients.svelte";
   import Zigbee from "./views/Zigbee.svelte";
   import Control from "./views/Control.svelte";
   import Scenes from "./views/Scenes.svelte";
@@ -136,7 +136,7 @@
       {:else if app.view === "outputs"}<Outputs />
       {:else if app.view === "zigbee"}<Zigbee />
       {:else if app.view === "control"}<Control />
-      {:else if app.view === "ai"}<AiSettings />
+      {:else if app.view === "ai"}<AiClients />
       {/if}{/key}
       {/if}
       {#if app.toast}<div class="toast">{app.toast}</div>{/if}

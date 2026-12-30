@@ -30,13 +30,13 @@ Older projects are upgraded automatically when opened: new detection bands, mult
 
 Some settings belong to LightDeck on this Mac rather than to a project:
 
-- the AI provider (base URL, schema, model, headers, key);
+- whether [AI clients](mcp.md) may connect, and their key;
 - your saved band presets;
 - your own MIDI controller profiles;
 - the [fixture library](fixtures.md#fixture-library);
 - the recent-projects list.
 
-**Export settings…** in the File menu writes a `.lightdeck-settings` file with the AI settings, band presets, controller profiles and fixture library. The API key is left out unless you tick **Include API key in export**. **Import settings…** merges band presets by name, and controller profiles and library fixture types by id, and replaces the AI settings, keeping your current key if the file has none.
+**Export settings…** in the File menu writes a `.lightdeck-settings` file with the band presets, controller profiles and fixture library. **Import settings…** merges band presets by name, and controller profiles and library fixture types by id.
 
 ## Where data lives
 
@@ -48,8 +48,9 @@ Everything is in `~/Library/Application Support/dev.lightdeck.app/`:
 | `prefs.json` | Current project path, recent projects, band presets, controller profiles, fixture library |
 | `mcp.json` | Whether [AI clients](mcp.md) may connect, the port, and their key. Never exported |
 | `backups/` | The show as it was each time an AI client started a new project |
-| `ai.json` | AI provider settings, **including the API key** in plain text |
 | `zigbee/network.json` | The USB Zigbee network's PAN ID, extended PAN ID, network key and channel |
 | `zigbee/database.db`, `coordinator_backup.json` | Paired Zigbee devices and the coordinator backup |
+
+Versions up to 0.1.7 also kept an AI provider's API key here, in `ai.json`. LightDeck no longer uses one and deletes that file when it starts.
 
 Back up the `zigbee` folder; losing it means re-pairing every device. Projects can live anywhere you like.

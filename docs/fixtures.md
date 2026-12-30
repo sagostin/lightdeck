@@ -17,25 +17,11 @@ The importer:
 
 Always review the tags after importing; the heuristics are a starting point.
 
-## Interpreting with AI
+## From a manual, with AI
 
-For fixtures without a QLC+ file, click **Interpret with AI** and paste anything that describes the DMX chart: a manual page, an Open Fixture Library JSON file, a spreadsheet export. You can also load a text file. LightDeck sends it to the AI provider configured on the **AI** screen and turns the reply into a fixture type you can review, then **Add as new type** or **Replace** the selected one.
+For fixtures without a QLC+ file, an [AI client](mcp.md) such as Claude Code or opencode can make the type from the manual. Connect it once, then click **✦ From a manual with AI**, **Copy prompt**, and paste it into your client along with the manual's DMX chart: a photo, a PDF, text, or an Open Fixture Library file. The type appears in the list for you to check against the real fixture.
 
-**✦ AI tag** on an existing type asks the model to improve groups and tags without changing channels or values.
-
-### AI settings
-
-On the **AI** screen:
-
-| Setting | Notes |
-|---|---|
-| API schema | *Anthropic Messages* or *OpenAI-compatible* |
-| Base URL or proxy | Requests go to `{base}/v1/messages` (Anthropic) or `{base}/chat/completions` (OpenAI-compatible). A full endpoint URL also works, so gateways and proxies are fine. |
-| API key / Send key as | `x-api-key`, `Authorization: Bearer`, or not sent (when your proxy adds it) |
-| Model, Max tokens | Defaults: `claude-opus-5-5`, 16000 |
-| Extra headers | Any headers your gateway needs |
-
-**Save and test** sends a one-word request to check the connection. The key is stored only on this Mac (see [Projects and settings](projects-and-settings.md#where-data-lives)), and it's left out of settings exports unless you choose to include it.
+**✦ Improve** on an existing type gives you a prompt for improving its channel types and tags. The client can't remove channels, ranges, or the `blocked` and `off` tags.
 
 ## Editing a fixture type
 

@@ -28,9 +28,9 @@ LightDeck is a [Tauri 2](https://tauri.app) app. A Rust backend does everything 
 | `src/lib/store.svelte.ts` | Global state (`app`), save debouncing, project actions, target helpers, control-state sync |
 | `src/lib/types.ts` | TypeScript mirror of the Rust model, plus presets and labels |
 | `src/lib/genres.ts` | Genre presets: detection tuning and lighting-style notes |
-| `src/lib/design.ts` | Design plan types, applying a plan to the show, preview text |
+| `src/lib/design.ts` | Show plan types, applying a plan to the show, preview text |
 | `src/lib/scenes.ts` | Scene helpers: route states, and block scenes (rebuild, add, rename, delete) |
-| `src/lib/autopilot.ts` | Sections, scene-tag coverage and guessing, applying AI autopilot suggestions |
+| `src/lib/autopilot.ts` | Sections, scene-tag coverage and guessing |
 | `src/lib/blocks.ts` | Scene building blocks: rig analysis, the block catalogue, building scenes of blocks into a plan |
 | `src/lib/templates.ts` | Setup templates: fixed scene lists made of blocks |
 | `src/lib/edit.ts` | Edits to rooms, patch and groups, shared by the screens and the MCP tools |
@@ -43,7 +43,7 @@ LightDeck is a [Tauri 2](https://tauri.app) app. A Rust backend does everything 
 | `src/lib/tempo.ts`, `radar.ts`, `rehearsal.ts` | Tempo commands, the radar's geometry, and the rehearsal player's commands |
 | `src/lib/aim.ts` | Fixture aiming: where a beam lands and its footprint (mirrors `light_spot` in model.rs) |
 | `src/lib/rig.ts` | Reading fixture capabilities without app state (shared by templates and auto-mapping) |
-| `src/views/` | One file per screen: Live, Rooms, Patch, Library (fixture types), Routes, Scenes (with Designer as its add-scenes pane), Control, Audio, Outputs (Art-Net), Zigbee, AiSettings |
+| `src/views/` | One file per screen: Live, Rooms, Patch, Library (fixture types), Routes, Scenes (with Templates as its add-scenes pane), Control, Audio, Outputs (Art-Net), Zigbee, AiClients |
 | `src/components/` | Shared UI: SceneDetail, SceneBlocks, ControllerSetup, RoomCanvas, SpectrumEditor, PatternBrowser, TargetPicker, ChannelSelect, Palette*, GroupsPanel, FileMenu, ConfirmButton, Tags, Meters |
 | `src-tauri/src/model.rs` | The show format (serde), defaults, migrations |
 | `src-tauri/src/engine.rs` | The frame loop, routes, effects, limits, target resolution |
@@ -62,8 +62,7 @@ LightDeck is a [Tauri 2](https://tauri.app) app. A Rust backend does everything 
 | `src-tauri/src/zigbee.rs` | USB-helper and MQTT backends, paced sender, value → light-state mapping, built-in Zigbee profiles |
 | `src-tauri/src/artnet.rs` | ArtDmx packets |
 | `src-tauri/src/qxf.rs` | QLC+ importer |
-| `src-tauri/src/ai.rs` | Anthropic / OpenAI-compatible client for fixture interpretation |
-| `src-tauri/src/designer.rs` | AI show designer: rig description for the prompt, and checking a returned plan against the show (id renumbering, reference fixing, clamping) |
+| `src-tauri/src/designer.rs` | Show plans from templates and AI clients: the format and rig description for a client, and checking a plan against the show (id renumbering, reference fixing, clamping) |
 | `src-tauri/src/mcp.rs` | MCP server: HTTP on 127.0.0.1, the protocol, the key, and passing tool calls to the UI |
 | `src-tauri/src/project.rs` | Project and settings files, prefs |
 | `src-tauri/src/lib.rs` | App setup, shared state, Tauri commands, the starter show |
@@ -154,9 +153,9 @@ The network keys are generated once into `zigbee/network.json` in the app data f
 
 **Scene fades.** `Controls::change_scene` notes what played before a change (routes on, manual values, scene) in a `fade::Change`, with the show locked. The engine keeps a copy of the show and its `Runtime` for each scene going out (at most three), computes them next to the current one, and blends the results per channel (`faded`, `fade::blend`).
 
-**Autopilot.** `autopilot.rs` runs its own thread at 50 Hz on the audio `Features`. `sections::Detector` hears `Features` every tick (kick hits from `kick_band`, and the `power`, `low` and `high` powers, which don't depend on the show's bands), sums them up per beat, and compares them with percentiles of the last 256 beats. Kick and bass coming back is judged within the beat, so drops are on time. Its tests play synthesised tracks through the real `Analyzer`; `sections_of_a_file` prints what it hears in a song of yours. `Pilot::choose` runs every bar, and at once on a drop. The detector also notes the beat a phrase clearly began on (`phrase_beat`); bars and phrases are counted from there. `before_drop` gives the dim in the last bar of a build's phrase, which the engine multiplies into the master (`Engine.dim`). The pilot picks among scenes whose `Preset.sections` include the section (with fallbacks), respecting `AutopilotSettings` (min, drop and max bars), and sends `Input::Autopilot` to the controls thread, which applies the preset only while the autopilot is on. A scene recalled by hand calls `Autopilot::manual_scene`, which follows it and pauses for `pause_s`. It plans scenes ahead (`Pilot::plan`, at most one per section, kept until played), so `Status.next` shows what will really play. `Input::AutopilotDo` (from `ControlAction::AutopilotDo` or the `autopilot_do` command) steers it: Next and corrections are noted in `Inner.asked` and done on the next tick, and `Detector::wrong` rules a section out for 32 beats. `AutopilotSettings.energy` works through `paced` (bars between changes), `limits` (brightness and strobe, used by `compute`) and `fitting` (which scenes suit a section); the control state mirrors it to the UI. Status goes to the UI as the `autopilot` event every bar. `designer::suggest_autopilot` asks the AI for sections and settings and `check_autopilot` validates the reply.
+**Autopilot.** `autopilot.rs` runs its own thread at 50 Hz on the audio `Features`. `sections::Detector` hears `Features` every tick (kick hits from `kick_band`, and the `power`, `low` and `high` powers, which don't depend on the show's bands), sums them up per beat, and compares them with percentiles of the last 256 beats. Kick and bass coming back is judged within the beat, so drops are on time. Its tests play synthesised tracks through the real `Analyzer`; `sections_of_a_file` prints what it hears in a song of yours. `Pilot::choose` runs every bar, and at once on a drop. The detector also notes the beat a phrase clearly began on (`phrase_beat`); bars and phrases are counted from there. `before_drop` gives the dim in the last bar of a build's phrase, which the engine multiplies into the master (`Engine.dim`). The pilot picks among scenes whose `Preset.sections` include the section (with fallbacks), respecting `AutopilotSettings` (min, drop and max bars), and sends `Input::Autopilot` to the controls thread, which applies the preset only while the autopilot is on. A scene recalled by hand calls `Autopilot::manual_scene`, which follows it and pauses for `pause_s`. It plans scenes ahead (`Pilot::plan`, at most one per section, kept until played), so `Status.next` shows what will really play. `Input::AutopilotDo` (from `ControlAction::AutopilotDo` or the `autopilot_do` command) steers it: Next and corrections are noted in `Inner.asked` and done on the next tick, and `Detector::wrong` rules a section out for 32 beats. `AutopilotSettings.energy` works through `paced` (bars between changes), `limits` (brightness and strobe, used by `compute`) and `fitting` (which scenes suit a section); the control state mirrors it to the UI. Status goes to the UI as the `autopilot` event every bar.
 
-**MCP server.** The UI owns the show while it's open, so the tools run there. `mcp.rs` speaks MCP over HTTP to local clients (2026-07-28, and 2025-11-25 and earlier), emits each call as the `mcp_call` event, and waits up to 60 s for `mcp_reply`. `host.svelte.ts` takes calls one at a time. `runTool` checks the arguments, runs the tool on a copy, and `History` then puts only the changed parts into the live show, or refuses if the user changed them meanwhile. A tool that throws changes nothing. Routes and scenes go through `design_check`, the same check the AI designer's plans get. To add a tool, add it to `TOOLS`; keep to the safety rules at the top of that file.
+**MCP server.** The UI owns the show while it's open, so the tools run there. `mcp.rs` speaks MCP over HTTP to local clients (2026-07-28, and 2025-11-25 and earlier), emits each call as the `mcp_call` event, and waits up to 60 s for `mcp_reply`. `host.svelte.ts` takes calls one at a time. `runTool` checks the arguments, runs the tool on a copy, and `History` then puts only the changed parts into the live show, or refuses if the user changed them meanwhile. A tool that throws changes nothing. Routes and scenes go through `design_check`, the same check template plans get. To add a tool, add it to `TOOLS`; keep to the safety rules at the top of that file.
 
 ## Commands
 
@@ -166,27 +165,27 @@ The UI calls these through `invoke` (see `generate_handler!` in `lib.rs`):
 - **Projects and settings:** `project_*`, `settings_*`, `get_band_presets`, `save_band_presets`, `get_controller_profiles`, `save_controller_profiles`, `get_fixture_library`, `save_fixture_library`, `fixture_export`, `parse_fixture_file`
 - **Manual and blackout:** `set_manual`, `clear_manual`, `get_manual`, `set_blackout`
 - **Audio:** `list_audio_devices`, `restart_audio`
-- **AI:** `get_ai_settings`, `save_ai_settings`, `ai_test`, `ai_interpret`, `ai_design` (takes the show and a design request, returns a checked plan and warnings; the UI applies it), `design_check` (checks a template plan the same way, no AI)
+- **Show plans:** `design_check` (checks a template's or AI client's plan against the rig and returns it with warnings; the UI applies it)
 - **MCP:** `mcp_status`, `mcp_set`, `mcp_ready` (the UI hands over its tools), `mcp_reply`, `design_guide` (the plan format and the rig, for a client writing its own plan), `project_backup`
 - **Zigbee:** `zigbee_status`, `zigbee_ports`, `zigbee_permit_join`, `zigbee_identify`, `zigbee_remove`, `zigbee_reinterview`, `zigbee_reconnect`, `zigbee_profiles`
 - **Control:** `midi_status`, `control_key`, `control_fire`, `control_state`, `preset_apply`, `preset_release`, `set_master`, `route_test`
 
 ## Previewing the UI in a browser
 
-During development, opening `http://localhost:1420` in a normal browser (while `npx tauri dev` or `npm run dev` runs) uses `src/dev/mock.ts` to fake the backend with `src/dev/sample-show.json`. Add `?view=routes` (or any screen id) to jump to a screen, and `?demo` for the demo show in `src/dev/demo.ts` with a simulated audio feed, plus `&autopilot` to start with the autopilot on (`npm run screenshots` captures it for the README). `?view=scenes&autodesign` runs the designer against a canned plan in `src/dev/demo-design.ts`. Mocks are only loaded in development builds.
+During development, opening `http://localhost:1420` in a normal browser (while `npx tauri dev` or `npm run dev` runs) uses `src/dev/mock.ts` to fake the backend with `src/dev/sample-show.json`. Add `?view=routes` (or any screen id) to jump to a screen, and `?demo` for the demo show in `src/dev/demo.ts` with a simulated audio feed, plus `&autopilot` to start with the autopilot on (`npm run screenshots` captures it for the README). `?view=scenes&build` builds a template for review. Mocks are only loaded in development builds.
 
 ## Tests
 
 ```bash
 npm test                       # both of the below
-cd src-tauri && cargo test     # Rust: importer, Art-Net, migrations, targets, effects, Zigbee (incl. the real helper), MIDI, controls, AI designer
+cd src-tauri && cargo test     # Rust: importer, Art-Net, migrations, targets, effects, Zigbee (incl. the real helper), MIDI, controls, show plans, MCP server
 npm run test:ui                # UI logic in tests/: genre presets, applying designs, scenes, controller auto-mapping, building blocks, templates, fixture library merging, MCP tools
 npm run check                  # UI type-check
 ```
 
 The UI tests use Node's built-in test runner on the TypeScript sources directly (Node 24+ strips the types; `tests/resolve-ts.mjs` resolves extensionless imports). They aren't type-checked. `tests/rig.ts` builds a club rig from the bundled laser and fog profiles, and `planProblems` checks that a plan only references things that exist; every template is run against several rig variants and genres.
 
-The AI designer tests never call a model. They check that the prompt documents every route and control action and field the data model has, so a new action fails the tests until the prompt describes it. They also check that plans are cleaned up against a rig: unknown ids, unreachable routes, out-of-range numbers, duplicate triggers, scope, and refining.
+No test calls an AI model. The show plan tests check that the guide given to AI clients documents every route and control action and field the data model has, so a new action fails the tests until the guide describes it. They also check that plans are cleaned up against a rig: unknown ids, unreachable routes, out-of-range numbers, and duplicate triggers.
 
 The Zigbee helper test starts the real Node helper without a dongle, so it needs Node and `zigbee-helper/node_modules`; it's skipped if Node isn't found.
 

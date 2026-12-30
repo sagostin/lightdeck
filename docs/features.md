@@ -5,7 +5,7 @@ Everything LightDeck does today, by area. Each heading links to the guide with t
 ## Fixtures ([guide](fixtures.md))
 
 - **QLC+ import.** Open any `.qxf` fixture definition. LightDeck reads its channels, capabilities, heads and lens beam angle.
-- **AI interpretation.** Paste a DMX chart from a manual, or a QLC+ file that needs cleaning up, and an AI model turns it into a fixture type with channels, capabilities and heads. Works with the Anthropic API or any OpenAI-compatible endpoint, including gateways and proxies.
+- **From a manual, with AI.** Give your [AI client](mcp.md) a manual's DMX chart and it adds the fixture type, with channels, value ranges, tags and heads. It can also improve the tags on a type you have.
 - **Kinds.** Lasers, pars, moving heads, strobes, fog machines, Zigbee lights and anything else. The kind sets defaults such as beam angle and which effects apply.
 - **Channel groups.** Each channel is tagged as intensity, colour, pan, tilt, pattern, beam, effect, speed, strobe, mode, fog or other. Effects use this to find a fixture's brightness and colour channels.
 - **Tags on values and ranges.** Mark values as *blocked*, *safe*, *peak*, *chill* and so on. Routes and limits use the tags.
@@ -131,21 +131,21 @@ Everything LightDeck does today, by area. Each heading links to the guide with t
   - follows and pauses for you when you pick a scene yourself;
   - **Next**, **Stay** and **Not a drop** steer it from the screen, pads or keys, and it shows what's coming up;
   - **energy**, from Chilled to Full-on, sets how often scenes change, how bright the show is and how much strobe it may use;
-  - scenes are tagged by hand, guessed offline from their names and content, or set up by the AI along with timing and limits;
+  - scenes are tagged by hand, guessed offline from their names and content, or set up by an AI client along with timing and limits;
   - shows what it hears, the last 32 bars, and why it switched.
 - **Templates (offline).** Club night, Party, Chill / lounge and Test my rig build tagged block scenes from your rig with fixed rules.
-- **AI.** Describe the night for new scenes (routes, palettes, genre-tuned detection, per-section routes, autopilot tags) using your fixtures, looks, rooms and focus points, or ask it to set up the autopilot for the scenes you have. Every plan is checked and repaired, reviewed before adding, and can be refined and undone.
+- **With AI.** Describe the night to your [AI client](mcp.md) for new scenes, routes and palettes, or have it set up the autopilot for the scenes you have. Every plan is checked against your rig, and you can undo it.
 - **Controller mapping afterwards.** Map a controller to whatever was built.
 
 ## AI clients (MCP) ([guide](mcp.md))
 
-- **Set up a show from Claude Code or opencode.** Describe the space or give it a sketch, and the client draws the rooms, adds fixture types, fixtures and addresses, and makes groups, routes, scenes and controls in the open project.
+- **Set up a show from Claude Code or opencode.** Describe the space or give it a sketch, and the client draws the rooms, adds fixture types, fixtures and addresses, and makes groups, routes, scenes and controls in the open project. It uses the AI you already have, so LightDeck needs no API key.
 - **You stay in charge.** It's off by default, every change can be undone, and a client can't play scenes, switch outputs on, or loosen safety limits.
 
 ## Projects and settings ([guide](projects-and-settings.md))
 
 - **Project files.** `.lightdeck` files with Save, Save as and Open, plus autosave to a working copy, so nothing is lost if the app closes.
-- **App settings.** Export and import AI settings, band presets, controller profiles and the fixture library.
+- **App settings.** Export and import band presets, controller profiles and the fixture library.
 - **Example shows.** Two shows for a small four-par rig, with scenes for checking addresses, strobe and mic ([guide](getting-started.md#example-shows)).
 - **Demo show.** `?demo` runs a club show with simulated audio for trying things without hardware.
 
@@ -153,4 +153,4 @@ Everything LightDeck does today, by area. Each heading links to the guide with t
 
 - **Native desktop app.** Built with Tauri 2: a Rust engine and a Svelte 5 UI.
 - **Installers.** macOS (Apple Silicon and Intel), Windows and Linux, built by GitHub Actions on every `v*` tag.
-- **Tests.** TypeScript tests for the designer, genres, scenes, controllers, templates, blocks, library and aiming. Rust tests for the engine, effects, importer, Zigbee, MIDI, pad feedback, autopilot, beat clock, audio detection and AI designer.
+- **Tests.** TypeScript tests for show plans, the MCP tools, genres, scenes, controllers, templates, blocks, library and aiming. Rust tests for the engine, effects, importer, Zigbee, MIDI, pad feedback, autopilot, beat clock, audio detection, plan checking and the MCP server.

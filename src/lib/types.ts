@@ -173,8 +173,7 @@ export interface AutopilotStatus {
   /** The scene that follows, in how many bars (null: only if you ask), and [section, scene] after that. */
   next?: { scene: string; bars: number | null; then: [Section, string] | null } | null;
 }
-/** An autopilot set-up suggested by the AI, checked against the show. */
-export interface AutopilotPlan { sections: Record<string, Section[]>; settings: AutopilotSettings; notes: string; warnings: string[] }
+
 export type AutopilotOp = "next" | "stay" | "wrong" | "energy_up" | "energy_down";
 export type TempoState = "locked" | "holding" | "set" | "searching";
 export type TempoOp = "tap" | "downbeat" | "half" | "double" | "auto";
@@ -189,11 +188,6 @@ export interface Features {
 export interface Frame { features: Features; fixtures: Record<string, number[]>; blackout: boolean; send_errors: string[]; switched?: Record<string, boolean>; routes?: Record<string, RouteStatus> }
 /** What a route is doing: times it has acted, why it isn't running, and cooldown left. */
 export interface RouteStatus { fires: number; why: "" | "off" | "section" | "strobe" | "targets"; wait_ms: number }
-export interface AiSettings {
-  schema: "anthropic" | "openai"; base_url: string; api_key: string; model: string;
-  auth: "x-api-key" | "bearer" | "none"; extra_headers: Record<string, string>; max_tokens: number;
-}
-
 export const GROUPS = ["intensity", "color", "pan", "tilt", "pattern", "beam", "effect", "speed", "strobe", "mode", "fog", "other"];
 export const KINDS = ["laser", "par", "fog", "moving_head", "strobe", "zigbee", "other"];
 

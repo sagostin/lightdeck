@@ -19,7 +19,6 @@ cpal = "0.16"
 rustfft = "6"
 roxmltree = "0.20"
 fastrand = "2"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 tauri-plugin-dialog = "2"
 rumqttc = "0.25.1"
 midir = "0.11.1"
@@ -38,3 +37,6 @@ opt-level = 2
 # The audio tests analyse minutes of sound.
 [profile.test]
 opt-level = 1
+
+[dev-dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["json"] }

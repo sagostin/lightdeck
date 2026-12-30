@@ -194,3 +194,32 @@ test("tools are described the way MCP wants", () => {
   }
   assert.deepEqual(problems({ type: "integer", maximum: 5 }, 1.5), ["arguments must be an integer, not 1.5"]);
 });
+
+test("the autopilot is set up from tags, timing and rules", async () => {
+  const rig = clubRig(), s = session(rig);
+  await s.ok("save_scene", { name: "Peak", blocks: [{ block: "flash" }] });
+  rig.autopilot = { min_bars: 8, max_bars: 32, drop_bars: 2, pause_s: 60, phrase_bars: 8, before_drop: 0.4, energy: 3 };
+  const r = await s.ok("set_autopilot", { scenes: [{ scene: "Peak", sections: ["drop", "build"] }], min_bars: 4, drop_bars: 1, phrase_bars: "16", rules: { breakdown: { strobe: false, brightness: 0.6 } } });
+  assert.deepEqual(rig.presets[0].sections, ["build", "drop"]);
+  assert.deepEqual([r.settings.min_bars, r.settings.phrase_bars, r.settings.max_bars, r.settings.energy], [4, 16, 32, 3]);
+  assert.deepEqual(rig.autopilot!.rules, { breakdown: { brightness: 0.6, strobe: false, fog: true } });
+  await s.ok("set_autopilot", { rules: { breakdown: { strobe: true, brightness: 1 } } });
+  assert.deepEqual(rig.autopilot!.rules, {}, "a rule that allows everything is no rule");
+  await s.no("set_autopilot", { drop_bars: 9 }, /can't be more than min_bars \(4\)/);
+  await s.no("set_autopilot", { max_bars: 2 }, /can't be less/);
+  await s.no("set_autopilot", { energy: 4 }, /energy isn't known/);
+  await s.no("set_autopilot", { scenes: [{ scene: "Nope", sections: [] }] }, /no scene/);
+});
+
+test("retagging a fixture type can't undo its safety", async () => {
+  const rig = clubRig(), s = session(rig), laser = rig.fixtures.find((f) => f.id === "laser")!, p = rig.profiles.find((x) => x.id === laser.profile_id)!;
+  p.channels = [{ key: "mode", name: "Mode", group: "mode", default: 0, values: [], capabilities: [{ min: 0, max: 9, label: "Off", color: null, tags: ["off"] }, { min: 100, max: 255, label: "Auto", color: null, tags: ["blocked", "x"] }] }];
+  const ranges = (...r: object[]) => ({ fixture_type: p.id, channels: [{ channel: "Mode", ranges: r }] });
+  await s.ok("tag_fixture_type", ranges({ from: 100, to: 255, label: "Sound", tags: ["dynamic"] }, { from: 10, to: 99, label: "DMX", tags: ["safe"] }));
+  const caps = () => rig.profiles.find((x) => x.id === p.id)!.channels[0].capabilities;
+  assert.deepEqual(caps().map((c) => [c.min, c.label, c.tags]), [[0, "Off", ["off"]], [10, "DMX", ["safe"]], [100, "Sound", ["dynamic", "blocked"]]]);
+  await s.no("tag_fixture_type", ranges({ from: 50, to: 120, tags: [] }), /overlaps the range 10-99/);
+  rig.fixtures.find((f) => f.id === "laser")!.limits = { mode: { lock: null, range: null, require_tags: ["safe"], min_hold_ms: 0 } };
+  await s.no("tag_fixture_type", ranges({ from: 100, to: 255, tags: ["safe"] }), /only the user can add that tag/);
+  await s.no("tag_fixture_type", { fixture_type: p.id, channels: [{ channel: "mode", type: "speed" }] }, /only the user can change what Mode does/);
+});

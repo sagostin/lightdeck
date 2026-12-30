@@ -81,11 +81,9 @@ It's in an auto or sound mode. Lock its Mode channel to a DMX-manual value under
 - Use the **Incoming** list to see what a pad actually sends; pads that send CC instead of notes need a *CC* trigger.
 - If a mapping fires but nothing changes, check its action's settings (routes or bands selected, a channel picked).
 
-## AI interpretation
+## AI clients
 
-- **Save and test** on the AI screen shows the exact error.
-- "Reply was cut off": raise **Max tokens**.
-- Behind a proxy, check the base URL. LightDeck adds `/v1/messages` or `/chat/completions` unless the URL already ends with it. Also check how the key is sent.
+See [If it doesn't connect](mcp.md#if-it-doesnt-connect).
 
 ## Something else
 

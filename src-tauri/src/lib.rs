@@ -1,4 +1,3 @@
-mod ai;
 mod autopilot;
 mod beat;
 mod feedback;
@@ -21,7 +20,6 @@ mod sections;
 mod stage;
 mod zigbee;
 
-use ai::AiSettings;
 use audio::Audio;
 use engine::Engine;
 use model::*;
@@ -37,7 +35,6 @@ struct AppState {
     engine: Engine,
     audio: Audio,
     rehearsal: rehearsal::Rehearsal,
-    ai: Mutex<AiSettings>,
     prefs: Mutex<Prefs>,
     zigbee: Arc<zigbee::Zigbee>,
     midi: Arc<midi::Midi>,
@@ -50,9 +47,6 @@ struct AppState {
 
 fn show_path(dir: &PathBuf) -> PathBuf {
     dir.join("show.json")
-}
-fn ai_path(dir: &PathBuf) -> PathBuf {
-    dir.join("ai.json")
 }
 fn prefs_path(dir: &PathBuf) -> PathBuf {
     dir.join("prefs.json")
@@ -227,7 +221,7 @@ async fn project_save(app: AppHandle, state: State<'_, AppState>, save_as: bool)
 }
 
 #[tauri::command]
-async fn settings_export(app: AppHandle, state: State<'_, AppState>, include_key: bool) -> Result<Option<String>, String> {
+async fn settings_export(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
     let Some(fp) = app
         .dialog()
         .file()
@@ -239,17 +233,15 @@ async fn settings_export(app: AppHandle, state: State<'_, AppState>, include_key
         return Ok(None);
     };
     let path = project::with_ext(fp.into_path().map_err(|e| e.to_string())?, project::SETTINGS_EXT);
-    let ai = state.ai.lock().unwrap().clone();
     let (presets, controllers, library) = {
         let p = state.prefs.lock().unwrap();
         (p.band_presets.clone(), p.controller_profiles.clone(), p.fixture_library.clone())
     };
-    project::write_settings(&path, &ai, include_key, &presets, &controllers, &library)?;
+    project::write_settings(&path, &presets, &controllers, &library)?;
     Ok(Some(path.to_string_lossy().into_owned()))
 }
 
-/// Import settings. AI settings are replaced (keeping the current key if the file has none);
-/// band presets are merged by name.
+/// Import settings: band presets are merged by name, the rest by id.
 #[tauri::command]
 async fn settings_import(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
     let Some(fp) = app
@@ -263,15 +255,6 @@ async fn settings_import(app: AppHandle, state: State<'_, AppState>) -> Result<O
     };
     let f = project::read_settings(&fp.into_path().map_err(|e| e.to_string())?)?;
     let mut summary = vec![];
-    if let Some(mut ai) = f.ai {
-        let mut cur = state.ai.lock().unwrap();
-        if ai.api_key.is_empty() {
-            ai.api_key = cur.api_key.clone();
-        }
-        *cur = ai;
-        write_json(&ai_path(&state.dir), &*cur)?;
-        summary.push("AI settings".to_string());
-    }
     if !f.band_presets.is_empty() {
         let mut p = state.prefs.lock().unwrap();
         for b in &f.band_presets {
@@ -623,41 +606,6 @@ fn generate_default_looks(mut profile: Profile, per_range: usize) -> Profile {
     profile
 }
 
-#[tauri::command]
-fn get_ai_settings(state: State<AppState>) -> AiSettings {
-    state.ai.lock().unwrap().clone()
-}
-
-#[tauri::command]
-fn save_ai_settings(state: State<AppState>, settings: AiSettings) -> Result<(), String> {
-    *state.ai.lock().unwrap() = settings.clone();
-    write_json(&ai_path(&state.dir), &settings)
-}
-
-#[tauri::command]
-async fn ai_test(state: State<'_, AppState>) -> Result<String, String> {
-    let s = state.ai.lock().unwrap().clone();
-    ai::test(&s).await
-}
-
-#[tauri::command]
-async fn ai_design(state: State<'_, AppState>, show: Show, request: designer::DesignRequest) -> Result<designer::DesignResult, String> {
-    let s = state.ai.lock().unwrap().clone();
-    designer::design(&s, &show, &request).await
-}
-
-#[tauri::command]
-async fn ai_autopilot(state: State<'_, AppState>, show: Show, request: designer::AutopilotRequest) -> Result<designer::AutopilotPlan, String> {
-    let s = state.ai.lock().unwrap().clone();
-    designer::suggest_autopilot(&s, &show, &request).await
-}
-
-#[tauri::command]
-async fn ai_interpret(state: State<'_, AppState>, input: String, instruction: String) -> Result<Profile, String> {
-    let s = state.ai.lock().unwrap().clone();
-    ai::interpret(&s, &input, &instruction).await
-}
-
 fn default_show() -> Show {
     let laser = qxf::import(include_str!("../../fixtures/Generic-3D-Animation-RGB-Laser-L2600-005.qxf")).unwrap();
     let fog = qxf::import(include_str!("../../fixtures/dmxbridge.qxf")).unwrap();
@@ -806,10 +754,8 @@ pub fn run() {
                 }),
             };
             show.migrate();
-            let ai: AiSettings = std::fs::read(ai_path(&dir))
-                .ok()
-                .and_then(|b| serde_json::from_slice(&b).ok())
-                .unwrap_or_default();
+            // Older versions kept an AI provider's API key here; nothing uses it now.
+            let _ = std::fs::remove_file(dir.join("ai.json"));
             let prefs: Prefs = std::fs::read(prefs_path(&dir))
                 .ok()
                 .and_then(|b| serde_json::from_slice(&b).ok())
@@ -875,7 +821,6 @@ pub fn run() {
                 engine,
                 audio,
                 rehearsal,
-                ai: Mutex::new(ai),
                 prefs: Mutex::new(prefs),
                 zigbee: zb,
                 midi,
@@ -905,11 +850,6 @@ pub fn run() {
             preview_look,
             browse_fixture,
             clear_previews,
-            get_ai_settings,
-            save_ai_settings,
-            ai_test,
-            ai_interpret,
-            ai_design,
             project_info,
             project_new,
             project_open,
@@ -952,8 +892,7 @@ pub fn run() {
             autopilot_energy,
             route_test,
             autopilot_force,
-            autopilot_status,
-            ai_autopilot
+            autopilot_status
         ])
         .run(tauri::generate_context!())
         .expect("error while running LightDeck");

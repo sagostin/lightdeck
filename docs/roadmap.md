@@ -9,7 +9,7 @@ Suggestions and pull requests are welcome. Open an issue to discuss bigger items
 ### Pixel bars and LED strips
 Today an effect gives each fixture **one** brightness and **one** colour. LED bars, pixel strips and multi-cell pars have many independently coloured cells.
 
-- **Multi-cell fixture types.** Cells are defined like the heads lasers already use (*Cell 1…12*), each with its own RGB(W) channels. QLC+ heads and the AI interpreter fill them in.
+- **Multi-cell fixture types.** Cells are defined like the heads lasers already use (*Cell 1…12*), each with its own RGB(W) channels. QLC+ heads and AI clients fill them in.
 - **Cells laid out on the map.** A bar is drawn as a line of a given length and angle, so each cell has a real position. Waves, spreads, rings and focus-point falloff then run *along* the bar as well as across the room, with no new effect settings needed.
 - **Pixel effects:**
   - chase / comet;
@@ -63,7 +63,7 @@ The [autopilot](scenes.md#autopilot) is in, with [sections](scenes.md#sections) 
 - **Per-track memory.** With a setlist or [tempo sync](#tempo-sync), remember which scenes worked for a track.
 - **Learn from you.** Notice which scenes you pick by hand for each section and prefer them.
 - **More sections.** Tell intros and outros apart from breakdowns, and spot a "fake drop" that cuts back to a build.
-- **AI live (optional).** Every few minutes, let the AI review the last sections heard and adjust scene tags or timing for the rest of the set.
+- **AI live (optional).** Every few minutes, let an AI client review the last sections heard and adjust scene tags or timing for the rest of the set.
 
 ### Setlists and cues
 A list of songs or sets, each with its own genre tuning and scene list, stepped through with a pad or a key. Optionally, a cue stack per song for planned moments: a fog burst, a blinder hit or blackout at a set time or bar.
@@ -77,7 +77,7 @@ A list of songs or sets, each with its own genre tuning and scene list, stepped 
 A simple web control surface served on the local network: scenes, master, blackout, strobe and fog buttons. Usable from a phone behind the decks with no app install, and locked by a PIN.
 
 ### Rehearsal mode, next steps
-[Rehearsal mode](audio.md#rehearse-with-your-own-tracks) plays your tracks in place of the live input. Still to do: let the AI designer and genre presets analyse a track's tempo and energy before the gig, and save playlists with the project.
+[Rehearsal mode](audio.md#rehearse-with-your-own-tracks) plays your tracks in place of the live input. Still to do: let genre presets and AI clients analyse a track's tempo and energy before the gig, and save playlists with the project.
 
 ### 3D preview
 A 3D view of the rooms with beams, haze and footprints drawn from the aiming data, for checking a design before you get to the venue.

@@ -1,8 +1,11 @@
 <script lang="ts">
-  // Letting an AI client (Claude Code, opencode…) set up the show: switch, connection details, undo.
+  // Letting an AI client (Claude Code, opencode…) set up the show: switch, connection details,
+  // undo, and requests to start from.
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
   import { toast } from "../lib/store.svelte";
+  import AskClient from "../components/AskClient.svelte";
+  import { PROMPTS } from "../lib/mcp/prompts";
   import { canUndo, mcp, undoLast } from "../lib/mcp/host.svelte";
 
   interface Status { enabled: boolean; running: boolean; port: number; token: string; url: string; error: string | null }
@@ -39,11 +42,11 @@
 {#if st}
   <div class="panel col form">
     <div class="row">
-      <h2 class="grow">Let an AI client set up the show</h2>
+      <h2 class="grow">Set up your show with AI</h2>
       {#if st.running}<span class="tag accent">On</span>{/if}
     </div>
     <p class="muted small">
-      Connect Claude Code, opencode or another MCP client on this computer. Describe your space and lights, or give it a rough sketch,
+      LightDeck works with the AI client you already use. Connect Claude Code, opencode or another MCP client on this computer. Describe your space and lights, or give it a rough sketch,
       and it can draw the rooms, add fixtures and their types, and make groups, routes, scenes and controls in the open project.
       It can't play scenes, switch outputs on or loosen safety limits.
     </p>
@@ -82,10 +85,19 @@
       </div>
     {/if}
   </div>
+
+  <div class="panel col form">
+    <h2>Things to ask</h2>
+    <p class="muted small">Copy one, paste it into your AI client and fill in the [brackets].</p>
+    <AskClient title="A whole show from a sketch" prompt={PROMPTS.show} />
+    <AskClient title="A fixture type from its manual" prompt={PROMPTS.chart} />
+    <AskClient title="New scenes" prompt={PROMPTS.scenes} />
+    <AskClient title="Autopilot set-up" prompt={PROMPTS.autopilot} />
+  </div>
 {/if}
 
 <style>
-  .form { max-width: 640px; margin-top: 12px; }
+  .form { max-width: 640px; margin-bottom: 12px; }
   .check { gap: 8px; }
   input[type="number"] { width: 110px; }
   code { display: block; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; overflow-wrap: anywhere; user-select: text; }

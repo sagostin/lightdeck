@@ -12,7 +12,7 @@ import type { DesignResult } from "../design";
 import { applyPlan } from "../design";
 import { GROUPS, KINDS } from "../types";
 import { lightSpot } from "../aim";
-import { coverageNote, guessSections, SECTIONS } from "../autopilot";
+import { autopilotSettings, coverageNote, guessSections, SECTIONS } from "../autopilot";
 import { ALL_SECTIONS, analyseRig, BLOCKS, blockDef, buildScenes, defaultTarget, moodsFor, soundOptions, targetOptions, type BlockUse, type Variant } from "../blocks";
 import { clone } from "../clone";
 import { aimFixture, boxWalls, channelsOf, freeAddress, GROUP_COLORS, insideRoom, newFocus, patchConflicts, removeFixture, removeFocus, removeGroup, removeRoom, uid, withInnerWall } from "../edit";
@@ -333,7 +333,7 @@ const fixMoods = (blocks: BlockUse[], [calm, hot]: [string, string]) => {
   for (const b of blocks) { fix(b); for (const v of Object.values(b.variants ?? {})) fix(v!); }
 };
 
-/** Check routes, scenes, bands and controls the way the AI designer's plans are checked. */
+/** Check routes, scenes, bands and controls the way template plans are checked. */
 const checked = (show: Show, plan: unknown, ctx: Context) => ctx.invoke<DesignResult>("design_check", { show, plan });
 const ROUTE_FIELDS = ["name", "source", "rooms", "groups", "fixtures", "channel", "focus", "falloff", "action", "cooldown_ms", "every", "probability", "predict", "lead_ms", "sections", "motions", "switches"];
 
@@ -357,7 +357,7 @@ export const TOOLS: Tool[] = [
       routes: show.routes.map((r) => ({ id: r.id, name: r.name, group: r.group, source: r.source, action: r.action.type, targets: targetNames(show, r) })),
       palettes: show.palettes.map((p) => ({ id: p.id, name: p.name, colors: p.colors })),
       controls: show.controls.map((c) => ({ id: c.id, name: c.name, trigger: c.trigger.source === "key" ? `key ${c.trigger.key}` : `MIDI ${c.trigger.kind} ${c.trigger.number}`, does: c.action.type })),
-      detection_matches_genre: currentGenre(show)?.id ?? null,
+      detection_matches_genre: currentGenre(show)?.id ?? null, autopilot: show.autopilot ?? null,
       ...check(show), undoable_edits: ctx.edits,
     } }),
   },
@@ -492,6 +492,46 @@ export const TOOLS: Tool[] = [
       if (!n) fail(`${typeName(p)} has no pattern ranges to make looks from`);
       show.profiles = show.profiles.map((x) => (x.id === p.id ? made : x));
       return { label: `Made ${count(n, "look")} for ${typeName(p)}`, data: { id: p.id, looks: made.looks.length, note: "They haven't been seen on the real laser: the user should look through them in the pattern browser, block any that aren't safe, and tag the good ones" } };
+    },
+  },
+  {
+    name: "tag_fixture_type", title: "Improve a fixture type",
+    description: "Correct a fixture type already in the project: what each channel does, and the labels, colours and tags of its value ranges. Useful tags: blocked (never sent: built-in auto and sound programs, reserved ranges), off, static, dynamic, strobe, chase, rotation, zoom, position, large_projection (throws the image wide or high), and safe, chill, peak for choosing. A range you give that exists is changed (its tags are replaced); a new one is added. Channels, modes and ranges are never removed, and neither are the tags blocked and off.",
+    input: obj({ fixture_type: str("id or name"), beam: num("beam angle in degrees", 1, 170), notes: str("replaces the notes"),
+      channels: list(obj({ channel: str("key or name"), type: oneOf(GROUPS, "what it does"),
+        ranges: list(obj({ from: int("", 0, 255), to: int("", 0, 255), label: str("what it does", NAME), color: str("#rrggbb", HEX), tags: list(str("tag"), "all its tags") }, ["from", "to"]), "ranges to change or add") }, ["channel"]), "channels to change") }, ["fixture_type"]),
+    run: (show, a) => {
+      const p = findType(show, a.fixture_type), limited = show.fixtures.filter((f) => f.profile_id === p.id && hasLimits(f));
+      for (const x of a.channels ?? []) {
+        const key = find(p.channels.map((c) => ({ id: c.key, name: c.name })), x.channel, `channel on ${typeName(p)}`).id, ch = p.channels.find((c) => c.key === key)!;
+        if (x.type !== undefined && x.type !== ch.group) {
+          if (limited.length) fail(`${limited[0].name} is of this type and has safety limits, so only the user can change what ${ch.name} does`);
+          ch.group = x.type;
+        }
+        // Values with the tags a limit asks for are the ones it lets through.
+        const asked = new Set(limited.flatMap((f) => f.limits[key]?.require_tags ?? []));
+        for (const r of x.ranges ?? []) {
+          if (r.to < r.from) fail(`${ch.name}: the range ${r.from}-${r.to} is backwards`);
+          let cap = ch.capabilities.find((c) => c.min === r.from && c.max === r.to);
+          if (!cap) {
+            const clash = ch.capabilities.find((c) => r.from <= c.max && c.min <= r.to);
+            if (clash) fail(`${ch.name}: ${r.from}-${r.to} overlaps the range ${clash.min}-${clash.max} (${clash.label}); give a range exactly as it is to change it`);
+            cap = { min: r.from, max: r.to, label: r.label ?? "", color: null, tags: [] };
+            ch.capabilities.push(cap);
+          }
+          if (r.label !== undefined) cap.label = r.label;
+          if (r.color !== undefined) cap.color = r.color;
+          if (r.tags) {
+            const had = cap.tags, loosens = r.tags.find((t: string) => asked.has(t) && !had.includes(t));
+            if (loosens) fail(`${ch.name}: a safety limit only lets through values tagged "${loosens}", so only the user can add that tag`);
+            cap.tags = [...new Set<string>([...r.tags, ...had.filter((t) => t === "blocked" || t === "off")])];
+          }
+        }
+        ch.capabilities.sort((m, n) => m.min - n.min);
+      }
+      if (a.beam !== undefined) p.beam_deg = a.beam;
+      if (a.notes !== undefined) p.notes = a.notes;
+      return { label: `Improved the fixture type ${typeName(p)}`, data: { id: p.id, channels: p.channels.map((c) => ({ key: c.key, name: c.name, type: c.group, ranges: c.capabilities })) } };
     },
   },
   {
@@ -700,6 +740,33 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "set_autopilot", title: "Set up the autopilot",
+    description: "The autopilot hears which part of a track is playing (breakdown, groove, build, drop) and switches to a scene tagged for it. Tag scenes from what they do: slow fades, waves and sparse twinkles suit breakdowns; steady colour hits suit grooves; energy-following brightness and faster waves suit builds; kick flashes, strobe, peak laser looks and fog suit drops. Then set how often it switches, and what's allowed in each part. Only what you give changes. It doesn't switch the autopilot on: the user does.",
+    input: obj({
+      scenes: list(obj({ scene: str("id or name"), sections: sectionList("parts it suits; [] = never played") }, ["scene", "sections"]), "scene tags"),
+      min_bars: int("stay on a scene at least this many bars; lower for faster music", 1, 64), max_bars: int("move to another scene for the same part after this many bars; 0 = stay. Usually 16 to 64", 0, 256),
+      drop_bars: int("a drop may cut in after this many bars, even before min_bars", 1, 64), pause_s: int("wait this long after the user picks a scene themselves", 0, 600),
+      phrase_bars: oneOf(["0", "4", "8", "16", "32"], "changes for variety wait for a phrase this long to end; 0 = any bar. Dance music: 8 or 16"),
+      before_drop: num("dim to this over the last bar before a likely drop; 1 = don't", 0, 1),
+      rules: { type: "object", description: "What's allowed in a part of a track, whatever plays, e.g. {\"breakdown\": {\"brightness\": 0.6, \"strobe\": false}}. Only the parts you give change", additionalProperties: false,
+        properties: Object.fromEntries(ALL_SECTIONS.map((s) => [s, obj({ brightness: num("cap, like a master fader", 0.1, 1), strobe: bool("may strobe"), fog: bool("routes may fire fog") })])) },
+    }),
+    run: (show, a) => {
+      for (const x of a.scenes ?? []) find(show.presets, x.scene, "scene").sections = ALL_SECTIONS.filter((s) => x.sections.includes(s));
+      const st = autopilotSettings(show);
+      for (const k of ["min_bars", "max_bars", "drop_bars", "pause_s", "before_drop"] as const) if (a[k] !== undefined) st[k] = a[k];
+      if (a.phrase_bars !== undefined) st.phrase_bars = +a.phrase_bars;
+      if (st.drop_bars > st.min_bars) { if (a.drop_bars !== undefined) fail(`drop_bars can't be more than min_bars (${st.min_bars})`); st.drop_bars = st.min_bars; }
+      if (st.max_bars && st.max_bars < st.min_bars) { if (a.max_bars !== undefined) fail(`max_bars can't be less than min_bars (${st.min_bars}); use 0 to stay on a scene`); st.max_bars = st.min_bars; }
+      for (const [s, r] of Object.entries(a.rules ?? {}) as [Section, object][]) {
+        const rule = { brightness: 1, strobe: true, fog: true, ...st.rules?.[s], ...r };
+        st.rules = { ...st.rules, [s]: rule };
+        if (rule.brightness >= 1 && rule.strobe && rule.fog) delete st.rules[s];
+      }
+      return { label: "Set up the autopilot", data: { settings: st, scenes: show.presets.filter(isScene).map((p) => ({ id: p.id, name: p.name, sections: p.sections ?? [] })), note: coverageNote(show) || undefined } };
+    },
+  },
+  {
     name: "design_guide", title: "How to write routes", reads: true,
     description: "The full format for apply_design and update_route: every route action, custom detection bands, scenes made of routes, and MIDI and keyboard controls, with design rules and this rig's ids. Read it before the first apply_design.",
     input: obj({}),
@@ -819,7 +886,7 @@ Building a show from a sketch or description:
 3. add_fixture_type for each kind of light, then add_fixtures (positions, aim, addresses), then save_group for each area and for halves that take turns.
 4. For lasers: set_limits, at least a lock on the mode channel, and make_looks if the type has none.
 5. tune_detection for the music, save_palette for the user's colours.
-6. Scenes: save_scene with blocks for most; design_guide and apply_design for custom routes, line checks, and MIDI or keyboard controls. Cover breakdown, groove, build and drop so the autopilot can run the show.
+6. Scenes: save_scene with blocks for most; design_guide and apply_design for custom routes, line checks, and MIDI or keyboard controls. Cover breakdown, groove, build and drop so the autopilot can run the show, and set_autopilot to suit the music.
 7. check_show, fix the problems, then tell the user: the DMX address to set on each light, what you assumed, and what's left for them to do.
 
 Left to the user, in the app: playing scenes, switching outputs on, loosening limits, and saving the project (Cmd+S). Never tell them a laser is safe: they must check it by eye.`;

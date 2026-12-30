@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  DEFAULT_AUTOPILOT, SECTIONS, applyAutopilotPlan, autopilotSettings, comingUp, coverage, coverageNote, guessAll, guessSections, toggleSection, undoAutopilotPlan,
+  DEFAULT_AUTOPILOT, SECTIONS, autopilotSettings, comingUp, coverage, coverageNote, guessAll, guessSections, toggleSection,
 } from "../src/lib/autopilot.ts";
 import { TEMPLATES, buildTemplate } from "../src/lib/templates.ts";
 import { buildScenes } from "../src/lib/blocks.ts";
@@ -116,18 +116,6 @@ test("what's coming up is said in words", () => {
   assert.equal(comingUp(s, st({ next: { ...next, bars: null } })), "Coming up: Peak on a drop");
   for (const x of [{ next, stay: true }, { next, paused_s: 9 }, { next, running: false }, { next: null }]) assert.equal(comingUp(s, st(x)), "");
   assert.equal(comingUp(s, null), "");
-});
-
-test("an AI suggestion applies and undoes cleanly", () => {
-  const s = show();
-  s.presets = [scene("a", "One", {}, ["groove"]), scene("b", "Two")];
-  assert.deepEqual(autopilotSettings(s), DEFAULT_AUTOPILOT, "older shows get the defaults");
-  const before = JSON.stringify(s);
-  const undo = applyAutopilotPlan(s, { sections: { b: ["drop", "build"] }, settings: { min_bars: 4, max_bars: 16, drop_bars: 1, pause_s: 30, phrase_bars: 8, before_drop: 0.4 }, notes: "", warnings: [] });
-  assert.deepEqual(s.presets.map((p) => p.sections), [["groove"], ["drop", "build"]]);
-  assert.equal(s.autopilot!.min_bars, 4);
-  undoAutopilotPlan(s, undo);
-  assert.equal(JSON.stringify(s), before.replace('"name":"Two","color":"#fff","values":[],"routes":{},"exclusive":false', '"name":"Two","color":"#fff","values":[],"routes":{},"exclusive":false,"sections":[]'));
 });
 
 test("coverage says which sections have no scene", () => {

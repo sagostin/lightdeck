@@ -21,7 +21,7 @@ The release workflow outputs:
 
 To build releases from your own copy, fork the repository on GitHub.
 
-`.gitignore` already leaves out `node_modules`, build output, and the downloaded Node runtime. Your show and settings live in `~/Library/Application Support/dev.lightdeck.app/`, outside the repository, so API keys and Zigbee network keys are never committed.
+`.gitignore` already leaves out `node_modules`, build output, and the downloaded Node runtime. Your show and settings live in `~/Library/Application Support/dev.lightdeck.app/`, outside the repository, so the AI client key and Zigbee network keys are never committed.
 
 Replace `sagostin` in the badge and download links in `README.md` with your GitHub user or organisation name.
 

@@ -5,7 +5,6 @@
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import sample from "./sample-show.json";
 import { demoRecall, demoRelease, demoSteer, demoShow } from "./demo";
-import { demoDesign } from "./demo-design";
 import type { Show } from "../lib/types";
 
 export function installMocks(demo = false) {
@@ -53,9 +52,6 @@ export function installMocks(demo = false) {
       case "mcp_status": return mcp;
       case "mcp_set": mcp = { ...mcp, enabled: a.enabled as boolean, running: a.enabled as boolean, port: a.port as number, url: `http://127.0.0.1:${a.port}/mcp` }; return mcp;
       case "design_check": return { plan: a.plan, warnings: [] };
-      case "ai_design":
-        return demo ? new Promise((r) => setTimeout(() => r(demoDesign()), 1200)) : Promise.reject("AI isn't available in the browser preview (try ?demo)");
-      case "get_ai_settings": return { schema: "anthropic", base_url: "https://api.anthropic.com", api_key: demo ? "demo" : "", model: "claude-opus-5-5", auth: "x-api-key", extra_headers: {}, max_tokens: 16000 };
       case "zigbee_profiles": return [];
       case "rehearsal_status": return structuredClone(player);
       case "rehearsal_add":
@@ -80,15 +76,6 @@ export function installMocks(demo = false) {
       case "autopilot_do": if (demo) demoSteer(a.op as string); return null;
       case "autopilot_energy": return null; // the screen has set it already
       case "autopilot_force": return null; // the demo feed reads app.autopilot.forced
-      case "ai_autopilot":
-        return demo
-          ? new Promise((r) => setTimeout(() => r({
-            sections: { "pre-chill": ["breakdown"], "pre-peak": ["build", "drop"] },
-            settings: { min_bars: 8, max_bars: 32, drop_bars: 1, pause_s: 45, phrase_bars: 8, before_drop: 0.4 },
-            notes: "Chill carries the breakdowns; Peak time takes builds and drops, cutting in on the first bar of a drop.",
-            warnings: [],
-          }), 900))
-          : Promise.reject("AI isn't available in the browser preview (try ?demo)");
       case "plugin:event|listen": return Math.floor(Math.random() * 1e6);
       default: return null;
     }

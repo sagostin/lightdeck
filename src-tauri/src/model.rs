@@ -1,5 +1,5 @@
-//! LightDeck's own show format. Everything is serde JSON so the UI, the AI
-//! interpreter and the engine all speak the same shape.
+//! LightDeck's own show format. Everything is serde JSON so the UI, templates,
+//! AI clients and the engine all speak the same shape.
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;

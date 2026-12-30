@@ -1,6 +1,6 @@
 // Genre presets: a complete detection setup for a style of music (every band it uses, with
 // all of its settings, plus global sensitivity), and a note on how the genre is usually lit
-// (sent to the AI designer). Applying one is previewed first: it shows what changes, never
+// (given to AI clients). Applying one is previewed first: it shows what changes, never
 // removes your other bands unless you ask, and switches off routes that would lose their band.
 import type { BandDef, Show } from "./types";
 import { clone } from "./clone";

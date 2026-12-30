@@ -1,15 +1,17 @@
 <script module lang="ts">
   // Kept across view switches.
-  const ui = $state({ selected: "" as string, pane: "scene" as "scene" | "add" | "autopilot" });
+  const ui = $state({ selected: "" as string, pane: "scene" as "scene" | "add" | "ai" | "autopilot" });
 </script>
 
 <script lang="ts">
   // Scenes: everything about the show's scenes in one place. The autopilot bar on top, the
-  // scenes on the left, and on the right the selected scene, adding scenes (templates or
-  // AI), or the autopilot's settings.
+  // scenes on the left, and on the right the selected scene, adding scenes (templates or an
+  // AI client), or the autopilot's settings.
   import Autopilot from "../components/Autopilot.svelte";
   import SceneDetail from "../components/SceneDetail.svelte";
-  import Designer from "./Designer.svelte";
+  import AskClient from "../components/AskClient.svelte";
+  import Templates from "./Templates.svelte";
+  import { PROMPTS } from "../lib/mcp/prompts";
   import { sectionInfo } from "../lib/autopilot";
   import { addBlockScene, isScene, rebuildScene, sceneSummaryText } from "../lib/scenes";
   import { currentGenre } from "../lib/genres";
@@ -19,7 +21,7 @@
   const show = app.show!;
   const scenes = $derived(show.presets.filter(isScene));
   const selected = $derived(scenes.find((p) => p.id === ui.selected) ?? null);
-  if (import.meta.env.DEV && new URLSearchParams(location.search).has("autodesign")) ui.pane = "add";
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has("build")) ui.pane = "add";
   if (!show.presets.some((p) => p.id === ui.selected)) {
     ui.selected = show.presets.find(isScene)?.id ?? "";
     if (!ui.selected && ui.pane === "scene") ui.pane = "add";
@@ -71,14 +73,20 @@
       {/each}
       <div class="row adds">
         <button class="primary" onclick={newScene}>+ New scene</button>
-        <button class:on={ui.pane === "add"} onclick={() => (ui.pane = "add")}>+ From template or AI…</button>
+        <button class:on={ui.pane === "add"} onclick={() => (ui.pane = "add")}>+ From a template…</button>
+        <button class:on={ui.pane === "ai"} onclick={() => (ui.pane = "ai")}>✦ With AI…</button>
       </div>
       <span class="small faint">Hand-set looks (presets of channel values) are on the Control screen.</span>
     </div>
 
     <div class="panel main">
       {#if ui.pane === "add"}
-        <Designer embedded onadded={(id) => id && open(id)} />
+        <Templates embedded onadded={(id) => id && open(id)} />
+      {:else if ui.pane === "ai"}
+        <div class="col asks">
+          <AskClient title="New scenes with AI" prompt={PROMPTS.scenes} note="Your AI client makes the scenes here, and you can change or undo them." />
+          <AskClient title="Set up the autopilot with AI" prompt={PROMPTS.autopilot} />
+        </div>
       {:else if ui.pane === "autopilot"}
         <div class="row"><h2 class="grow">Autopilot settings</h2><button class="ghost" onclick={() => (ui.pane = "scene")}>Close</button></div>
         <Autopilot mode="settings" />
@@ -86,7 +94,7 @@
         {#key selected.id}<SceneDetail preset={selected} onopen={open} />{/key}
       {:else}
         <div class="empty col">
-          <span>Pick a scene on the left, make a <b>+ New scene</b>, or start from a template or the AI.</span>
+          <span>Pick a scene on the left, make a <b>+ New scene</b>, or start from a template or with AI.</span>
         </div>
       {/if}
     </div>
@@ -94,6 +102,7 @@
 </div>
 
 <style>
+  .asks { gap: 16px; max-width: 640px; }
   .scenes-view { gap: 12px; }
   .layout { display: flex; gap: 16px; align-items: flex-start; }
   .list { width: 320px; flex-shrink: 0; gap: 6px; }

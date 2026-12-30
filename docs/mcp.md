@@ -12,6 +12,8 @@ For any other client, use the address shown (`http://127.0.0.1:47810/mcp`, strea
 
 ## Ask for a show
 
+The **AI** screen has prompts to copy for the common jobs: a whole show, a fixture type from its manual, new scenes, and the autopilot. **Fixture types** and **Scenes** have them too.
+
 Say what you know and attach a sketch if you have one. For example:
 
 > Here's a sketch of my house. It's about 40 by 25 feet with 8 foot ceilings. The dance floor is bottom left, the pool room is on the right, and the DJ booth is top middle. I have six Betopper LPC018 pars in 7-channel mode, on the floor pointing up, where I've marked X; here's the channel chart from the manual. We play house. Green, blue and gold. Start a new project, and give me scenes for warm-up, build, drop and breakdown, and a line check on keys 1 to 6.
@@ -33,9 +35,10 @@ When it finishes, check the room against your sketch, set the DMX address it giv
 |---|---|
 | Look | Read the show, any one thing in full (rooms as a text drawing), the scene blocks this rig can use, and a list of problems |
 | Rooms | Add and reshape rooms of any outline, inner walls, ceilings, focus points |
-| Fixtures | Add types from the library, a `.qxf` or `.lightdeck-fixture` file, or a manual's chart; make starter looks for lasers; place, aim and address fixtures; make groups |
+| Fixtures | Add types from the library, a `.qxf` or `.lightdeck-fixture` file, or a manual's chart; improve the tags on a type; make starter looks for lasers; place, aim and address fixtures; make groups |
 | Safety | Add limits, or make them tighter |
 | Scenes | Tune detection for a genre, add palettes, make scenes from [blocks](scenes.md) or templates |
+| Autopilot | Tag scenes for the parts of a track, and set how often to switch and what's allowed in each part |
 | Routes and controls | Add any [route](routes.md), detection band, scene made of routes, and MIDI or keyboard mapping |
 | Projects | Start an empty project (it refuses if you have unsaved changes) |
 
@@ -43,11 +46,11 @@ When it finishes, check the room against your sketch, set the DMX address it giv
 
 An AI client can't:
 
-- play scenes, or use the master or blackout;
+- play scenes, switch the autopilot on or change its energy, or use the master or blackout;
 - switch an Art-Net output on, or change one that's sending;
-- loosen or remove a safety limit, or delete, re-address or change the mode of a fixture that has limits;
+- loosen or remove a safety limit, take `blocked` off a value, or delete, re-address or change the mode of a fixture that has limits;
 - save the project;
-- read your API key or your Zigbee and MQTT settings.
+- read your Zigbee and MQTT settings.
 
 **If an output is already sending, edits reach the real lights**: new fixtures on it respond at once, and changing the scene that's playing changes what you see. Switch the output off first if that matters.
 

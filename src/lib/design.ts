@@ -1,5 +1,5 @@
-// AI show designs: the plan the backend returns (already checked against the rig),
-// and applying the parts the user keeps to the show.
+// Show plans, from templates and AI clients: what the backend returns once it has checked one
+// against the rig, and applying the parts to keep.
 import { describeMotion, type BandDef, type ControlMapping, type Palette, type Preset, type Route, type Show } from "./types";
 import { clone as deepClone } from "./clone";
 
@@ -14,21 +14,11 @@ export interface Plan {
   controls: ControlMapping[];
 }
 export interface DesignResult { plan: Plan; warnings: string[] }
-export interface DesignRequest {
-  prompt: string;
-  genre: { name: string; bpm: [number, number]; style: string } | null;
-  scope: { routes: boolean; presets: boolean; audio: boolean; palettes: boolean; controls: boolean };
-  controller: string;
-  midi_channel: number;
-  keyboard: boolean;
-  previous: Plan | null;
-}
-
-/** Everything AI designs create has an id starting with this. */
+/** Everything a plan adds has an id starting with this. */
 export const AI_PREFIX = "ai-";
 export const isAi = (id: string) => id.startsWith(AI_PREFIX);
 
-/** Count of earlier AI-made items in the show. */
+/** Count of items earlier plans added to the show. */
 export function aiCounts(show: Show) {
   return {
     routes: show.routes.filter((r) => isAi(r.id)).length,
@@ -40,14 +30,14 @@ export function aiCounts(show: Show) {
 /**
  * Apply a plan. `keep` holds the ids of routes/presets/controls/palettes to add and band
  * ids to merge ("band:<id>"); `audio` also sets global sensitivity. With `replace`, earlier
- * AI-made routes, presets and controls are removed first.
+ * plans' routes, presets and controls are removed first.
  */
 export function applyPlan(show: Show, plan: Plan, keep: Set<string>, replace: boolean): string {
   if (replace) {
     show.routes = show.routes.filter((r) => !isAi(r.id));
     show.presets = show.presets.filter((p) => !isAi(p.id));
     show.controls = show.controls.filter((c) => !isAi(c.id));
-    // Drop AI palettes nothing uses any more.
+    // Drop their palettes nothing uses any more.
     const used = new Set(show.routes.map((r) => ("palette" in r.action ? r.action.palette : "")));
     show.palettes = show.palettes.filter((p) => !isAi(p.id) || used.has(p.id));
     // Presets that referenced removed routes keep working; drop the dangling ids.

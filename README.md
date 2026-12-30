@@ -17,7 +17,7 @@ Built with [Tauri 2](https://tauri.app) (Rust engine) and Svelte 5 (UI). Develop
 
 ## What it does
 
-- **Fixtures:** import QLC+ `.qxf` fixture files, or paste any manual's DMX chart and have an AI model convert it. Tag individual values and ranges ("blocked", "safe", "peak"…), and browse a laser's patterns on the real device to build a catalogue of the looks you like.
+- **Fixtures:** import QLC+ `.qxf` fixture files, or have your AI client make a fixture type from the manual's DMX chart. Tag individual values and ranges ("blocked", "safe", "peak"…), and browse a laser's patterns on the real device to build a catalogue of the looks you like.
 - **Fixture library:** keep fixture types and their looks for every project. Projects copy from it and merge updates both ways without losing venue-only looks. Export and import `.lightdeck-fixture` files to share them.
 - **Two-head lasers:** fixtures with several projectors (P1/P2) show and route each head separately.
 - **Rooms and layout:** draw rooms to scale, place fixtures with height and direction, aim lights at the floor, ceiling or an angle and see where each beam lands (effects then work from the lit spots), use several rooms per project, and add **focus points** (DJ booth, dance floor) that effects ripple out from, rotate around or fade with distance from.
@@ -28,8 +28,9 @@ Built with [Tauri 2](https://tauri.app) (Rust engine) and Svelte 5 (UI). Develop
   - Any route can also move other channels on its fixtures (a kick flash that sweeps the zoom open), or switch other routes on or off for a number of beats.
   - Routes can play only in some sections of a track (breakdown, groove, build, drop).
   - Targets are picked room first, then groups or devices, then channel.
+- **Set up with your own AI:** connect Claude Code, opencode or another [MCP client](docs/mcp.md), give it a rough sketch and a list of lights, and it builds the show: rooms, fixtures, addresses, routes and scenes. You can undo everything it does, and it can't play the lights or loosen a safety limit.
 - **Limits that always apply:** lock values, clamp ranges, hold times and blocked values keep a laser below a low ceiling and away from its built-in auto/sound modes, whatever the routes do.
-- **Scenes and the autopilot:** a scene switches the whole rig at once (each group in a saved look, with the routes you want running on top), set up per group or captured from the rig as it is. Make scenes from building blocks (colour hits, waves, strobe, laser looks, fog bursts…), from offline templates (club night, party, chill, rig test) or by describing the night to the AI. LightDeck hears breakdowns, grooves, builds and drops: blocks can play only in some sections or change in them (strobe and peak lasers only in the drop), limits per section cap brightness or stop strobe and fog, and the autopilot switches to the scenes tagged for each section, bar by bar. Scenes fade into each other, the lights can dim just before a drop, and you can steer the autopilot (next, stay, heard wrong, more or less energy) while it plays.
+- **Scenes and the autopilot:** a scene switches the whole rig at once (each group in a saved look, with the routes you want running on top), set up per group or captured from the rig as it is. Make scenes from building blocks (colour hits, waves, strobe, laser looks, fog bursts…), from offline templates (club night, party, chill, rig test) or by describing the night to your AI client. LightDeck hears breakdowns, grooves, builds and drops: blocks can play only in some sections or change in them (strobe and peak lasers only in the drop), limits per section cap brightness or stop strobe and fog, and the autopilot switches to the scenes tagged for each section, bar by bar. Scenes fade into each other, the lights can dim just before a drop, and you can steer the autopilot (next, stay, heard wrong, more or less energy) while it plays.
 - **Live control:** MIDI and keyboard mappings with Learn, one-click mapping for known controllers (APC mini, Launchpad, nanoKONTROL2, or your own learned layout) with pads lit in each scene's colour, presets of hand-set channels, a master brightness fader and blackout.
 - **Outputs:** Art-Net to any node (e.g. PKnight). Zigbee lights work either through a USB dongle, with LightDeck as the coordinator (no hub or MQTT needed), or through an existing Zigbee2MQTT setup.
 - **Projects:** `.lightdeck` project files, autosave, and export/import of app settings.
@@ -46,7 +47,7 @@ Planned work includes pixel bars and LED strips with per-cell effects, a starter
 |---|---|
 | [![Routes](docs/images/routes.png)](docs/images/routes.png) **Routes** connect hits and levels to channel actions and effects, targeted by room, group or device, and can also move other channels or switch other routes. | [![Audio](docs/images/audio.png)](docs/images/audio.png) **Audio** detection bands drawn on a live spectrum, with an onset trace for tuning hits. |
 | [![Rooms](docs/images/rooms.png)](docs/images/rooms.png) **Rooms** drawn to scale, with fixtures, beam directions and focus points. | [![Pattern browser](docs/images/browser.png)](docs/images/browser.png) **Pattern browser** steps through a laser's values on the real device so you can tag, rate and save looks. |
-| [![Control](docs/images/control.png)](docs/images/control.png) **Control** maps MIDI pads, faders and keys to scenes, routes, the autopilot, master and blackout, with pads lit to match. | [![Scenes](docs/images/scenes.png)](docs/images/scenes.png) **Scenes** set a look and routes for each group, tagged for the autopilot, with templates or the AI to make more. |
+| [![Control](docs/images/control.png)](docs/images/control.png) **Control** maps MIDI pads, faders and keys to scenes, routes, the autopilot, master and blackout, with pads lit to match. | [![Scenes](docs/images/scenes.png)](docs/images/scenes.png) **Scenes** set a look and routes for each group, tagged for the autopilot, with templates or your AI client to make more. |
 
 Screenshots use the built-in demo show (see [Development](#development)).
 
@@ -91,12 +92,12 @@ Pushing a `v*` tag to GitHub builds macOS, Windows and Linux installers automati
 |---|---|
 | [Features](docs/features.md) | Everything LightDeck does today, by area |
 | [Getting started](docs/getting-started.md) | Install, first launch, connecting a node, a first audio-reactive route |
-| [Fixture types](docs/fixtures.md) | Importing QLC+ files, AI interpretation, tags, the fixture library, the pattern browser, laser safety and ceiling limits |
+| [Fixture types](docs/fixtures.md) | Importing QLC+ files, making types from a manual, tags, the fixture library, the pattern browser, laser safety and ceiling limits |
 | [Rooms, patch and groups](docs/rooms-and-patch.md) | Drawing rooms, patching fixtures, limits, fixture groups, Art-Net outputs |
 | [Audio detection](docs/audio.md) | Input and gain, detection bands, tuning hits, BPM |
 | [Routes and effects](docs/routes.md) | Sources, actions, effects, palettes, targets, grouping |
 | [Live control](docs/control.md) | MIDI and keyboard mappings, pad lights, controller setup, presets, master, blackout |
-| [Scenes and the autopilot](docs/scenes.md) | Scenes made of blocks, sections, the autopilot, templates, the AI, genre presets |
+| [Scenes and the autopilot](docs/scenes.md) | Scenes made of blocks, sections, the autopilot, templates, genre presets |
 | [Set up a show from Claude Code or opencode](docs/mcp.md) | The MCP server: connecting a client, building a show from a sketch, what it can't do, undo |
 | [Zigbee lights](docs/zigbee.md) | USB dongle coordinator, pairing, Zigbee2MQTT mode, limits |
 | [Projects and settings](docs/projects-and-settings.md) | Project files, autosave, settings export, where data lives |
@@ -120,7 +121,7 @@ Any other key can be mapped to an action on the **Control** screen.
 
 ```bash
 npm run check                          # type-check the UI
-npm test                               # UI logic tests, then Rust: engine, importer, Zigbee, MIDI, effects, AI designer
+npm test                               # UI logic tests, then Rust: engine, importer, Zigbee, MIDI, effects, plan checking, MCP server
 ```
 
 With the dev server running (`npm run dev` or `npx tauri dev`), open the UI in a normal browser to work on screens without hardware:

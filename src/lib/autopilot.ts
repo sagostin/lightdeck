@@ -1,8 +1,7 @@
 // Autopilot helpers for the UI: what the sections mean, which scenes cover them, and an
 // offline guess of each scene's sections from its name and what it switches on.
 // The autopilot itself runs in the engine (src-tauri/src/autopilot.rs).
-import type { AutopilotOp, AutopilotPlan, AutopilotSettings, AutopilotStatus, FadeSettings, Preset, Route, Section, Show } from "./types";
-import { clone } from "./clone";
+import type { AutopilotOp, AutopilotSettings, AutopilotStatus, FadeSettings, Preset, Route, Section, Show } from "./types";
 
 export const SECTIONS: { id: Section; name: string; color: string; hint: string }[] = [
   { id: "breakdown", name: "Breakdown", color: "#4fb3ff", hint: "Quiet parts with no kick: intros, breakdowns, outros" },
@@ -122,24 +121,11 @@ export function guessAll(show: Show, overwrite = false): { name: string; section
   return changed;
 }
 
-/** Apply an AI suggestion; returns what's needed to undo it. */
-export function applyAutopilotPlan(show: Show, plan: AutopilotPlan) {
-  const before = { settings: clone(autopilotSettings(show)), sections: Object.fromEntries(show.presets.map((p) => [p.id, [...(p.sections ?? [])]])) };
-  show.autopilot = clone(plan.settings);
-  for (const p of show.presets) if (plan.sections[p.id]) p.sections = [...plan.sections[p.id]];
-  return before;
-}
-
-export function undoAutopilotPlan(show: Show, before: ReturnType<typeof applyAutopilotPlan>) {
-  show.autopilot = before.settings;
-  for (const p of show.presets) if (before.sections[p.id]) p.sections = before.sections[p.id] as Section[];
-}
-
 /** What the autopilot can't play yet, in words; "" when every section has a scene. */
 export function coverageNote(show: Show): string {
   const c = coverage(show);
   const tagged = show.presets.filter((p) => p.sections?.length).length;
-  if (!tagged) return "No scenes are tagged yet. Tag them below, or use Guess or Suggest with AI.";
+  if (!tagged) return "No scenes are tagged yet. Tag them below, or use Guess untagged scenes.";
   const missing = SECTIONS.filter((s) => !c[s.id].length).map((s) => s.name.toLowerCase());
   return missing.length ? `No scene for ${missing.join(", ")}: the autopilot uses the nearest section instead.` : "";
 }

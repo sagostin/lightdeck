@@ -25,7 +25,7 @@ const shots = {
   rooms: "view=rooms",
   browser: "view=library&tab=browser",
   scenes: "view=scenes&autopilot",
-  "scenes-add": "view=scenes&autodesign",
+  "scenes-add": "view=scenes&build",
   control: "view=control",
 };
 
