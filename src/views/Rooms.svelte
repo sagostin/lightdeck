@@ -70,7 +70,7 @@
     {/each}
     <div class="panel col">
       <h3>New room</h3>
-      <div class="row"><input type="number" step="0.1" bind:value={newW} /> × <input type="number" step="0.1" bind:value={newD} /> m</div>
+      <div class="row"><input type="number" step="0.1" class="size" bind:value={newW} /> × <input type="number" step="0.1" class="size" bind:value={newD} /> m</div>
       <button class="primary" onclick={addRoom}>Add room</button>
     </div>
   </div>
@@ -175,6 +175,7 @@
 </div>
 
 <style>
+  .size { flex: 1; width: 0; min-width: 0; }
   .seg { display: flex; border: 1px solid var(--line-2); border-radius: 6px; overflow: hidden; }
   .seg button { flex: 1; border: 0; border-radius: 0; padding: 3px 6px; background: transparent; font-size: 12px; }
   .seg button.sel { background: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--text); }

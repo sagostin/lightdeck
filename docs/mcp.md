@@ -4,6 +4,8 @@ LightDeck has a built-in [MCP](https://modelcontextprotocol.io) server, so an AI
 
 ## Connect
 
+![The AI screen: the switch that lets AI clients connect, the setup command to copy, and prompts to start from](images/ai.png)
+
 1. Open **AI** and tick **Allow AI clients on this computer**. It's off until you do.
 2. Pick your client, press **Copy command** and run the command once in a terminal.
 3. Start a new session in the client. LightDeck has to be running.

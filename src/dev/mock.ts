@@ -4,7 +4,7 @@
 // and ?demo for the demo show with a fake audio feed (see demo.ts).
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import sample from "./sample-show.json";
-import { demoRecall, demoRelease, demoSteer, demoShow } from "./demo";
+import { demoRecall, demoRelease, demoSteer, demoShow, demoZigbee } from "./demo";
 import type { Show } from "../lib/types";
 
 export function installMocks(demo = false) {
@@ -13,7 +13,7 @@ export function installMocks(demo = false) {
   const manual: Record<string, Record<string, number>> = {};
   let userControllers: unknown[] = [];
   let library: unknown[] = [];
-  let mcp = { enabled: false, running: false, port: 47810, token: "0123456789abcdef", url: "http://127.0.0.1:47810/mcp", error: null };
+  let mcp = { enabled: demo, running: demo, port: 47810, token: "0123456789abcdef", url: "http://127.0.0.1:47810/mcp", error: null };
   const quiet = () => ({ active: false, playing: false, tracks: [] as { name: string; duration: number }[], current: 0, position: 0, volume: 0.8, lights: false, error: null });
   let player = quiet();
   setInterval(() => { if (player.playing) player.position += 0.25; }, 250);
@@ -38,7 +38,8 @@ export function installMocks(demo = false) {
       case "control_state": return { routes: {}, bands: {}, blackout: false, master: 1, manual, active_presets: [], fired: null };
       case "list_audio_devices": return ["Mock input"];
       case "get_band_presets": return [];
-      case "zigbee_status": return { enabled: false, mode: "usb", connected: false, bridge_online: null, error: null, state: "Off", coordinator: null, permit_join_until: 0, devices: [], sent_per_sec: 0, backlog: 0, last_send_error: null, log: [] };
+      case "zigbee_ports": return demo ? [{ name: "Demo dongle", path: "/dev/cu.usbserial-demo", adapter: "ember" }] : [];
+      case "zigbee_status": return demo ? demoZigbee() : { enabled: false, mode: "usb", connected: false, bridge_online: null, error: null, state: "Off", coordinator: null, permit_join_until: 0, devices: [], sent_per_sec: 0, backlog: 0, last_send_error: null, log: [] };
       case "midi_status": return { enabled: true, available: demo ? ["APC mini mk2 Control"] : [], connected: demo ? ["APC mini mk2 Control"] : [], feedback: demo ? [["APC mini mk2 Control", "apc_mini_mk2"]] : [], error: null };
       case "get_fixture_library": return library;
       case "save_fixture_library": library = a.library as unknown[]; return null;

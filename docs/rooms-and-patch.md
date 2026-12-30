@@ -2,6 +2,8 @@
 
 ## Rooms
 
+![The Rooms screen: the room drawn to scale with its fixtures, where each beam lands and two focus points](images/rooms.png)
+
 Open **Rooms** to draw the spaces you light. A project can hold several rooms.
 
 - **New room** creates a rectangle from the width and depth you enter (metres).
@@ -63,6 +65,8 @@ Focus points appear on the Live map too.
 
 ## Patch
 
+![The Patch screen: every fixture with its type, mode, output, address and room, and the fixture groups below](images/patch.png)
+
 **Patch** lists every fixture instance.
 
 | Column | Notes |
@@ -113,6 +117,8 @@ The **Fixture groups** panel on Patch creates named sets of fixtures, like *Fron
 Deleting a fixture or group removes it from every route that used it.
 
 ## Art-Net outputs
+
+![The Art-Net screen: two outputs with their IP addresses and universes, and a coloured map of the addresses in use](images/outputs.png)
 
 **Art-Net** lists your outputs. Each one is one DMX universe on a node.
 

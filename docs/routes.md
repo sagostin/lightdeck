@@ -6,6 +6,8 @@ A **route** connects something LightDeck hears to something the lights do:
 
 Open **Routes** and click **Add route**.
 
+![The Routes screen: routes in groups, each showing its sound, action and target, with live levels and colour palettes on the right](images/routes.png)
+
 ## Sources
 
 Sources are either **hits** (events) or **levels** (0–1 values that change continuously). See [Audio detection](audio.md) for what each band listens to.
