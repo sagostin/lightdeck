@@ -183,7 +183,7 @@ export async function setBlackout(on: boolean) {
   await invoke("set_blackout", { on });
 }
 
-export const uid = (p: string) => `${p}-${Math.random().toString(36).slice(2, 9)}`;
+export { uid } from "./edit";
 
 export function profileOf(fx: Fixture): Profile | undefined {
   return app.show?.profiles.find((p) => p.id === fx.profile_id);

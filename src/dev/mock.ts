@@ -14,6 +14,7 @@ export function installMocks(demo = false) {
   const manual: Record<string, Record<string, number>> = {};
   let userControllers: unknown[] = [];
   let library: unknown[] = [];
+  let mcp = { enabled: false, running: false, port: 47810, token: "0123456789abcdef", url: "http://127.0.0.1:47810/mcp", error: null };
   const quiet = () => ({ active: false, playing: false, tracks: [] as { name: string; duration: number }[], current: 0, position: 0, volume: 0.8, lights: false, error: null });
   let player = quiet();
   setInterval(() => { if (player.playing) player.position += 0.25; }, 250);
@@ -49,6 +50,8 @@ export function installMocks(demo = false) {
       }
       case "get_controller_profiles": return userControllers;
       case "save_controller_profiles": userControllers = a.profiles as unknown[]; return null;
+      case "mcp_status": return mcp;
+      case "mcp_set": mcp = { ...mcp, enabled: a.enabled as boolean, running: a.enabled as boolean, port: a.port as number, url: `http://127.0.0.1:${a.port}/mcp` }; return mcp;
       case "design_check": return { plan: a.plan, warnings: [] };
       case "ai_design":
         return demo ? new Promise((r) => setTimeout(() => r(demoDesign()), 1200)) : Promise.reject("AI isn't available in the browser preview (try ?demo)");

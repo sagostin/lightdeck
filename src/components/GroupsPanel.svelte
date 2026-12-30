@@ -1,10 +1,10 @@
 <script lang="ts">
   import ConfirmButton from "./ConfirmButton.svelte";
   import { app, uid, profileOf } from "../lib/store.svelte";
+  import { GROUP_COLORS, removeGroup } from "../lib/edit";
   import type { FixtureGroup } from "../lib/types";
 
   const show = app.show!;
-  const PALETTE = ["#7c5cff", "#45d39a", "#f2b54a", "#ff5c6c", "#4fb3ff", "#ff7ad9", "#4fe0d0", "#ff9a4d"];
   let open = $state<string | null>(null);
 
   const kinds = $derived([...new Set(show.fixtures.map((f) => profileOf(f)?.kind ?? "other"))]);
@@ -12,7 +12,7 @@
   const usedBy = (id: string) => show.routes.filter((r) => r.groups.includes(id)).length;
 
   function add() {
-    const g: FixtureGroup = { id: uid("grp"), name: `Group ${show.groups.length + 1}`, color: PALETTE[show.groups.length % PALETTE.length], fixtures: [] };
+    const g: FixtureGroup = { id: uid("grp"), name: `Group ${show.groups.length + 1}`, color: GROUP_COLORS[show.groups.length % GROUP_COLORS.length], fixtures: [] };
     show.groups.push(g);
     open = g.id;
   }
@@ -24,8 +24,7 @@
     for (const f of show.fixtures) if (pred(f) && !g.fixtures.includes(f.id)) g.fixtures.push(f.id);
   }
   function remove(g: FixtureGroup) {
-    show.groups.splice(show.groups.indexOf(g), 1);
-    for (const r of show.routes) r.groups = r.groups.filter((x) => x !== g.id);
+    removeGroup(show, g.id);
   }
 </script>
 

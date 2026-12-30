@@ -137,6 +137,11 @@ Everything LightDeck does today, by area. Each heading links to the guide with t
 - **AI.** Describe the night for new scenes (routes, palettes, genre-tuned detection, per-section routes, autopilot tags) using your fixtures, looks, rooms and focus points, or ask it to set up the autopilot for the scenes you have. Every plan is checked and repaired, reviewed before adding, and can be refined and undone.
 - **Controller mapping afterwards.** Map a controller to whatever was built.
 
+## AI clients (MCP) ([guide](mcp.md))
+
+- **Set up a show from Claude Code or opencode.** Describe the space or give it a sketch, and the client draws the rooms, adds fixture types, fixtures and addresses, and makes groups, routes, scenes and controls in the open project.
+- **You stay in charge.** It's off by default, every change can be undone, and a client can't play scenes, switch outputs on, or loosen safety limits.
+
 ## Projects and settings ([guide](projects-and-settings.md))
 
 - **Project files.** `.lightdeck` files with Save, Save as and Open, plus autosave to a working copy, so nothing is lost if the app closes.

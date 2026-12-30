@@ -1,6 +1,7 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
+  import McpSettings from "../components/McpSettings.svelte";
   import type { AiSettings } from "../lib/types";
 
   let s = $state<AiSettings | null>(null);
@@ -90,6 +91,7 @@
     </div>
   </div>
 {/if}
+<McpSettings />
 
 <style>
   .form { max-width: 640px; }

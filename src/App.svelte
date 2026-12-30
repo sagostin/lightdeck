@@ -18,6 +18,7 @@
   import RehearsalBar from "./components/RehearsalBar.svelte";
   import Learn from "./components/Learn.svelte";
   import { invoke } from "@tauri-apps/api/core";
+  import { startMcp } from "./lib/mcp/host.svelte";
   import { guardNumberInputs } from "./lib/numbers";
 
   const nav = [
@@ -36,7 +37,7 @@
 
   let loadError = $state("");
   onMount(() => {
-    init().catch((e) => (loadError = String(e)));
+    init().then(startMcp).catch((e) => (loadError = String(e)));
     const unguard = guardNumberInputs(window);
     const typing = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;

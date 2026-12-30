@@ -97,6 +97,7 @@ Pushing a `v*` tag to GitHub builds macOS, Windows and Linux installers automati
 | [Routes and effects](docs/routes.md) | Sources, actions, effects, palettes, targets, grouping |
 | [Live control](docs/control.md) | MIDI and keyboard mappings, pad lights, controller setup, presets, master, blackout |
 | [Scenes and the autopilot](docs/scenes.md) | Scenes made of blocks, sections, the autopilot, templates, the AI, genre presets |
+| [Set up a show from Claude Code or opencode](docs/mcp.md) | The MCP server: connecting a client, building a show from a sketch, what it can't do, undo |
 | [Zigbee lights](docs/zigbee.md) | USB dongle coordinator, pairing, Zigbee2MQTT mode, limits |
 | [Projects and settings](docs/projects-and-settings.md) | Project files, autosave, settings export, where data lives |
 | [Troubleshooting](docs/troubleshooting.md) | Common problems and fixes |

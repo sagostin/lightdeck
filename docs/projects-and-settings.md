@@ -46,6 +46,8 @@ Everything is in `~/Library/Application Support/dev.lightdeck.app/`:
 |---|---|
 | `show.json` | The autosaved working copy of the current show |
 | `prefs.json` | Current project path, recent projects, band presets, controller profiles, fixture library |
+| `mcp.json` | Whether [AI clients](mcp.md) may connect, the port, and their key. Never exported |
+| `backups/` | The show as it was each time an AI client started a new project |
 | `ai.json` | AI provider settings, **including the API key** in plain text |
 | `zigbee/network.json` | The USB Zigbee network's PAN ID, extended PAN ID, network key and channel |
 | `zigbee/database.db`, `coordinator_backup.json` | Paired Zigbee devices and the coordinator backup |

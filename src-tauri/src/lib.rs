@@ -7,6 +7,7 @@ mod designer;
 mod artnet;
 mod audio;
 mod control;
+mod mcp;
 mod midi;
 mod engine;
 mod fade;
@@ -43,6 +44,7 @@ struct AppState {
     controls: Arc<control::Controls>,
     autopilot: Arc<autopilot::Autopilot>,
     control_tx: Mutex<std::sync::mpsc::Sender<control::Input>>,
+    mcp: Arc<mcp::Mcp>,
     dir: PathBuf,
 }
 
@@ -115,6 +117,40 @@ fn project_new(state: State<AppState>) -> Result<Opened, String> {
     state.prefs.lock().unwrap().current = None;
     save_prefs(&state)?;
     Ok(Opened { show, info: project::info(&state.prefs.lock().unwrap()) })
+}
+
+/// Keep a copy of the working show before something replaces it. Returns where it is.
+#[tauri::command]
+fn project_backup(state: State<AppState>) -> Result<String, String> {
+    let dir = state.dir.join("backups");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let name = project::info(&state.prefs.lock().unwrap()).name;
+    let path = dir.join(format!("{name} {ts}.{}", project::PROJECT_EXT));
+    project::write_project(&path, &state.engine.show.read().unwrap())?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+async fn mcp_status(state: State<'_, AppState>) -> Result<mcp::Status, String> {
+    Ok(state.mcp.status().await)
+}
+
+#[tauri::command]
+async fn mcp_set(state: State<'_, AppState>, enabled: bool, port: u16, new_token: bool) -> Result<mcp::Status, String> {
+    state.mcp.set(enabled, port, new_token).await
+}
+
+/// The UI can take MCP calls now; these are its tools.
+#[tauri::command]
+async fn mcp_ready(state: State<'_, AppState>, tools: Vec<serde_json::Value>, instructions: String) -> Result<(), String> {
+    state.mcp.ready(tools, instructions).await;
+    Ok(())
+}
+
+#[tauri::command]
+fn mcp_reply(state: State<AppState>, id: u64, reply: mcp::Reply) {
+    state.mcp.reply(id, reply);
 }
 
 /// Open a project; with no path, ask with a file dialog. Returns None if cancelled.
@@ -451,6 +487,12 @@ fn parse_fixture_file(text: String) -> Result<Vec<Profile>, String> {
 }
 
 /// Check a plan built without AI (setup templates) the same way AI plans are checked.
+/// The plan format and this rig, for a client that writes its own plans (MCP).
+#[tauri::command]
+fn design_guide(show: Show) -> serde_json::Value {
+    designer::guide(&show)
+}
+
 #[tauri::command]
 fn design_check(show: Show, plan: serde_json::Value) -> designer::DesignResult {
     let (plan, warnings) = designer::sanitize(&show, &plan);
@@ -824,6 +866,11 @@ pub fn run() {
                     })
                     .unwrap();
             }
+            let mcp = mcp::Mcp::new(app.handle().clone(), dir.join("mcp.json"));
+            {
+                let mcp = mcp.clone();
+                tauri::async_runtime::spawn(async move { mcp.restart().await });
+            }
             app.manage(AppState {
                 engine,
                 audio,
@@ -835,6 +882,7 @@ pub fn run() {
                 controls,
                 autopilot: pilot,
                 control_tx: Mutex::new(control_tx),
+                mcp,
                 dir,
             });
             Ok(())
@@ -873,6 +921,12 @@ pub fn run() {
             get_controller_profiles,
             save_controller_profiles,
             design_check,
+            design_guide,
+            project_backup,
+            mcp_status,
+            mcp_set,
+            mcp_ready,
+            mcp_reply,
             get_fixture_library,
             save_fixture_library,
             fixture_export,

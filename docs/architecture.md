@@ -33,6 +33,8 @@ LightDeck is a [Tauri 2](https://tauri.app) app. A Rust backend does everything 
 | `src/lib/autopilot.ts` | Sections, scene-tag coverage and guessing, applying AI autopilot suggestions |
 | `src/lib/blocks.ts` | Scene building blocks: rig analysis, the block catalogue, building scenes of blocks into a plan |
 | `src/lib/templates.ts` | Setup templates: fixed scene lists made of blocks |
+| `src/lib/edit.ts` | Edits to rooms, patch and groups, shared by the screens and the MCP tools |
+| `src/lib/mcp/` | The MCP tools (`tools.ts`), running a call on a copy of the show (`run.ts`), undo (`history.ts`), argument checks (`schema.ts`), and the link to the app (`host.svelte.ts`) |
 | `src/lib/controllers.ts` | Built-in controller layouts, auto-mapping, learning profiles |
 | `src/lib/library.ts` | Fixture library: comparing and merging fixture types and their looks |
 | `src/lib/routes.ts` | Routes screen logic: moving routes in the run order, which routes a later one covers, and the note saying why a route isn't showing |
@@ -62,6 +64,7 @@ LightDeck is a [Tauri 2](https://tauri.app) app. A Rust backend does everything 
 | `src-tauri/src/qxf.rs` | QLC+ importer |
 | `src-tauri/src/ai.rs` | Anthropic / OpenAI-compatible client for fixture interpretation |
 | `src-tauri/src/designer.rs` | AI show designer: rig description for the prompt, and checking a returned plan against the show (id renumbering, reference fixing, clamping) |
+| `src-tauri/src/mcp.rs` | MCP server: HTTP on 127.0.0.1, the protocol, the key, and passing tool calls to the UI |
 | `src-tauri/src/project.rs` | Project and settings files, prefs |
 | `src-tauri/src/lib.rs` | App setup, shared state, Tauri commands, the starter show |
 | `zigbee-helper/index.mjs` | Zigbee coordinator helper |
@@ -153,6 +156,8 @@ The network keys are generated once into `zigbee/network.json` in the app data f
 
 **Autopilot.** `autopilot.rs` runs its own thread at 50 Hz on the audio `Features`. `sections::Detector` hears `Features` every tick (kick hits from `kick_band`, and the `power`, `low` and `high` powers, which don't depend on the show's bands), sums them up per beat, and compares them with percentiles of the last 256 beats. Kick and bass coming back is judged within the beat, so drops are on time. Its tests play synthesised tracks through the real `Analyzer`; `sections_of_a_file` prints what it hears in a song of yours. `Pilot::choose` runs every bar, and at once on a drop. The detector also notes the beat a phrase clearly began on (`phrase_beat`); bars and phrases are counted from there. `before_drop` gives the dim in the last bar of a build's phrase, which the engine multiplies into the master (`Engine.dim`). The pilot picks among scenes whose `Preset.sections` include the section (with fallbacks), respecting `AutopilotSettings` (min, drop and max bars), and sends `Input::Autopilot` to the controls thread, which applies the preset only while the autopilot is on. A scene recalled by hand calls `Autopilot::manual_scene`, which follows it and pauses for `pause_s`. It plans scenes ahead (`Pilot::plan`, at most one per section, kept until played), so `Status.next` shows what will really play. `Input::AutopilotDo` (from `ControlAction::AutopilotDo` or the `autopilot_do` command) steers it: Next and corrections are noted in `Inner.asked` and done on the next tick, and `Detector::wrong` rules a section out for 32 beats. `AutopilotSettings.energy` works through `paced` (bars between changes), `limits` (brightness and strobe, used by `compute`) and `fitting` (which scenes suit a section); the control state mirrors it to the UI. Status goes to the UI as the `autopilot` event every bar. `designer::suggest_autopilot` asks the AI for sections and settings and `check_autopilot` validates the reply.
 
+**MCP server.** The UI owns the show while it's open, so the tools run there. `mcp.rs` speaks MCP over HTTP to local clients (2026-07-28, and 2025-11-25 and earlier), emits each call as the `mcp_call` event, and waits up to 60 s for `mcp_reply`. `host.svelte.ts` takes calls one at a time. `runTool` checks the arguments, runs the tool on a copy, and `History` then puts only the changed parts into the live show, or refuses if the user changed them meanwhile. A tool that throws changes nothing. Routes and scenes go through `design_check`, the same check the AI designer's plans get. To add a tool, add it to `TOOLS`; keep to the safety rules at the top of that file.
+
 ## Commands
 
 The UI calls these through `invoke` (see `generate_handler!` in `lib.rs`):
@@ -162,6 +167,7 @@ The UI calls these through `invoke` (see `generate_handler!` in `lib.rs`):
 - **Manual and blackout:** `set_manual`, `clear_manual`, `get_manual`, `set_blackout`
 - **Audio:** `list_audio_devices`, `restart_audio`
 - **AI:** `get_ai_settings`, `save_ai_settings`, `ai_test`, `ai_interpret`, `ai_design` (takes the show and a design request, returns a checked plan and warnings; the UI applies it), `design_check` (checks a template plan the same way, no AI)
+- **MCP:** `mcp_status`, `mcp_set`, `mcp_ready` (the UI hands over its tools), `mcp_reply`, `design_guide` (the plan format and the rig, for a client writing its own plan), `project_backup`
 - **Zigbee:** `zigbee_status`, `zigbee_ports`, `zigbee_permit_join`, `zigbee_identify`, `zigbee_remove`, `zigbee_reinterview`, `zigbee_reconnect`, `zigbee_profiles`
 - **Control:** `midi_status`, `control_key`, `control_fire`, `control_state`, `preset_apply`, `preset_release`, `set_master`, `route_test`
 
@@ -174,7 +180,7 @@ During development, opening `http://localhost:1420` in a normal browser (while `
 ```bash
 npm test                       # both of the below
 cd src-tauri && cargo test     # Rust: importer, Art-Net, migrations, targets, effects, Zigbee (incl. the real helper), MIDI, controls, AI designer
-npm run test:ui                # UI logic in tests/: genre presets, applying designs, scenes, controller auto-mapping, building blocks, templates, fixture library merging
+npm run test:ui                # UI logic in tests/: genre presets, applying designs, scenes, controller auto-mapping, building blocks, templates, fixture library merging, MCP tools
 npm run check                  # UI type-check
 ```
 

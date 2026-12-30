@@ -116,6 +116,11 @@ Reply shape:
  "sensitivity": number or null, "bands": [...], "palettes": [...], "routes": [...], "presets": [...], "controls": [...]}
 Leave out (empty array) any section you were not asked for."##;
 
+/// What the designer's model is told, for an outside client that writes the plan itself.
+pub fn guide(show: &Show) -> Value {
+    json!({"format": SYSTEM, "rig": rig_context(show)})
+}
+
 /// The user message: the rig, what to generate, and the brief.
 pub fn build_user(show: &Show, req: &DesignRequest) -> String {
     let mut user = String::new();

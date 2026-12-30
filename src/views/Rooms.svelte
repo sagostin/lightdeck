@@ -2,7 +2,8 @@
   import RoomCanvas from "../components/RoomCanvas.svelte";
   import ConfirmButton from "../components/ConfirmButton.svelte";
   import { app, uid, profileOf } from "../lib/store.svelte";
-  import { AIMS, aimAt, aimKind, beamOf, lightSpot } from "../lib/aim";
+  import { AIMS, aimKind, beamOf, lightSpot } from "../lib/aim";
+  import { aimFixture, boxWalls, newFocus, removeFocus as dropFocus, removeRoom as dropRoom, roomCentre } from "../lib/edit";
   import type { Fixture } from "../lib/types";
 
   const show = app.show!;
@@ -18,36 +19,15 @@
 
   function addFocus() {
     if (!room) return;
-    const xs = room.walls.map((p) => p[0]), ys = room.walls.map((p) => p[1]);
-    const fp = {
-      id: uid("focus"), name: room.focus.length ? `Focus ${room.focus.length + 1}` : "Dance floor",
-      x: Math.round(((Math.min(...xs) + Math.max(...xs)) / 2) * 10) / 10,
-      y: Math.round(((Math.min(...ys) + Math.max(...ys)) / 2) * 10) / 10,
-      z: 1.2, radius: 2.5, color: ["#ffd27a", "#4fe0d0", "#ff7ad9", "#a594ff"][room.focus.length % 4],
-    };
+    const fp = newFocus(room);
     room.focus.push(fp);
     selectedFocus = fp.id;
     selected = null;
   }
   function removeFocus(id: string) {
     if (!room) return;
-    room.focus.splice(room.focus.findIndex((f) => f.id === id), 1);
-    for (const r of show.routes) if (r.focus === id) { r.focus = ""; r.falloff = false; }
+    dropFocus(show, room, id);
     selectedFocus = null;
-  }
-  /**
-   * Point a fixture at a focus point. Aimed fixtures get facing and tilt so the beam's centre
-   * lands on the floor at the point (or at the point's height, for fixtures on the floor);
-   * fixtures that aren't aimed just turn to face it.
-   */
-  function aim(f: Fixture, fp: { x: number; y: number; z: number }) {
-    if (f.tilt === null || f.tilt === undefined) {
-      if (Math.hypot(fp.x - f.x, fp.y - f.y) < 0.05) return;
-      f.rotation = Math.round(((Math.atan2(fp.y - f.y, fp.x - f.x) * 180) / Math.PI + 360) % 360);
-      return;
-    }
-    const a = aimAt(f, { x: fp.x, y: fp.y, z: f.z > 0.5 ? 0 : fp.z });
-    if (a) { f.rotation = a.rotation; f.tilt = a.tilt; }
   }
   function setAim(f: Fixture, id: string) {
     const preset = AIMS.find((a) => a.id === id)!;
@@ -60,27 +40,24 @@
     return s.on === "floor" ? `Lands on the floor at ${at}` : s.on === "ceiling" ? `Lights the ceiling at ${at}` : `Hits the wall ${s.z.toFixed(1)} m up, at ${at}`;
   };
   function aimAll(fp: { x: number; y: number; z: number }) {
-    for (const f of show.fixtures) if (f.room_id === roomId) aim(f, fp);
+    for (const f of show.fixtures) if (f.room_id === roomId) aimFixture(f, fp);
   }
 
   function addRoom() {
-    const r = { id: uid("room"), name: `Room ${show.rooms.length + 1}`, walls: [[0, 0], [newW, 0], [newW, newD], [0, newD]] as [number, number][], ceiling_m: 2.4, focus: [] };
+    const r = { id: uid("room"), name: `Room ${show.rooms.length + 1}`, walls: boxWalls(newW, newD), ceiling_m: 2.4, focus: [] };
     show.rooms.push(r);
     roomId = r.id;
   }
   function removeRoom() {
     if (!room) return;
-    show.fixtures.forEach((f) => { if (f.room_id === room.id) f.room_id = null; });
-    show.rooms.splice(show.rooms.indexOf(room), 1);
+    dropRoom(show, room.id);
     roomId = show.rooms[0]?.id ?? null;
   }
   function place(id: string) {
     const f = show.fixtures.find((f) => f.id === id);
     if (!f || !room) return;
     f.room_id = room.id;
-    const xs = room.walls.map((p) => p[0]), ys = room.walls.map((p) => p[1]);
-    f.x = Math.round(((Math.min(...xs) + Math.max(...xs)) / 2) * 10) / 10;
-    f.y = Math.round(((Math.min(...ys) + Math.max(...ys)) / 2) * 10) / 10;
+    Object.assign(f, roomCentre(room));
     selected = id;
   }
 </script>
@@ -149,7 +126,7 @@
           {#if room.focus.length}
             <div class="row wrap small">
               <span class="faint">Aim at</span>
-              {#each room.focus as fp (fp.id)}<button class="ghost" onclick={() => aim(sel, fp)} title={sel.tilt === null || sel.tilt === undefined ? "Turn to face it" : "Point the beam's centre at it"}>{fp.name}</button>{/each}
+              {#each room.focus as fp (fp.id)}<button class="ghost" onclick={() => aimFixture(sel, fp)} title={sel.tilt === null || sel.tilt === undefined ? "Turn to face it" : "Point the beam's centre at it"}>{fp.name}</button>{/each}
             </div>
           {/if}
           <button onclick={() => { sel.room_id = null; selected = null; }}>Remove from room</button>
