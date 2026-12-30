@@ -2,7 +2,7 @@
 // trying the UI without hardware. Open http://localhost:1420/?demo (add &view=<screen>).
 import { isScene, rebuildScene, sceneRoute } from "../lib/scenes";
 import { app } from "../lib/store.svelte";
-import type { BandOut, Fixture, Frame, Profile, Route, RouteAction, Section, Show } from "../lib/types";
+import type { BandOut, Fixture, Frame, Profile, Route, RouteAction, Section, Show, ZigbeeStatus } from "../lib/types";
 
 const PAR: Profile = {
   id: "generic-rgbw-par",
@@ -36,6 +36,19 @@ const route = (id: string, name: string, group: string, source: string, action: 
   id, name, group, enabled: true, source, rooms: [], fixtures: [], groups: [], channel: "", focus: "", falloff: false,
   action, cooldown_ms: 0, every: 1, probability: 1, ...target,
 });
+
+/** Made-up lights for the Zigbee screen. */
+export function demoZigbee(): ZigbeeStatus {
+  const light = (n: number, friendly_name: string, description: string, color: boolean, lqi: number, plug = false) => ({
+    key: `demo-${n}`, friendly_name, ieee: `0x00000000000000${n}0`, vendor: "Demo", model: plug ? "Plug" : "Bulb", description, kind: plug ? "switch" : "light",
+    brightness: !plug, color, color_temp: !plug, switch_only: plug, role: "Router", power: "Mains (single phase)", interview: "SUCCESSFUL", lqi,
+  });
+  return {
+    enabled: true, mode: "usb", connected: true, bridge_online: null, error: null, state: "4 devices", coordinator: "EmberZNet, channel 25", permit_join_until: 0,
+    devices: [light(1, "Bar shelf left", "Colour bulb", true, 168), light(2, "Bar shelf right", "Colour bulb", true, 152), light(3, "Hallway", "White bulb", false, 97), light(4, "Neon sign", "Smart plug", false, 121, true)],
+    sent_per_sec: 6, backlog: 0, last_send_error: null, log: [],
+  };
+}
 
 export function demoShow(sample: Show): Show {
   const laser = sample.profiles.find((p) => p.kind === "laser")!;
@@ -130,7 +143,7 @@ export function demoShow(sample: Show): Show {
     ],
     midi: { enabled: true, inputs: [], feedback: true, feedback_style: "" },
     autopilot: { min_bars: 8, max_bars: 32, drop_bars: 2, pause_s: 60, phrase_bars: 8, before_drop: 0.4 },
-    zigbee: { ...sample.zigbee, enabled: false, password: "", host: "" },
+    zigbee: { ...sample.zigbee, enabled: true, mode: "usb", serial_port: "/dev/cu.usbserial-demo", adapter: "ember", names: {}, password: "", host: "" },
     active_room: "room-main",
   };
   rebuildScene(show, "pre-groove"); // builds the routes for its blocks

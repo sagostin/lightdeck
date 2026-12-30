@@ -1,4 +1,4 @@
-// Regenerate the README screenshots in docs/images/ from the demo show.
+// Regenerate the README and guide screenshots in docs/images/ from the demo show.
 // Needs the dev server running (`npm run dev` or `npx tauri dev`) and Google Chrome.
 //   npm run screenshots
 import { execFileSync } from "node:child_process";
@@ -23,10 +23,15 @@ const shots = {
   routes: "view=routes",
   audio: "view=audio",
   rooms: "view=rooms",
+  patch: "view=patch",
+  outputs: "view=outputs",
+  library: "view=library",
   browser: "view=library&tab=browser",
   scenes: "view=scenes&autopilot",
   "scenes-add": "view=scenes&build",
   control: "view=control",
+  zigbee: "view=zigbee",
+  ai: "view=ai",
 };
 
 const profile = mkdtempSync(join(tmpdir(), "lightdeck-shots-"));

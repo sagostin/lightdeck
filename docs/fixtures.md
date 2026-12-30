@@ -4,6 +4,8 @@ A **fixture type** (profile) describes a kind of light: its channels, what each 
 
 Open **Fixture types** in the sidebar.
 
+![The Fixture types screen: the types in this project on the left, and the selected laser's channels with their groups and blocked ranges](images/library.png)
+
 ## Importing from QLC+
 
 Click **Import QLC+ .qxf** and pick one or more files. QLC+ keeps its fixtures in `~/Library/Application Support/QLC+/Fixtures/`, and its built-in library is inside the QLC+ app.
@@ -76,6 +78,8 @@ Per-venue calibration is not part of the fixture type, so it never goes to the l
 Library types are edited in a project: add or open the type there, change it, then **Save to library**. The library is included in [settings export](projects-and-settings.md#app-settings).
 
 ## The pattern browser
+
+![The pattern browser: a large value to step through, quick tags and a rating, and the looks saved so far](images/browser.png)
 
 Lasers and effect fixtures have hundreds of values, most of which you'll never want. The pattern browser lets you step through them on the real fixture and catalogue the good ones.
 

@@ -2,6 +2,8 @@
 
 Open **Audio** to choose the input and tune what LightDeck listens for.
 
+![The Audio screen: the input on the left, the detection bands on the radar and spectrum, and a card of settings for each band](images/audio.png)
+
 ## Input
 
 - **Device**: *System default* or a specific input. Click **Refresh** after plugging something in, or **Restart** if input stops.

@@ -4,6 +4,8 @@ The **Control** screen maps MIDI controllers and keyboard keys to actions, light
 
 Scenes and the autopilot are on the [Scenes](scenes.md) screen. **Controller setup** below maps a whole controller to them in one go.
 
+![The Control screen: the connected MIDI controller, Controller setup, and a list of pads, faders and keys with what each one does](images/control.png)
+
 ## MIDI
 
 Tick **Enabled**. LightDeck finds controllers automatically and reconnects if one is unplugged and plugged back in. Untick inputs you don't want to listen to (all are used by default).

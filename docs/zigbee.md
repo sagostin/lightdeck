@@ -22,6 +22,8 @@ The Zigbee screen shows messages per second and how many lights are **waiting**.
 
 ## USB dongle
 
+![The Zigbee screen: the USB dongle's settings on the left, and paired bulbs and a plug on the right](images/zigbee.png)
+
 ### Supported sticks
 
 LightDeck uses [zigbee-herdsman](https://github.com/Koenkk/zigbee-herdsman), the Zigbee stack underneath Zigbee2MQTT. Pick the **Chip type** that matches your stick:
