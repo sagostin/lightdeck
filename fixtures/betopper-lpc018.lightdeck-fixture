@@ -1,0 +1,196 @@
+{
+  "format": "lightdeck-fixture",
+  "profile": {
+    "id": "betopper-lpc018",
+    "manufacturer": "Betopper",
+    "model": "LPC018",
+    "kind": "par",
+    "beam_deg": 0,
+    "looks": [],
+    "look_sets": [],
+    "notes": "7-channel mode. Strobe 1-9 turns the LEDs off, and macro 51-255 runs the built-in programs over your RGB, so both are blocked.",
+    "channels": [
+      {
+        "key": "dimmer",
+        "name": "Dimmer",
+        "group": "intensity",
+        "default": 0,
+        "capabilities": [
+          {
+            "min": 0,
+            "max": 255,
+            "label": "Dark → bright",
+            "color": null,
+            "tags": []
+          }
+        ],
+        "values": []
+      },
+      {
+        "key": "red",
+        "name": "Red",
+        "group": "color",
+        "default": 0,
+        "capabilities": [
+          {
+            "min": 0,
+            "max": 255,
+            "label": "Red",
+            "color": null,
+            "tags": []
+          }
+        ],
+        "values": []
+      },
+      {
+        "key": "green",
+        "name": "Green",
+        "group": "color",
+        "default": 0,
+        "capabilities": [
+          {
+            "min": 0,
+            "max": 255,
+            "label": "Green",
+            "color": null,
+            "tags": []
+          }
+        ],
+        "values": []
+      },
+      {
+        "key": "blue",
+        "name": "Blue",
+        "group": "color",
+        "default": 0,
+        "capabilities": [
+          {
+            "min": 0,
+            "max": 255,
+            "label": "Blue",
+            "color": null,
+            "tags": []
+          }
+        ],
+        "values": []
+      },
+      {
+        "key": "strobe",
+        "name": "Strobe",
+        "group": "strobe",
+        "default": 0,
+        "capabilities": [
+          {
+            "min": 0,
+            "max": 0,
+            "label": "No strobe",
+            "color": null,
+            "tags": []
+          },
+          {
+            "min": 1,
+            "max": 9,
+            "label": "LEDs off",
+            "color": null,
+            "tags": [
+              "blocked"
+            ]
+          },
+          {
+            "min": 10,
+            "max": 255,
+            "label": "Strobe slow → fast",
+            "color": null,
+            "tags": [
+              "strobe"
+            ]
+          }
+        ],
+        "values": []
+      },
+      {
+        "key": "macro",
+        "name": "Macro",
+        "group": "mode",
+        "default": 0,
+        "capabilities": [
+          {
+            "min": 0,
+            "max": 50,
+            "label": "No function",
+            "color": null,
+            "tags": []
+          },
+          {
+            "min": 51,
+            "max": 100,
+            "label": "Colour jump",
+            "color": null,
+            "tags": [
+              "blocked"
+            ]
+          },
+          {
+            "min": 101,
+            "max": 150,
+            "label": "Colour fade",
+            "color": null,
+            "tags": [
+              "blocked"
+            ]
+          },
+          {
+            "min": 151,
+            "max": 200,
+            "label": "Colour pulse",
+            "color": null,
+            "tags": [
+              "blocked"
+            ]
+          },
+          {
+            "min": 201,
+            "max": 255,
+            "label": "Sound active",
+            "color": null,
+            "tags": [
+              "blocked"
+            ]
+          }
+        ],
+        "values": []
+      },
+      {
+        "key": "macro_speed",
+        "name": "Macro speed",
+        "group": "speed",
+        "default": 0,
+        "capabilities": [
+          {
+            "min": 0,
+            "max": 255,
+            "label": "Slow → fast",
+            "color": null,
+            "tags": []
+          }
+        ],
+        "values": []
+      }
+    ],
+    "modes": [
+      {
+        "name": "7 Channel",
+        "channels": [
+          "dimmer",
+          "red",
+          "green",
+          "blue",
+          "strobe",
+          "macro",
+          "macro_speed"
+        ],
+        "heads": []
+      }
+    ]
+  }
+}

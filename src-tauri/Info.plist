@@ -4,5 +4,7 @@
 <dict>
   <key>NSMicrophoneUsageDescription</key>
   <string>LightDeck listens to audio input to drive lights in time with the music.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>LightDeck sends lighting data to Art-Net nodes on your network.</string>
 </dict>
 </plist>
