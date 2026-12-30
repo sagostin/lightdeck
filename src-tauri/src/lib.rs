@@ -1,4 +1,3 @@
-mod ai;
 mod autopilot;
 mod beat;
 mod feedback;
@@ -7,6 +6,7 @@ mod designer;
 mod artnet;
 mod audio;
 mod control;
+mod mcp;
 mod midi;
 mod engine;
 mod fade;
@@ -20,7 +20,6 @@ mod sections;
 mod stage;
 mod zigbee;
 
-use ai::AiSettings;
 use audio::Audio;
 use engine::Engine;
 use model::*;
@@ -36,21 +35,18 @@ struct AppState {
     engine: Engine,
     audio: Audio,
     rehearsal: rehearsal::Rehearsal,
-    ai: Mutex<AiSettings>,
     prefs: Mutex<Prefs>,
     zigbee: Arc<zigbee::Zigbee>,
     midi: Arc<midi::Midi>,
     controls: Arc<control::Controls>,
     autopilot: Arc<autopilot::Autopilot>,
     control_tx: Mutex<std::sync::mpsc::Sender<control::Input>>,
+    mcp: Arc<mcp::Mcp>,
     dir: PathBuf,
 }
 
 fn show_path(dir: &PathBuf) -> PathBuf {
     dir.join("show.json")
-}
-fn ai_path(dir: &PathBuf) -> PathBuf {
-    dir.join("ai.json")
 }
 fn prefs_path(dir: &PathBuf) -> PathBuf {
     dir.join("prefs.json")
@@ -115,6 +111,40 @@ fn project_new(state: State<AppState>) -> Result<Opened, String> {
     state.prefs.lock().unwrap().current = None;
     save_prefs(&state)?;
     Ok(Opened { show, info: project::info(&state.prefs.lock().unwrap()) })
+}
+
+/// Keep a copy of the working show before something replaces it. Returns where it is.
+#[tauri::command]
+fn project_backup(state: State<AppState>) -> Result<String, String> {
+    let dir = state.dir.join("backups");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let name = project::info(&state.prefs.lock().unwrap()).name;
+    let path = dir.join(format!("{name} {ts}.{}", project::PROJECT_EXT));
+    project::write_project(&path, &state.engine.show.read().unwrap())?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+async fn mcp_status(state: State<'_, AppState>) -> Result<mcp::Status, String> {
+    Ok(state.mcp.status().await)
+}
+
+#[tauri::command]
+async fn mcp_set(state: State<'_, AppState>, enabled: bool, port: u16, new_token: bool) -> Result<mcp::Status, String> {
+    state.mcp.set(enabled, port, new_token).await
+}
+
+/// The UI can take MCP calls now; these are its tools.
+#[tauri::command]
+async fn mcp_ready(state: State<'_, AppState>, tools: Vec<serde_json::Value>, instructions: String) -> Result<(), String> {
+    state.mcp.ready(tools, instructions).await;
+    Ok(())
+}
+
+#[tauri::command]
+fn mcp_reply(state: State<AppState>, id: u64, reply: mcp::Reply) {
+    state.mcp.reply(id, reply);
 }
 
 /// Open a project; with no path, ask with a file dialog. Returns None if cancelled.
@@ -191,7 +221,7 @@ async fn project_save(app: AppHandle, state: State<'_, AppState>, save_as: bool)
 }
 
 #[tauri::command]
-async fn settings_export(app: AppHandle, state: State<'_, AppState>, include_key: bool) -> Result<Option<String>, String> {
+async fn settings_export(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
     let Some(fp) = app
         .dialog()
         .file()
@@ -203,17 +233,15 @@ async fn settings_export(app: AppHandle, state: State<'_, AppState>, include_key
         return Ok(None);
     };
     let path = project::with_ext(fp.into_path().map_err(|e| e.to_string())?, project::SETTINGS_EXT);
-    let ai = state.ai.lock().unwrap().clone();
     let (presets, controllers, library) = {
         let p = state.prefs.lock().unwrap();
         (p.band_presets.clone(), p.controller_profiles.clone(), p.fixture_library.clone())
     };
-    project::write_settings(&path, &ai, include_key, &presets, &controllers, &library)?;
+    project::write_settings(&path, &presets, &controllers, &library)?;
     Ok(Some(path.to_string_lossy().into_owned()))
 }
 
-/// Import settings. AI settings are replaced (keeping the current key if the file has none);
-/// band presets are merged by name.
+/// Import settings: band presets are merged by name, the rest by id.
 #[tauri::command]
 async fn settings_import(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
     let Some(fp) = app
@@ -227,15 +255,6 @@ async fn settings_import(app: AppHandle, state: State<'_, AppState>) -> Result<O
     };
     let f = project::read_settings(&fp.into_path().map_err(|e| e.to_string())?)?;
     let mut summary = vec![];
-    if let Some(mut ai) = f.ai {
-        let mut cur = state.ai.lock().unwrap();
-        if ai.api_key.is_empty() {
-            ai.api_key = cur.api_key.clone();
-        }
-        *cur = ai;
-        write_json(&ai_path(&state.dir), &*cur)?;
-        summary.push("AI settings".to_string());
-    }
     if !f.band_presets.is_empty() {
         let mut p = state.prefs.lock().unwrap();
         for b in &f.band_presets {
@@ -451,6 +470,12 @@ fn parse_fixture_file(text: String) -> Result<Vec<Profile>, String> {
 }
 
 /// Check a plan built without AI (setup templates) the same way AI plans are checked.
+/// The plan format and this rig, for a client that writes its own plans (MCP).
+#[tauri::command]
+fn design_guide(show: Show) -> serde_json::Value {
+    designer::guide(&show)
+}
+
 #[tauri::command]
 fn design_check(show: Show, plan: serde_json::Value) -> designer::DesignResult {
     let (plan, warnings) = designer::sanitize(&show, &plan);
@@ -579,41 +604,6 @@ fn browse_fixture(state: State<AppState>, fixture: Option<String>) {
 fn generate_default_looks(mut profile: Profile, per_range: usize) -> Profile {
     profile.generate_default_looks(per_range);
     profile
-}
-
-#[tauri::command]
-fn get_ai_settings(state: State<AppState>) -> AiSettings {
-    state.ai.lock().unwrap().clone()
-}
-
-#[tauri::command]
-fn save_ai_settings(state: State<AppState>, settings: AiSettings) -> Result<(), String> {
-    *state.ai.lock().unwrap() = settings.clone();
-    write_json(&ai_path(&state.dir), &settings)
-}
-
-#[tauri::command]
-async fn ai_test(state: State<'_, AppState>) -> Result<String, String> {
-    let s = state.ai.lock().unwrap().clone();
-    ai::test(&s).await
-}
-
-#[tauri::command]
-async fn ai_design(state: State<'_, AppState>, show: Show, request: designer::DesignRequest) -> Result<designer::DesignResult, String> {
-    let s = state.ai.lock().unwrap().clone();
-    designer::design(&s, &show, &request).await
-}
-
-#[tauri::command]
-async fn ai_autopilot(state: State<'_, AppState>, show: Show, request: designer::AutopilotRequest) -> Result<designer::AutopilotPlan, String> {
-    let s = state.ai.lock().unwrap().clone();
-    designer::suggest_autopilot(&s, &show, &request).await
-}
-
-#[tauri::command]
-async fn ai_interpret(state: State<'_, AppState>, input: String, instruction: String) -> Result<Profile, String> {
-    let s = state.ai.lock().unwrap().clone();
-    ai::interpret(&s, &input, &instruction).await
 }
 
 fn default_show() -> Show {
@@ -764,10 +754,8 @@ pub fn run() {
                 }),
             };
             show.migrate();
-            let ai: AiSettings = std::fs::read(ai_path(&dir))
-                .ok()
-                .and_then(|b| serde_json::from_slice(&b).ok())
-                .unwrap_or_default();
+            // Older versions kept an AI provider's API key here; nothing uses it now.
+            let _ = std::fs::remove_file(dir.join("ai.json"));
             let prefs: Prefs = std::fs::read(prefs_path(&dir))
                 .ok()
                 .and_then(|b| serde_json::from_slice(&b).ok())
@@ -824,17 +812,22 @@ pub fn run() {
                     })
                     .unwrap();
             }
+            let mcp = mcp::Mcp::new(app.handle().clone(), dir.join("mcp.json"));
+            {
+                let mcp = mcp.clone();
+                tauri::async_runtime::spawn(async move { mcp.restart().await });
+            }
             app.manage(AppState {
                 engine,
                 audio,
                 rehearsal,
-                ai: Mutex::new(ai),
                 prefs: Mutex::new(prefs),
                 zigbee: zb,
                 midi,
                 controls,
                 autopilot: pilot,
                 control_tx: Mutex::new(control_tx),
+                mcp,
                 dir,
             });
             Ok(())
@@ -857,11 +850,6 @@ pub fn run() {
             preview_look,
             browse_fixture,
             clear_previews,
-            get_ai_settings,
-            save_ai_settings,
-            ai_test,
-            ai_interpret,
-            ai_design,
             project_info,
             project_new,
             project_open,
@@ -873,6 +861,12 @@ pub fn run() {
             get_controller_profiles,
             save_controller_profiles,
             design_check,
+            design_guide,
+            project_backup,
+            mcp_status,
+            mcp_set,
+            mcp_ready,
+            mcp_reply,
             get_fixture_library,
             save_fixture_library,
             fixture_export,
@@ -898,8 +892,7 @@ pub fn run() {
             autopilot_energy,
             route_test,
             autopilot_force,
-            autopilot_status,
-            ai_autopilot
+            autopilot_status
         ])
         .run(tauri::generate_context!())
         .expect("error while running LightDeck");

@@ -3,6 +3,7 @@
   import ConfirmButton from "../components/ConfirmButton.svelte";
   import GroupsPanel from "../components/GroupsPanel.svelte";
   import { app, uid, profileOf, modeChannels, capabilityAt, setManual, clearManual, footprint } from "../lib/store.svelte";
+  import { freeAddress, patchConflicts, removeFixture as dropFixture } from "../lib/edit";
   import type { ChannelDef, Fixture, Limit, ZigbeeStatus } from "../lib/types";
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
@@ -20,33 +21,19 @@
     const p = show.profiles[0];
     if (!p) { app.view = "library"; return; }
     const out = show.outputs[0]?.id ?? "";
-    const used = show.fixtures.filter((f) => f.output_id === out).map((f) => f.address + footprint(f));
     const f: Fixture = {
       id: uid("fx"), name: `${p.model} ${show.fixtures.length + 1}`, profile_id: p.id, mode: p.modes[0]?.name ?? "",
-      output_id: out, address: Math.max(1, ...used), room_id: show.active_room, x: 1, y: 1, z: 2, rotation: 90, enabled: true, zigbee_device: null, limits: {},
+      output_id: out, address: freeAddress(show, out, p.modes[0]?.channels.length ?? 0) ?? 1, room_id: show.active_room, x: 1, y: 1, z: 2, rotation: 90, enabled: true, zigbee_device: null, limits: {},
     };
     show.fixtures.push(f);
     selected = f.id;
   }
   function removeFixture(f: Fixture) {
     clearManual(f.id);
-    show.fixtures.splice(show.fixtures.indexOf(f), 1);
-    show.routes.forEach((r) => (r.fixtures = r.fixtures.filter((id) => id !== f.id)));
-    show.groups.forEach((g) => (g.fixtures = g.fixtures.filter((id) => id !== f.id)));
+    dropFixture(show, f.id);
     selected = show.fixtures[0]?.id ?? null;
   }
-
-  function conflicts(f: Fixture) {
-    if (f.zigbee_device !== null) {
-      const dup = show.fixtures.find((o) => o.id !== f.id && o.zigbee_device === f.zigbee_device && f.zigbee_device);
-      return [...(f.zigbee_device ? [] : ["no Zigbee device chosen"]), ...(dup ? [`same device as ${dup.name}`] : [])];
-    }
-    const a0 = f.address, a1 = f.address + footprint(f) - 1;
-    const hits = show.fixtures.filter((o) => o.id !== f.id && o.zigbee_device === null && o.output_id === f.output_id &&
-      o.address <= a1 && o.address + footprint(o) - 1 >= a0);
-    const over = a1 > 512;
-    return [...hits.map((h) => `overlaps ${h.name}`), ...(over ? ["runs past 512"] : [])];
-  }
+  const conflicts = (f: Fixture) => patchConflicts(show, f);
 
   /** Group channels by head (projector); channels in no head are "Shared". */
   function sections(f: Fixture) {

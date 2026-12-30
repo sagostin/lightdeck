@@ -232,6 +232,14 @@ export function buildScenes(show: Show, scenes: SceneSpec[], opts: BuildOptions)
       : u.target === "a" ? rig.a : u.target === "b" ? rig.b : rig.all;
     return t.groups.length || t.fixtures.length ? t : null;
   };
+  /** The focus point to centre on: positions are per room, so for lights that are all in other
+   *  rooms it's one of theirs. */
+  const focusFor = (t: Target) => {
+    const rooms = new Set(show.fixtures.filter((f) => t.fixtures.includes(f.id) || show.groups.some((g) => t.groups.includes(g.id) && g.fixtures.includes(f.id))).map((f) => f.room_id));
+    const home = show.rooms.find((r) => r.focus.some((f) => f.id === rig.focus));
+    const others = show.rooms.filter((r) => rooms.has(r.id));
+    return !home || !others.length || rooms.has(home.id) ? rig.focus : others.length === 1 ? others[0].focus[0]?.id ?? "" : "";
+  };
   const isHit = (src: string) => !["energy", "level", "phase"].includes(src) && !src.endsWith(".level");
 
   const routes: Route[] = [];
@@ -248,7 +256,7 @@ export function buildScenes(show: Show, scenes: SceneSpec[], opts: BuildOptions)
       const target = resolveTarget(u, d.needs);
       if (!target || !available(rig, d.needs)) { skipped.push(`${scene.name}: ${d.name} (no ${d.needs === "glow" ? "colour fixtures" : d.needs === "laser" ? "lasers with saved looks" : "fog machine"} to drive)`); continue; }
       const s = u.speed;
-      const focus = d.focus ? rig.focus : "";
+      const focus = d.focus ? focusFor(target) : "";
       const src = d.sound ? sound(u.sound ?? d.sound.default, d.sound.kind) : d.needs === "fog" ? "bar" : "beat";
       let action: RouteAction;
       const extra: Partial<Route> = {};

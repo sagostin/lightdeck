@@ -3,7 +3,6 @@
   import { app, isDirty, newProject, openProject, saveProject, toast } from "../lib/store.svelte";
 
   let open = $state(false);
-  let includeKey = $state(false);
   // When there are unsaved changes, New/Open need a second click.
   let armed = $state<string | null>(null);
   const dirty = $derived(app.show ? isDirty() : false);
@@ -17,8 +16,8 @@
   async function exportSettings() {
     open = false;
     try {
-      const p = await invoke<string | null>("settings_export", { includeKey });
-      if (p) toast(`Settings exported${includeKey ? " (with API key)" : ""}`);
+      const p = await invoke<string | null>("settings_export");
+      if (p) toast("Settings exported");
     } catch (e) { toast(String(e)); }
   }
   async function importSettings() {
@@ -66,9 +65,8 @@
         {/each}
       {/if}
       <div class="sep"></div>
-      <div class="hdr">App settings (AI provider, band presets)</div>
+      <div class="hdr">App settings (band presets, controllers, library)</div>
       <button onclick={exportSettings}>Export settings…</button>
-      <label class="chk"><input type="checkbox" bind:checked={includeKey} /> Include API key in export</label>
       <button onclick={importSettings}>Import settings…</button>
     </div>
   {/if}
@@ -89,5 +87,4 @@
   .menu button.warn { background: var(--danger); color: #fff; }
   .sep { height: 1px; background: var(--line); margin: 4px 2px; }
   .hdr { font-size: 11px; color: var(--faint); padding: 4px 10px 2px; }
-  .chk { display: flex; gap: 6px; align-items: center; padding: 2px 10px 6px; font-size: 12px; }
 </style>

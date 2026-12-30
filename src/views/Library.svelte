@@ -1,5 +1,7 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
+  import AskClient from "../components/AskClient.svelte";
+  import { PROMPTS } from "../lib/mcp/prompts";
   import Tags from "../components/Tags.svelte";
   import PatternBrowser from "../components/PatternBrowser.svelte";
   import LookManager from "../components/LookManager.svelte";
@@ -126,30 +128,8 @@
     selectedId = show.profiles[0]?.id ?? null;
   }
 
-  // ----- AI -----
-  let aiOpen = $state(false);
-  let aiInput = $state("");
-  let aiInstruction = $state("Convert this into a LightDeck profile.");
-  let aiBusy = $state(false);
-  let aiResult = $state<Profile | null>(null);
-  let aiError = $state("");
-  async function aiRun(input = aiInput, instruction = aiInstruction) {
-    aiBusy = true; aiError = ""; aiResult = null;
-    try { aiResult = await invoke<Profile>("ai_interpret", { input, instruction }); }
-    catch (e) { aiError = String(e); }
-    aiBusy = false;
-  }
-  function aiRetag() {
-    if (!sel) return;
-    aiOpen = true;
-    aiInput = JSON.stringify($state.snapshot(sel), null, 1);
-    aiInstruction = "Review this existing LightDeck profile. Keep every channel key, mode and value range exactly as they are, but improve groups and capability tags (especially blocked, off, static/dynamic and large_projection). Keep the existing values arrays unchanged.";
-    aiRun();
-  }
-  async function aiFile(e: Event) {
-    const f = (e.target as HTMLInputElement).files?.[0];
-    if (f) aiInput = await f.text();
-  }
+  /** Which ready-made AI request is showing. */
+  let ask = $state<"" | "chart" | "retag">("");
 
   function sortCaps(chKey: string) {
     const ch = sel?.channels.find((c) => c.key === chKey);
@@ -174,7 +154,7 @@
       {/each}
       <label class="file"><input type="file" accept=".qxf,.xml" multiple onchange={importFiles} />Import QLC+ .qxf</label>
       <label class="file"><input type="file" accept=".lightdeck-fixture,.json,.lightdeck,.lightdeck-settings" onchange={(e) => importFixtureFile(e, "project")} />Import LightDeck fixture</label>
-      <button onclick={() => (aiOpen = !aiOpen)} class:on={aiOpen}>✦ Interpret with AI</button>
+      <button onclick={() => (ask = ask === "chart" ? "" : "chart")} class:on={ask === "chart"}>✦ From a manual with AI</button>
     {:else}
       {#each library as p}
         <button class="item" class:on={p.id === libSelId} onclick={() => (libSelId = p.id)}>
@@ -228,25 +208,10 @@
         </div>
       {/if}
     {:else}
-    {#if aiOpen}
-      <div class="panel col">
-        <div class="row"><h2 class="grow">Interpret with AI</h2><button class="ghost" onclick={() => (app.view = "ai")}>AI settings</button></div>
-        <span class="muted small">Paste a manual's DMX chart, an Open Fixture Library JSON, a QLC+ file or anything else. The reply is converted into LightDeck's format for you to review.</span>
-        <textarea rows="6" bind:value={aiInput} placeholder="CH1: 0-9 off, 10-255 dimmer…"></textarea>
-        <div class="row">
-          <label class="file"><input type="file" onchange={aiFile} />Load text file</label>
-          <input class="grow" bind:value={aiInstruction} />
-          <button class="primary" disabled={aiBusy || !aiInput.trim()} onclick={() => aiRun()}>{aiBusy ? "Working…" : "Interpret"}</button>
-        </div>
-        {#if aiError}<div class="err">{aiError}</div>{/if}
-        {#if aiResult}
-          <div class="row panel result">
-            <span class="grow">{aiResult.manufacturer} {aiResult.model} · {aiResult.kind} · {aiResult.channels.length} channels · {aiResult.modes.length} mode(s)</span>
-            <button onclick={() => { addProfile(aiResult!); aiResult = null; }}>Add as new type</button>
-            {#if sel}<button class="primary" onclick={() => { const r = aiResult!; r.id = sel!.id; addProfile(r, true); aiResult = null; }}>Replace {sel.model}</button>{/if}
-          </div>
-        {/if}
-      </div>
+    {#if ask === "chart"}
+      <div class="panel"><AskClient title="Add a fixture from its manual" prompt={PROMPTS.chart} note="Your AI client reads the DMX chart and adds the fixture type here. A photo or PDF of the manual works too." /></div>
+    {:else if ask === "retag" && sel}
+      <div class="panel"><AskClient title="Improve {sel.model} with AI" prompt={PROMPTS.retag(`${sel.manufacturer} ${sel.model}`.trim())} note="Your AI client checks the channel types and tags. It can't remove channels, ranges or blocked tags." /></div>
     {/if}
 
     {#if sel}
@@ -260,7 +225,7 @@
               <input type="number" min="0" max="170" step="1" placeholder={String(defaultBeam(sel.kind))}
                 value={sel.beam_deg || ""} oninput={(e) => (sel!.beam_deg = +e.currentTarget.value || 0)} />°</label>
           {/if}
-          <button onclick={aiRetag}>✦ AI tag</button>
+          <button onclick={() => (ask = ask === "retag" ? "" : "retag")} class:on={ask === "retag"} title="Get a prompt for your AI client to improve the channel types and tags">✦ Improve</button>
           <button onclick={() => exportFile([sel], sel.model)}>Export…</button>
           <ConfirmButton class="danger" onconfirm={() => removeProfile(sel)}>Delete</ConfirmButton>
         </div>
@@ -334,7 +299,7 @@
         </div>
       {/if}
     {:else}
-      <div class="empty panel">Import a QLC+ fixture, add one from the Library, or interpret one with AI to get started.</div>
+      <div class="empty panel">Import a QLC+ fixture, add one from the Library, or have your AI client make one from its manual, to get started.</div>
     {/if}
     {/if}
   </div>
@@ -361,5 +326,4 @@
   .lib-dot.diff { color: var(--warn, #f2b54a); }
   .libstat { border-top: 1px solid var(--line); padding-top: 6px; }
   .conflict { border-color: var(--warn); align-items: center; }
-  .result { background: var(--accent-bg); border-color: #7c5cff55; }
 </style>

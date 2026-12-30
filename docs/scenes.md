@@ -4,7 +4,7 @@ The **Scenes** screen is where a show's scenes are made, edited and played:
 
 - **The autopilot bar** (top): switch the autopilot on, see which part of the track it hears, and hold a section by hand.
 - **Your scenes** (left): click one to edit it; **Recall** plays it and **Stop** takes it off.
-- **The selected scene** (right): its pads and autopilot tags, the blocks it's built from, and the rig in that scene. The same space shows **+ From template or AI…** and the autopilot **Settings**.
+- **The selected scene** (right): its pads and autopilot tags, the blocks it's built from, and the rig in that scene. The same space shows **+ From a template…**, **✦ With AI…** and the autopilot **Settings**.
 
 A scene is a **state of the whole rig** that one press switches to: every group in a look, with the routes you want running on top. For example, *Node mode*: pars on node hop to the kick with the wash routes off, lasers on a look tagged "node" with their rotation route on, fog off. Recall it from here, Live, or a pad or key, and every fixture changes together.
 
@@ -28,10 +28,10 @@ Looks and set values sit **underneath** the routes. Routes still play on top (a 
 ## Making scenes
 
 - **+ New scene** starts a scene with one block (Colour hits). Set looks and routes for the rig, **Capture**, or add blocks.
-- **+ From template or AI… → From a template** builds several scenes at once (below) for you to review and add. Template scenes are block scenes, so you edit them afterwards like any other.
-- **+ From template or AI… → Ask the AI → New scenes** writes scenes from a description (below).
+- **+ From a template…** builds several scenes at once (below) for you to review and add. Template scenes are block scenes, so you edit them afterwards like any other.
+- **✦ With AI…** has your AI client make them from a description ([below](#with-ai)).
 
-Scenes made by an AI design, or older shows, switch routes rather than having blocks. **Add blocks** on their page lets you build more for them.
+Scenes in older shows, and some made by an AI client, switch routes rather than having blocks. **Add blocks** on their page lets you build more for them.
 
 **Duplicate** copies a scene to try a variation. The copy has its own blocks and routes, so editing it doesn't change the original. It starts with no pads and no autopilot tags, so the autopilot won't play it until you tag it.
 
@@ -95,7 +95,7 @@ For laser looks, tick **follow the section** on a Laser looks block (or on a [Lo
 
 So one *Main* scene can carry a whole track: colour hits all the time, sparkle in the groove, energy-following brightness in the build, strobe and peak lasers in the drop. You can still have separate scenes and let the autopilot switch between them, or mix the two.
 
-Under the hood a block with per-section changes becomes one route per changed section plus one for the rest, and each route runs only in its sections. Routes you make on the Routes screen can be limited to sections the same way, and AI designs use this too.
+Under the hood a block with per-section changes becomes one route per changed section plus one for the rest, and each route runs only in its sections. Routes you make on the Routes screen can be limited to sections the same way, and AI clients use this too.
 
 ### Fades
 
@@ -122,7 +122,7 @@ The detection can miss a drop, or you may want the drop look early. **Hold a sec
 
 The autopilot plays your scenes for you. It switches to a scene tagged for the section it hears, on the bar, or straight away for a drop.
 
-1. **Tag scenes**: on each scene, pick the sections under **Autopilot plays it in**. A scene can have several; untagged scenes are never picked (good for a blackout or test scene). Templates and AI designs come tagged. **Guess untagged scenes** (in Settings) tags them from their names ("Drop", "Chill", "Build up"…) or, failing that, from what they switch on.
+1. **Tag scenes**: on each scene, pick the sections under **Autopilot plays it in**. A scene can have several; untagged scenes are never picked (good for a blackout or test scene). Template scenes come tagged. **Guess untagged scenes** (in Settings) tags them from their names ("Drop", "Chill", "Build up"…) or, failing that, from what they switch on.
 2. **Switch it on** with **Off/On** on the autopilot bar, the switch next to the scenes on Live, or a pad or key with the *Autopilot on/off* action.
 
 The bar shows what it hears, a loudness meter, the last 32 bars coloured by section, the scene playing and for how many bars, and why it last switched. Recall any scene yourself and the autopilot follows you, then pauses for a while (**resume** ends the pause early). It doesn't switch during silence.
@@ -180,7 +180,9 @@ If the next track is quieter and mixed differently, it can sound like a breakdow
 
 ## Templates
 
-**+ From template or AI… → From a template**, pick a template and optionally a genre, then **Build scenes**.
+Click **+ From a template…**, pick a template and optionally a genre, then **Build scenes**.
+
+![Adding scenes from a template: the template and genre, and the scenes it proposes for review](images/scenes-add.png)
 
 | Template | Scenes | Autopilot tags |
 |---|---|---|
@@ -197,43 +199,31 @@ Templates read the rig:
 - **Focus points** make waves and colour hits ripple out from the first focus point.
 - **Genre** picks the palettes and, if you keep it in the review, the detection tuning. Drum & bass gets a slower strobe, and Ambient removes strobe entirely.
 
-## Asking the AI
+### Reviewing and adding
 
-**+ From template or AI… → Ask the AI** has two jobs. Both need an AI provider (set one up on the **AI** screen).
+Templates show what they'll add, with a checkbox per item; clicking a section heading ticks or unticks the whole section. LightDeck checks every reference first: unknown fixtures, groups and palettes are fixed or removed, routes that wouldn't reach any fixture are skipped, and anything fixed or skipped is listed.
 
-![Asking the AI for new scenes: a brief, a genre, and the proposed scenes for review](images/scenes-add.png)
+**Add to show** adds what's ticked and opens the first new scene. Only the starting scene's routes are on. **Replace scenes from earlier templates and AI clients** first removes the routes, scenes and controls they added, including ones you've changed since; it's off unless you tick it. What you made yourself is never removed. **Undo apply** puts the show back as it was before the last **Add to show**.
 
-- **New scenes**: describe the night and pick a genre. The AI proposes detection tuning, palettes, routes grouped into scenes, and the scenes, tagged for the autopilot and using per-section routes where it suits (strobe only on drops, say).
-- **Set up the autopilot**: the AI looks at what each of your scenes switches on and suggests scene tags, when to switch, and limits per section. You see the changes and **Apply** them; **Undo suggestion** puts things back.
+After adding scenes, map your controller with [Controller setup](control.md#controller-setup) on the Control screen: it maps what the show actually has, so a rig without a fog machine gets no fog pad.
 
-## What the AI knows about your rig
+## With AI
 
-The AI receives a description of the show and never the audio:
+Your own [AI client](mcp.md), such as Claude Code or opencode, can make scenes and set up the autopilot. Connect it once, then click **✦ With AI…**, copy a prompt, fill in the brackets and paste it into the client.
 
-- Fixtures with their channel types and positions, fixture groups, rooms and focus points.
-- Each fixture type's saved looks: tags, look sets and your rated looks.
-- Detection bands, palettes, and existing routes, presets and controls.
+- **New scenes**: describe the night and the music. It makes scenes from blocks, or from routes of their own where blocks aren't enough, and tags them for the autopilot.
+- **Autopilot**: it looks at what each scene switches on, tags it with the sections it suits, and sets when to switch and what's allowed in each section.
 
-The better that information is, the better the design. Before generating:
+Changes go straight into the show, and you can undo them on the **AI** screen. The better the show describes your rig, the better the result:
 
 - **Name your groups** for how you'd talk about them ("Front pars", "Back wash", "Laser").
 - **Add focus points**, such as the dance floor or DJ booth, so effects can ripple out from them.
 - **Tag your laser looks** (`chill`, `peak`, `static`…) in the pattern browser. Look routes pick looks by tag.
-- **Mark blocked values** on fixture types. [Limits](rooms-and-patch.md) still apply to everything the AI makes.
-
-## Reviewing and adding
-
-Templates and AI designs show what they'll add, with a checkbox per item; clicking a section heading ticks or unticks the whole section. LightDeck checks every reference first: unknown fixtures, groups and palettes are fixed or removed, routes that wouldn't reach any fixture are skipped, and anything fixed or skipped is listed.
-
-**Add to show** adds what's ticked and opens the first new scene. Only the starting scene's routes are on. **Replace earlier generated designs** first removes routes and scenes from previous designs (templates or AI). Your own work is never removed. **Undo apply** puts the show back as it was before the last **Add to show**.
-
-To refine an AI design, type a change under it, such as "fewer strobes", "laser only on drops" or "slower warm-up", and click **Refine**. The AI revises it and keeps the parts you didn't mention.
-
-After adding scenes, map your controller with [Controller setup](control.md#controller-setup) on the Control screen: it maps what the show actually has, so a rig without a fog machine gets no fog pad.
+- **Mark blocked values** on fixture types. [Limits](rooms-and-patch.md) still apply to everything it makes.
 
 ## Genre presets
 
-Tuning detection for a genre is on the [Audio](audio.md#tuning-for-a-genre) screen. The genre chosen when adding scenes styles the palettes, and the AI's design, for that music.
+Tuning detection for a genre is on the [Audio](audio.md#tuning-for-a-genre) screen. The genre chosen when adding scenes styles the palettes for that music.
 
 | Genre | BPM | Detection changes |
 |---|---|---|
@@ -249,7 +239,3 @@ Tuning detection for a genre is on the [Audio](audio.md#tuning-for-a-genre) scre
 | Ambient / chill | 60–110 | Low sensitivity overall, slow release |
 
 Each genre is a complete set: every band it uses with all its settings, created if missing. Your other bands, frequency ranges, gains, names and colours are kept unless you choose otherwise. Every value stays editable on the [Audio](audio.md) screen.
-
-## AI cost and privacy
-
-Each generation, refinement or autopilot suggestion is one request to your provider. With Claude models, LightDeck lets the model think before answering and allows up to 32,000 output tokens, so a design costs more than a fixture interpretation. The request contains the show description above, including fixture names and positions. It never contains audio or your API key, which goes only in the request header.

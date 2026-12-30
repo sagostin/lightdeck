@@ -19,10 +19,16 @@ cpal = "0.16"
 rustfft = "6"
 roxmltree = "0.20"
 fastrand = "2"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 tauri-plugin-dialog = "2"
 rumqttc = "0.25.1"
 midir = "0.11.1"
+# The MCP server (mcp.rs).
+tokio = { version = "1", features = ["net", "time", "sync", "macros", "rt"] }
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
+base64 = "0.22"
+getrandom = "0.3"
 symphonia = { version = "0.5", default-features = false, features = ["mp3", "aac", "isomp4", "alac", "flac", "wav", "aiff", "pcm", "adpcm", "ogg", "vorbis"] }
 
 [profile.dev.package."*"]
@@ -31,3 +37,6 @@ opt-level = 2
 # The audio tests analyse minutes of sound.
 [profile.test]
 opt-level = 1
+
+[dev-dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["json"] }

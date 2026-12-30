@@ -1,6 +1,5 @@
 //! Project files (.lightdeck), settings files and app preferences.
 
-use crate::ai::AiSettings;
 use crate::model::{BandDef, ControllerProfile, Profile, Show};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -44,7 +43,6 @@ struct ProjectFile {
 #[serde(default)]
 pub struct SettingsFile {
     pub format: String,
-    pub ai: Option<AiSettings>,
     pub band_presets: Vec<BandDef>,
     pub controller_profiles: Vec<ControllerProfile>,
     pub fixture_library: Vec<Profile>,
@@ -93,17 +91,11 @@ pub fn read_project(path: &Path) -> Result<Show, String> {
 
 pub fn write_settings(
     path: &Path,
-    ai: &AiSettings,
-    include_key: bool,
     presets: &[BandDef],
     controllers: &[ControllerProfile],
     library: &[Profile],
 ) -> Result<(), String> {
-    let mut ai = ai.clone();
-    if !include_key {
-        ai.api_key.clear();
-    }
-    let file = SettingsFile { format: "lightdeck-settings".into(), ai: Some(ai), band_presets: presets.to_vec(), controller_profiles: controllers.to_vec(), fixture_library: library.to_vec() };
+    let file = SettingsFile { format: "lightdeck-settings".into(), band_presets: presets.to_vec(), controller_profiles: controllers.to_vec(), fixture_library: library.to_vec() };
     write_atomic(path, &serde_json::to_vec_pretty(&file).map_err(|e| e.to_string())?)
 }
 
@@ -190,21 +182,22 @@ mod tests {
     }
 
     #[test]
-    fn settings_strip_key() {
+    fn settings_round_trip() {
         let dir = std::env::temp_dir().join(format!("lightdeck-set-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("s.lightdeck-settings");
-        let ai = AiSettings { api_key: "secret".into(), ..Default::default() };
         let ctrl = ControllerProfile {
             id: "c".into(),
             name: "Mine".into(),
             pads: vec![crate::model::ControllerInput { kind: "note".into(), number: 36, label: "Pad 1".into() }],
             ..Default::default()
         };
-        write_settings(&path, &ai, false, &[], &[ctrl.clone()], &[]).unwrap();
+        write_settings(&path, &[], &[ctrl.clone()], &[]).unwrap();
         let back = read_settings(&path).unwrap();
-        assert_eq!(back.ai.unwrap().api_key, "");
         assert_eq!(back.controller_profiles, vec![ctrl], "controller profiles travel with settings");
+        // files from versions with an AI provider still read, and the provider is ignored
+        std::fs::write(&path, r#"{"format":"lightdeck-settings","ai":{"schema":"anthropic","api_key":"secret"},"controller_profiles":[{"id":"c","name":"Mine"}]}"#).unwrap();
+        assert_eq!(read_settings(&path).unwrap().controller_profiles[0].name, "Mine");
         // files from before controller profiles still read
         std::fs::write(&path, r#"{"format":"lightdeck-settings","band_presets":[]}"#).unwrap();
         assert!(read_settings(&path).unwrap().controller_profiles.is_empty());
@@ -265,7 +258,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("lightdeck-lib-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("s.lightdeck-settings");
-        write_settings(&path, &AiSettings::default(), false, &[], &[], &[laser()]).unwrap();
+        write_settings(&path, &[], &[], &[laser()]).unwrap();
         assert_eq!(read_settings(&path).unwrap().fixture_library[0].looks.len(), 1);
         std::fs::remove_dir_all(dir).ok();
     }

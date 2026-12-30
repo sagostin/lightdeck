@@ -1,56 +1,14 @@
-//! AI show designer: describes the rig to the model, asks for a show plan
-//! (palettes, band tuning, routes grouped into scenes, scene presets and MIDI /
-//! keyboard mappings), then checks every reference against the real show so the
-//! plan can be applied as-is. Nothing here changes the show: the UI previews the
-//! plan and applies the parts the user keeps.
+//! Show plans (palettes, band tuning, routes grouped into scenes, scene presets and
+//! MIDI / keyboard mappings), as written by templates and by AI clients over MCP.
+//! `guide` describes the format and the rig to a client; `sanitize` checks every
+//! reference against the real show so a plan can be applied as-is. Nothing here
+//! changes the show: the UI does that.
 
-use crate::ai::{self, AiSettings};
 use crate::engine::{channel_keys, look_chans, resolve_fixtures};
 use crate::model::*;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
-#[serde(default)]
-pub struct GenreHint {
-    pub name: String,
-    pub bpm: [f32; 2],
-    /// How the genre tends to be lit.
-    pub style: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Scope {
-    pub routes: bool,
-    pub presets: bool,
-    pub audio: bool,
-    pub palettes: bool,
-    pub controls: bool,
-}
-
-impl Default for Scope {
-    fn default() -> Self {
-        Self { routes: true, presets: true, audio: true, palettes: true, controls: true }
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
-#[serde(default)]
-pub struct DesignRequest {
-    pub prompt: String,
-    pub genre: Option<GenreHint>,
-    pub scope: Scope,
-    /// MIDI controller model ("Akai APC mini mk2"), or empty for none.
-    pub controller: String,
-    /// MIDI channel the controller sends on (1-16; 0 = any).
-    pub midi_channel: u8,
-    /// Also map computer-keyboard keys.
-    pub keyboard: bool,
-    /// A plan to refine (the user's prompt then says what to change).
-    pub previous: Option<Value>,
-}
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(default)]
@@ -116,210 +74,9 @@ Reply shape:
  "sensitivity": number or null, "bands": [...], "palettes": [...], "routes": [...], "presets": [...], "controls": [...]}
 Leave out (empty array) any section you were not asked for."##;
 
-/// The user message: the rig, what to generate, and the brief.
-pub fn build_user(show: &Show, req: &DesignRequest) -> String {
-    let mut user = String::new();
-    user.push_str("RIG\n");
-    user.push_str(&serde_json::to_string(&rig_context(show)).unwrap_or_default());
-    user.push_str("\n\nWHAT TO GENERATE\n");
-    let s = &req.scope;
-    for (on, what) in [
-        (s.audio, "bands + sensitivity: tune detection for the music"),
-        (s.palettes, "palettes"),
-        (s.routes, "routes grouped into scenes"),
-        (s.presets, "scene presets that switch the routes"),
-        (s.controls, "controls (MIDI and/or keyboard mappings)"),
-    ] {
-        user.push_str(&format!("- {what}: {}\n", if on { "yes" } else { "no (empty array)" }));
-    }
-    if let Some(g) = &req.genre {
-        user.push_str(&format!("\nGENRE: {} ({:.0}-{:.0} BPM). Typical lighting: {}\n", g.name, g.bpm[0], g.bpm[1], g.style));
-    }
-    if s.controls {
-        if req.controller.trim().is_empty() {
-            user.push_str("\nMIDI CONTROLLER: none named");
-        } else {
-            user.push_str(&format!("\nMIDI CONTROLLER: {}", req.controller.trim()));
-        }
-        user.push_str(&format!(
-            ", channel {}\nKEYBOARD KEYS: {}\n",
-            if req.midi_channel == 0 { "any".to_string() } else { req.midi_channel.to_string() },
-            if req.keyboard { "also map number keys / letters (avoid \"b\", it is blackout)" } else { "no" }
-        ));
-    }
-    if let Some(prev) = &req.previous {
-        user.push_str("\nPREVIOUS PLAN (revise it as the brief asks; keep what isn't mentioned)\n");
-        user.push_str(&serde_json::to_string(prev).unwrap_or_default());
-        user.push('\n');
-    }
-    user.push_str("\nBRIEF\n");
-    user.push_str(if req.prompt.trim().is_empty() { "Design a complete, varied show for this rig." } else { req.prompt.trim() });
-    user
-}
-
-pub async fn design(settings: &AiSettings, show: &Show, req: &DesignRequest) -> Result<DesignResult, String> {
-    let s = &req.scope;
-    let user = build_user(show, req);
-    let text = ai::complete_long(settings, SYSTEM, &user).await?;
-    let mut raw: Value = ai::extract_json(&text)
-        .and_then(|j| serde_json::from_str(j).ok())
-        .ok_or("The model reply did not contain a valid JSON plan")?;
-    restrict(&mut raw, s);
-    let (plan, warnings) = sanitize(show, &raw);
-    Ok(DesignResult { plan, warnings })
-}
-
-// ---------- autopilot suggestions ----------
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
-#[serde(default)]
-pub struct AutopilotRequest {
-    /// Anything about the night ("long builds, keep the strobe for the big drops").
-    pub prompt: String,
-    pub genre: Option<GenreHint>,
-}
-
-/// Sections per scene and switching settings, checked against the show.
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
-pub struct AutopilotPlan {
-    /// Scene id -> sections. Scenes not listed keep theirs.
-    pub sections: BTreeMap<String, Vec<String>>,
-    pub settings: AutopilotSettings,
-    pub notes: String,
-    pub warnings: Vec<String>,
-}
-
-const AUTOPILOT_SYSTEM: &str = r##"You set up the AUTOPILOT of LightDeck, an audio-reactive lighting controller. Once per bar the autopilot decides which part of the track is playing and switches to a scene tagged for it:
-- "breakdown": quiet part, kick gone (intros, outros, breakdowns)
-- "groove": the steady main part with a kick
-- "build": loudness rising towards a drop (risers, snare rolls)
-- "drop": the loudest part with a full kick
-You receive the show's scenes, with the routes each one switches on (name, action, sound source), and a brief. Decide which sections each scene suits from what it does: slow fades, waves and sparse twinkles suit breakdowns; steady palette steps and colour hits suit grooves; energy-following brightness, rising strobe and faster waves suit builds; kick-driven flashes, strobe, laser peak looks and fog suit drops. A scene may suit several sections; leave a scene out of every section (empty list) if it shouldn't play by itself, e.g. a blackout or test scene. Try to cover all four sections.
-Also choose the switching settings:
-- min_bars (1-64): bars to stay on a scene before changing it. Faster music and shorter phrases: lower.
-- max_bars (0-256): change to another scene for the same section after this many bars (0 = never). Usually 16-64.
-- drop_bars (1-min_bars): a drop may replace the scene after this many bars, even before min_bars.
-- pause_s (0-600): after the DJ picks a scene by hand, wait this long before switching again.
-- rules: limits per section that apply to whatever plays, e.g. {"breakdown": {"brightness": 0.6, "strobe": false, "fog": false}}. brightness 0.1-1 caps brightness like a master fader; strobe/fog false stop strobe routes / route-driven fog. Only add rules the brief or the genre calls for; {} for none.
-Reply with ONE JSON object, no prose, no code fences:
-{"scenes": [{"id": scene id, "sections": [...]}], "min_bars": n, "max_bars": n, "drop_bars": n, "pause_s": n, "rules": {...}, "notes": 1-3 sentences on how the autopilot will play this show}"##;
-
-pub fn autopilot_user(show: &Show, req: &AutopilotRequest) -> String {
-    let scenes: Vec<Value> = show
-        .presets
-        .iter()
-        .map(|p| {
-            let on: Vec<Value> = show
-                .routes
-                .iter()
-                .filter(|r| p.routes.get(&r.id) == Some(&true))
-                .map(|r| json!({"name": r.name, "action": serde_json::to_value(&r.action).ok().and_then(|v| v.get("type").cloned()), "source": r.source}))
-                .collect();
-            json!({"id": p.id, "name": p.name, "sections": p.sections, "routes_on": on, "fixed_channel_values": p.values.len()})
-        })
-        .collect();
-    let mut u = format!("SCENES\n{}\n\nCURRENT SETTINGS\n{}\n", serde_json::to_string(&scenes).unwrap_or_default(), serde_json::to_string(&show.autopilot).unwrap_or_default());
-    if let Some(g) = &req.genre {
-        u.push_str(&format!("\nGENRE: {} ({:.0}-{:.0} BPM). {}\n", g.name, g.bpm[0], g.bpm[1], g.style));
-    }
-    if !req.prompt.trim().is_empty() {
-        u.push_str(&format!("\nBRIEF\n{}\n", req.prompt.trim()));
-    }
-    u
-}
-
-/// Check a reply: known scenes only, known sections only, numbers in range.
-pub fn check_autopilot(show: &Show, raw: &Value) -> AutopilotPlan {
-    let mut out = AutopilotPlan { settings: show.autopilot.clone(), ..Default::default() };
-    for v in raw.get("scenes").and_then(|v| v.as_array()).into_iter().flatten() {
-        let id = v.get("id").and_then(|x| x.as_str()).unwrap_or_default();
-        let Some(p) = show.presets.iter().find(|p| p.id == id || p.name == id) else {
-            out.warnings.push(format!("Ignored unknown scene \"{id}\""));
-            continue;
-        };
-        let asked: Vec<String> = v.get("sections").and_then(|x| x.as_array()).into_iter().flatten().filter_map(|x| x.as_str().map(String::from)).collect();
-        let clean = clean_sections(&asked);
-        if clean.len() < asked.len() {
-            out.warnings.push(format!("{}: ignored unknown sections", p.name));
-        }
-        out.sections.insert(p.id.clone(), clean);
-    }
-    let num = |k: &str| raw.get(k).and_then(|x| x.as_f64()).map(|x| x.round().max(0.0) as u32);
-    let st = &mut out.settings;
-    if let Some(n) = num("min_bars") {
-        st.min_bars = n.clamp(1, 64);
-    }
-    if let Some(n) = num("max_bars") {
-        st.max_bars = n.min(256);
-    }
-    if let Some(n) = num("drop_bars") {
-        st.drop_bars = n;
-    }
-    if let Some(n) = num("pause_s") {
-        st.pause_s = n.min(600);
-    }
-    st.drop_bars = st.drop_bars.clamp(1, st.min_bars);
-    if st.max_bars > 0 && st.max_bars < st.min_bars {
-        st.max_bars = st.min_bars;
-    }
-    if let Some(rules) = raw.get("rules").and_then(|r| r.as_object()) {
-        st.rules.clear();
-        for (sec, v) in rules {
-            let Some(sec) = SECTIONS.iter().find(|x| x.eq_ignore_ascii_case(sec)) else {
-                out.warnings.push(format!("Ignored limits for unknown section \"{sec}\""));
-                continue;
-            };
-            let d = SectionRule::default();
-            let rule = SectionRule {
-                brightness: v.get("brightness").and_then(|x| x.as_f64()).map(|x| (x as f32).clamp(0.1, 1.0)).unwrap_or(d.brightness),
-                strobe: v.get("strobe").and_then(|x| x.as_bool()).unwrap_or(d.strobe),
-                fog: v.get("fog").and_then(|x| x.as_bool()).unwrap_or(d.fog),
-            };
-            if rule != d {
-                st.rules.insert(sec.to_string(), rule);
-            }
-        }
-    }
-    out.notes = raw.get("notes").and_then(|x| x.as_str()).unwrap_or_default().to_string();
-    let covered: HashSet<&str> = out.sections.values().flatten().map(|s| s.as_str()).chain(
-        show.presets.iter().filter(|p| !out.sections.contains_key(&p.id)).flat_map(|p| p.sections.iter().map(|s| s.as_str())),
-    ).collect();
-    let missing: Vec<&str> = SECTIONS.iter().copied().filter(|s| !covered.contains(s)).collect();
-    if !missing.is_empty() {
-        out.warnings.push(format!("No scene for: {} (the autopilot falls back to the nearest section)", missing.join(", ")));
-    }
-    out
-}
-
-pub async fn suggest_autopilot(settings: &AiSettings, show: &Show, req: &AutopilotRequest) -> Result<AutopilotPlan, String> {
-    if show.presets.is_empty() {
-        return Err("Make some scenes first: the autopilot switches between scenes".into());
-    }
-    let text = ai::complete_long(settings, AUTOPILOT_SYSTEM, &autopilot_user(show, req)).await?;
-    let raw: Value = ai::extract_json(&text)
-        .and_then(|j| serde_json::from_str(j).ok())
-        .ok_or("The model reply did not contain valid JSON")?;
-    Ok(check_autopilot(show, &raw))
-}
-
-/// Drop the parts of a raw reply that weren't asked for, before checking it, so
-/// nothing kept can point at something that was dropped.
-pub fn restrict(raw: &mut Value, s: &Scope) {
-    for (on, keys) in [
-        (s.audio, &["bands", "sensitivity"][..]),
-        (s.palettes, &["palettes"][..]),
-        (s.routes, &["routes"][..]),
-        (s.presets, &["presets"][..]),
-        (s.controls, &["controls"][..]),
-    ] {
-        if !on {
-            if let Some(o) = raw.as_object_mut() {
-                for k in keys {
-                    o.remove(*k);
-                }
-            }
-        }
-    }
+/// What a client needs to write a plan: the format, and what it can use.
+pub fn guide(show: &Show) -> Value {
+    json!({"format": SYSTEM, "rig": rig_context(show)})
 }
 
 /// A compact description of the rig for the prompt.
@@ -472,7 +229,7 @@ pub fn sanitize(show: &Show, raw: &Value) -> (Plan, Vec<String>) {
     let mut warn = Vec::new();
     let mut id = new_ids();
     let mut plan = Plan {
-        title: raw["title"].as_str().unwrap_or("AI design").chars().take(60).collect(),
+        title: raw["title"].as_str().unwrap_or("Show plan").chars().take(60).collect(),
         summary: raw["summary"].as_str().unwrap_or_default().to_string(),
         sensitivity: raw["sensitivity"].as_f64().map(|v| (v as f32).clamp(0.0, 1.0)),
         ..Default::default()
@@ -1090,36 +847,6 @@ mod tests {
     }
 
     #[test]
-    fn autopilot_suggestions_are_checked() {
-        let mut show = Show::default();
-        for (id, name) in [("p1", "Chill"), ("p2", "Drop"), ("p3", "Test")] {
-            show.presets.push(Preset { id: id.into(), name: name.into(), sections: vec!["groove".into()], ..Default::default() });
-        }
-        let raw = json!({
-            "scenes": [{"id": "p1", "sections": ["Breakdown", "groove", "chorus"]}, {"id": "Drop", "sections": ["drop", "build"]}, {"id": "nope", "sections": ["drop"]}],
-            "min_bars": 300, "max_bars": 4, "drop_bars": 99, "pause_s": 30.4, "notes": "Plays itself."
-        });
-        let plan = check_autopilot(&show, &raw);
-        assert_eq!(plan.sections["p1"], ["breakdown", "groove"]);
-        assert_eq!(plan.sections["p2"], ["build", "drop"], "scenes can be named by name; sections in a fixed order");
-        assert!(!plan.sections.contains_key("p3"), "unlisted scenes keep theirs");
-        assert_eq!((plan.settings.min_bars, plan.settings.max_bars, plan.settings.drop_bars, plan.settings.pause_s), (64, 64, 64, 30));
-        assert!(plan.warnings.iter().any(|w| w.contains("nope")));
-        assert!(plan.warnings.iter().any(|w| w.contains("unknown sections")));
-        assert_eq!(plan.notes, "Plays itself.");
-        let plan = check_autopilot(&show, &json!({"rules": {"Breakdown": {"brightness": 0.0, "strobe": false}, "drop": {}, "chorus": {"fog": false}}}));
-        assert_eq!(plan.settings.rules.len(), 1, "a rule that changes nothing is dropped");
-        assert_eq!(plan.settings.rules["breakdown"], SectionRule { brightness: 0.1, strobe: false, fog: true });
-        assert!(plan.warnings.iter().any(|w| w.contains("chorus")));
-        // missing numbers keep the current settings; uncovered sections are pointed out
-        let plan = check_autopilot(&show, &json!({"scenes": []}));
-        assert_eq!(plan.settings, show.autopilot);
-        assert!(plan.warnings.iter().any(|w| w.contains("breakdown, build, drop")), "{:?}", plan.warnings);
-        let user = autopilot_user(&show, &AutopilotRequest { prompt: "long builds".into(), genre: None });
-        assert!(user.contains("\"Chill\"") && user.contains("long builds"));
-    }
-
-    #[test]
     fn routes_get_sections_and_their_scene() {
         let show = rig();
         let raw = json!({
@@ -1353,24 +1080,6 @@ mod tests {
     }
 
     #[test]
-    fn scope_drops_parts_before_checking() {
-        let show = rig();
-        let mut raw = json!({
-            "sensitivity": 0.4, "bands": [{"id": "kick", "sensitivity": 0.2}],
-            "palettes": [{"id": "x", "name": "X", "colors": ["#ffffff"]}],
-            "routes": [route("r1", "kick", json!({"groups": ["g1"]}), "@intensity", json!({"type": "flash", "on": 255, "off": 0, "decay_ms": 100}))],
-            "presets": [{"id": "p1", "name": "Scene", "routes": {"r1": true}}],
-            "controls": [{"name": "Pad", "trigger": {"number": 1}, "action": {"type": "preset", "preset": "p1"}}],
-        });
-        restrict(&mut raw, &Scope { routes: false, audio: false, palettes: false, ..Default::default() });
-        let (plan, warn) = sanitize(&show, &raw);
-        assert!(plan.routes.is_empty() && plan.bands.is_empty() && plan.palettes.is_empty() && plan.sensitivity.is_none());
-        // the scene only switched routes that weren't asked for, so it and its pad go too
-        assert!(plan.presets.is_empty() && plan.controls.is_empty());
-        assert!(warn.iter().any(|w| w.contains("Scene")));
-    }
-
-    #[test]
     fn refining_a_checked_plan_keeps_it_intact() {
         // A checked plan is sent back as "previous" and the model may return it unchanged.
         let show = big_rig();
@@ -1396,38 +1105,16 @@ mod tests {
     }
 
     #[test]
-    fn user_message_carries_the_request() {
-        let show = big_rig();
-        let req = DesignRequest {
-            prompt: "  Big drops please ".into(),
-            genre: Some(GenreHint { name: "Techno".into(), bpm: [125.0, 140.0], style: "dark".into() }),
-            scope: Scope { palettes: false, ..Default::default() },
-            controller: "APC mini".into(),
-            midi_channel: 3,
-            keyboard: true,
-            previous: Some(json!({"title": "Before"})),
-        };
-        let u = build_user(&show, &req);
-        assert!(u.starts_with("RIG\n{"));
-        assert!(u.contains("- palettes: no (empty array)") && u.contains("- routes grouped into scenes: yes"));
-        assert!(u.contains("GENRE: Techno (125-140 BPM). Typical lighting: dark"));
-        assert!(u.contains("MIDI CONTROLLER: APC mini, channel 3"));
-        assert!(u.contains("avoid \"b\""));
-        assert!(u.contains("PREVIOUS PLAN") && u.contains("\"title\":\"Before\""));
-        assert!(u.ends_with("BRIEF\nBig drops please"));
-        // the rig part is valid JSON
-        let rig_json = u.lines().nth(1).unwrap();
-        let v: Value = serde_json::from_str(rig_json).unwrap();
-        assert_eq!(v["fixture_types"].as_array().unwrap().len(), 4);
-        let laser = v["fixture_types"].as_array().unwrap().iter().find(|p| p["id"] == "laser").unwrap();
+    fn the_guide_describes_the_rig() {
+        let v = guide(&big_rig());
+        assert_eq!(v["format"], SYSTEM);
+        let types = v["rig"]["fixture_types"].as_array().unwrap();
+        assert_eq!(types.len(), 4);
+        let laser = types.iter().find(|p| p["id"] == "laser").unwrap();
         assert_eq!(laser["look_tags"]["peak"], 1);
         assert_eq!(laser["look_sets"][0]["id"], "set-peak");
         assert_eq!(laser["own_looks"][0]["name"], "Tunnel");
-        assert_eq!(v["rooms"][0]["focus"][0]["id"], "floor");
-
-        let plain = build_user(&show, &DesignRequest { scope: Scope { controls: false, ..Default::default() }, ..Default::default() });
-        assert!(!plain.contains("MIDI CONTROLLER") && !plain.contains("GENRE") && !plain.contains("PREVIOUS"));
-        assert!(plain.ends_with("Design a complete, varied show for this rig."));
+        assert_eq!(v["rig"]["rooms"][0]["focus"][0]["id"], "floor");
     }
 
     #[test]
@@ -1438,13 +1125,6 @@ mod tests {
         for k in ["title", "summary", "sensitivity", "bands", "palettes", "routes", "presets", "controls"] {
             assert!(v["plan"].get(k).is_some(), "plan.{k}");
         }
-        // and the request keys it sends
-        let req: DesignRequest = serde_json::from_value(json!({
-            "prompt": "x", "genre": {"name": "House", "bpm": [118, 128], "style": "warm"},
-            "scope": {"routes": true, "presets": false, "audio": true, "palettes": true, "controls": true},
-            "controller": "", "midi_channel": 0, "keyboard": true, "previous": null
-        })).unwrap();
-        assert!(!req.scope.presets && req.genre.unwrap().bpm == [118.0, 128.0]);
     }
 
     #[test]
