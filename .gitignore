@@ -7,3 +7,5 @@ zigbee-helper/node_modules
 zigbee-helper/staged
 zigbee-helper/.runtime-cache
 zigbee-helper/runtime
+laser-scans
+__pycache__

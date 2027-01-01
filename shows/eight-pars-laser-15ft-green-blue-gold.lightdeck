@@ -1,0 +1,6876 @@
+{
+  "format": "lightdeck-project",
+  "app_version": "0.1.8",
+  "show": {
+    "version": 4,
+    "profiles": [
+      {
+        "id": "betopper-lpc018",
+        "manufacturer": "Betopper",
+        "model": "LPC018",
+        "kind": "par",
+        "channels": [
+          {
+            "key": "dimmer",
+            "name": "Dimmer",
+            "group": "intensity",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Dark → bright",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "red",
+            "name": "Red",
+            "group": "color",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Red",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "green",
+            "name": "Green",
+            "group": "color",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Green",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "blue",
+            "name": "Blue",
+            "group": "color",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Blue",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "strobe",
+            "name": "Strobe",
+            "group": "strobe",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 0,
+                "label": "No strobe",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 1,
+                "max": 9,
+                "label": "LEDs off",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 10,
+                "max": 255,
+                "label": "Strobe slow → fast",
+                "color": null,
+                "tags": [
+                  "strobe"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "macro",
+            "name": "Macro",
+            "group": "mode",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 50,
+                "label": "No function",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 51,
+                "max": 100,
+                "label": "Colour jump",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 101,
+                "max": 150,
+                "label": "Colour fade",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 151,
+                "max": 200,
+                "label": "Colour pulse",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 201,
+                "max": 255,
+                "label": "Sound active",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "macro_speed",
+            "name": "Macro speed",
+            "group": "speed",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Slow → fast",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          }
+        ],
+        "modes": [
+          {
+            "name": "7 Channel",
+            "channels": [
+              "dimmer",
+              "red",
+              "green",
+              "blue",
+              "strobe",
+              "macro",
+              "macro_speed"
+            ],
+            "heads": []
+          }
+        ],
+        "notes": "7-channel mode. Strobe 1-9 turns the LEDs off, and macro 51-255 runs the built-in programs over your RGB, so both are blocked.",
+        "beam_deg": 0.0,
+        "looks": [],
+        "look_sets": []
+      },
+      {
+        "id": "generic-3d_animation_rgb_laser_l2600_005",
+        "manufacturer": "Generic",
+        "model": "3D Animation RGB Laser L2600-005",
+        "kind": "laser",
+        "channels": [
+          {
+            "key": "mode",
+            "name": "Mode",
+            "group": "mode",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 0,
+                "label": "Laser off",
+                "color": null,
+                "tags": [
+                  "off"
+                ]
+              },
+              {
+                "min": 1,
+                "max": 99,
+                "label": "DMX manual control (1-99)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 100,
+                "max": 199,
+                "label": "DMX sound control (100-199)",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 200,
+                "max": 219,
+                "label": "Auto program library (200-219)",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 220,
+                "max": 249,
+                "label": "Sound-active program library (220-249)",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 250,
+                "max": 255,
+                "label": "Laser off (250-255)",
+                "color": null,
+                "tags": [
+                  "off"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_out_of_bounds_program_group",
+            "name": "P1 Out-of-bounds / Program group",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 49,
+                "label": "Blank parts (higher = smaller) | Auto/Sound: group 1",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 50,
+                "max": 63,
+                "label": "Return (higher = smaller) | Auto/Sound: group 1",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 64,
+                "max": 99,
+                "label": "Return (higher = smaller) | Auto/Sound: group 2",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 100,
+                "max": 127,
+                "label": "Fold (higher = smaller) | Auto/Sound: group 2",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 128,
+                "max": 149,
+                "label": "Fold (higher = smaller)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 150,
+                "max": 199,
+                "label": "Crossing (higher = smaller)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 200,
+                "max": 255,
+                "label": "Blanking (higher = bigger)",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_gallery",
+            "name": "P1 Gallery",
+            "group": "pattern",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 239,
+                "label": "Beam gallery",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 240,
+                "max": 243,
+                "label": "Undefined (gap in manual)",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 244,
+                "max": 255,
+                "label": "Animation gallery",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_pattern",
+            "name": "P1 Pattern",
+            "group": "pattern",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 0,
+                "label": "Pattern 0 (auto/sound: play dynamic pictures in sequence)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 1,
+                "max": 255,
+                "label": "Pattern select (auto/sound: every 2 values = one dynamic picture)",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": [
+              {
+                "value": 0,
+                "label": "Square",
+                "tags": [
+                  "large_projection"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 1,
+                "label": "Hourglass",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 2,
+                "label": "Sawblade ring",
+                "tags": [
+                  "burst",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 3,
+                "label": "Diamond, cyan and pink",
+                "tags": [
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 4,
+                "label": "Clover",
+                "tags": [
+                  "mid",
+                  "picture"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 5,
+                "label": "Spade, pink and blue",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "picture"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 6,
+                "label": "Hollow triangle arrow",
+                "tags": [
+                  "mid",
+                  "shape"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 7,
+                "label": "Pinwheel star",
+                "tags": [
+                  "large_projection",
+                  "peak",
+                  "star"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 8,
+                "label": "Leaf",
+                "tags": [
+                  "chill",
+                  "picture"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 9,
+                "label": "Triangle, red yellow green",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 10,
+                "label": "Four petals, red and green",
+                "tags": [
+                  "flower",
+                  "mid"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 11,
+                "label": "Column of rings",
+                "tags": [
+                  "circles",
+                  "mid"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 12,
+                "label": "Large square, gap in the corner",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 13,
+                "label": "Wide arrow, pink and blue",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 14,
+                "label": "Peanut outline",
+                "tags": [
+                  "chill",
+                  "shape"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 15,
+                "label": "Three upright bars, stepped",
+                "tags": [
+                  "large_projection",
+                  "lines",
+                  "mid"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 16,
+                "label": "Three flat bars, stepped",
+                "tags": [
+                  "large_projection",
+                  "lines",
+                  "mid"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 17,
+                "label": "Three upright bars, falling",
+                "tags": [
+                  "large_projection",
+                  "lines",
+                  "mid"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 18,
+                "label": "Four flat bars, rising",
+                "tags": [
+                  "lines",
+                  "mid"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 19,
+                "label": "Four upright bars, falling",
+                "tags": [
+                  "large_projection",
+                  "lines",
+                  "mid"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 20,
+                "label": "Small flat diamond",
+                "tags": [
+                  "chill",
+                  "shape"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 21,
+                "label": "Line",
+                "tags": [
+                  "chill"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 22,
+                "label": "Rainbow line",
+                "tags": [
+                  "chill",
+                  "lines"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 23,
+                "label": "Dashed rainbow line, six dashes",
+                "tags": [
+                  "chill",
+                  "lines"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 24,
+                "label": "Short dashed rainbow line",
+                "tags": [
+                  "chill",
+                  "lines"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 25,
+                "label": "Upright rainbow line",
+                "tags": [
+                  "chill",
+                  "lines"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 26,
+                "label": "Open box, two uprights",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 27,
+                "label": "Rainbow circle",
+                "tags": [
+                  "chill",
+                  "circles"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 28,
+                "label": "Open arc",
+                "tags": [
+                  "chill",
+                  "circles"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 29,
+                "label": "Rainbow triangle",
+                "tags": [
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 30,
+                "label": "Y shape",
+                "tags": [
+                  "lines",
+                  "mid"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 31,
+                "label": "Rainbow pentagon",
+                "tags": [
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 32,
+                "label": "Pentagon, sides bent in",
+                "tags": [
+                  "mid",
+                  "shape"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 33,
+                "label": "Soft star",
+                "tags": [
+                  "mid",
+                  "star"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 34,
+                "label": "Rainbow star",
+                "tags": [
+                  "large_projection",
+                  "peak",
+                  "star"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 35,
+                "label": "Sharp rainbow star",
+                "tags": [
+                  "large_projection",
+                  "peak",
+                  "star"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 36,
+                "label": "Thin star",
+                "tags": [
+                  "large_projection",
+                  "peak",
+                  "star"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 37,
+                "label": "Five spokes",
+                "tags": [
+                  "burst",
+                  "large_projection",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 38,
+                "label": "Rainbow square",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 39,
+                "label": "Eight-petal flower",
+                "tags": [
+                  "flower",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 40,
+                "label": "Four-petal flower",
+                "tags": [
+                  "flower",
+                  "mid"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 41,
+                "label": "Four-petal flower, diagonal",
+                "tags": [
+                  "flower",
+                  "mid"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 42,
+                "label": "Ring of four arcs",
+                "tags": [
+                  "circles",
+                  "mid"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 43,
+                "label": "Ring of seven circles",
+                "tags": [
+                  "circles",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 44,
+                "label": "Three circles in a row",
+                "tags": [
+                  "chill",
+                  "circles"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 45,
+                "label": "Four triangles around the centre",
+                "tags": [
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 46,
+                "label": "Ring of tumbling bars",
+                "tags": [
+                  "burst",
+                  "large_projection",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 47,
+                "label": "Two upright lines",
+                "tags": [
+                  "chill",
+                  "lines"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 48,
+                "label": "Double Line",
+                "tags": [],
+                "rating": 0
+              },
+              {
+                "value": 49,
+                "label": "Four-blade fan",
+                "tags": [
+                  "burst",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 50,
+                "label": "Swirling ring",
+                "tags": [
+                  "burst",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 51,
+                "label": "Cube",
+                "tags": [
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 52,
+                "label": "Two overlapping circles",
+                "tags": [
+                  "chill",
+                  "circles"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 53,
+                "label": "Square of four lines",
+                "tags": [
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 54,
+                "label": "Ring of eight small stars",
+                "tags": [
+                  "peak",
+                  "red-green",
+                  "star"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 55,
+                "label": "Three points around a circle",
+                "tags": [
+                  "mid",
+                  "red-green",
+                  "star"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 56,
+                "label": "Three narrow blades",
+                "tags": [
+                  "burst",
+                  "mid",
+                  "red-green"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 57,
+                "label": "Three leaves",
+                "tags": [
+                  "flower",
+                  "mid",
+                  "red-green"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 58,
+                "label": "Four short curves in a ring",
+                "tags": [
+                  "chill",
+                  "circles",
+                  "red-green"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 59,
+                "label": "Four spinning bars",
+                "tags": [
+                  "burst",
+                  "mid",
+                  "red-green"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 60,
+                "label": "Large green circle",
+                "tags": [
+                  "chill",
+                  "circles",
+                  "green",
+                  "large_projection"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 61,
+                "label": "Blue half circle with dots",
+                "tags": [
+                  "blue",
+                  "chill",
+                  "circles",
+                  "large_projection"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 62,
+                "label": "Large dashed green circle",
+                "tags": [
+                  "circles",
+                  "green",
+                  "large_projection",
+                  "mid"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 63,
+                "label": "Green square spiral",
+                "tags": [
+                  "green",
+                  "mid",
+                  "spiral"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 64,
+                "label": "Green wide arrow",
+                "tags": [
+                  "green",
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 65,
+                "label": "Green window grid",
+                "tags": [
+                  "green",
+                  "grid",
+                  "large_projection",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 66,
+                "label": "Christmas tree, upside down",
+                "tags": [
+                  "chill",
+                  "picture",
+                  "red-green"
+                ],
+                "rating": 1
+              },
+              {
+                "value": 67,
+                "label": "Hourglass, red and green",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "red-green",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 68,
+                "label": "Broken circle, red and green",
+                "tags": [
+                  "chill",
+                  "circles",
+                  "red-green"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 69,
+                "label": "Star, red and green",
+                "tags": [
+                  "peak",
+                  "red-green",
+                  "star"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 70,
+                "label": "Square spiral, red and green",
+                "tags": [
+                  "mid",
+                  "red-green",
+                  "spiral"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 71,
+                "label": "Two squares joined by a line",
+                "tags": [
+                  "mid",
+                  "shape"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 72,
+                "label": "Cube, red and green",
+                "tags": [
+                  "mid",
+                  "red-green",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 73,
+                "label": "Tulip or apple shape",
+                "tags": [
+                  "chill",
+                  "picture",
+                  "red-green"
+                ],
+                "rating": 1
+              },
+              {
+                "value": 74,
+                "label": "Music notes, upside down",
+                "tags": [
+                  "chill",
+                  "picture",
+                  "red-green"
+                ],
+                "rating": 1
+              },
+              {
+                "value": 75,
+                "label": "Arrow pointing right",
+                "tags": [
+                  "mid",
+                  "red-green",
+                  "shape"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 76,
+                "label": "Four diagonal blades",
+                "tags": [
+                  "burst",
+                  "peak",
+                  "red-green"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 77,
+                "label": "Four-blade windmill",
+                "tags": [
+                  "burst",
+                  "peak",
+                  "red-green"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 78,
+                "label": "Round spiral",
+                "tags": [
+                  "peak",
+                  "red-green",
+                  "spiral"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 79,
+                "label": "Narrow upside-down V",
+                "tags": [
+                  "lines",
+                  "mid",
+                  "red-green"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 80,
+                "label": "Strawberry heart",
+                "tags": [
+                  "chill",
+                  "large_projection",
+                  "picture",
+                  "red-green"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 81,
+                "label": "Spade, red and green",
+                "tags": [
+                  "chill",
+                  "picture",
+                  "red-green"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 82,
+                "label": "Diamond, red and green",
+                "tags": [
+                  "mid",
+                  "red-green",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 83,
+                "label": "Eye or leaf outline",
+                "tags": [
+                  "chill",
+                  "red-green",
+                  "shape"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 84,
+                "label": "Wide arrow, red and green",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "red-green",
+                  "shape"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 85,
+                "label": "Lightning bolt",
+                "tags": [
+                  "large_projection",
+                  "peak",
+                  "red-green",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 86,
+                "label": "Hollow triangle arrow, red and green",
+                "tags": [
+                  "mid",
+                  "red-green",
+                  "shape"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 87,
+                "label": "Pinwheel star, red and green",
+                "tags": [
+                  "peak",
+                  "red-green",
+                  "star"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 88,
+                "label": "Two four-point sparkles",
+                "tags": [
+                  "mid",
+                  "red-green",
+                  "star"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 89,
+                "label": "Pyramid",
+                "tags": [
+                  "mid",
+                  "red-green",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 90,
+                "label": "Eight-spoke wheel, green",
+                "tags": [
+                  "burst",
+                  "green",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 91,
+                "label": "Green snowflake",
+                "tags": [
+                  "flower",
+                  "green",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 92,
+                "label": "Flat zigzag ring, green",
+                "tags": [
+                  "circles",
+                  "green",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 93,
+                "label": "Twelve-petal burst, green",
+                "tags": [
+                  "flower",
+                  "green",
+                  "large_projection",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 94,
+                "label": "Twelve-petal flower, green",
+                "tags": [
+                  "flower",
+                  "green",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 95,
+                "label": "Flower in a wavy ring, green",
+                "tags": [
+                  "flower",
+                  "green",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 96,
+                "label": "Large octagon",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 97,
+                "label": "Large arrowhead line",
+                "tags": [
+                  "large_projection",
+                  "lines",
+                  "mid"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 98,
+                "label": "Two wide flat lines, blue",
+                "tags": [
+                  "blue",
+                  "chill",
+                  "large_projection",
+                  "lines"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 99,
+                "label": "Three wide dashed lines, blue",
+                "tags": [
+                  "blue",
+                  "large_projection",
+                  "lines",
+                  "mid"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 100,
+                "label": "Triangle inside a triangle",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 101,
+                "label": "Ring of three arcs",
+                "tags": [
+                  "circles",
+                  "mid"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 102,
+                "label": "Five scattered dashes",
+                "tags": [
+                  "burst",
+                  "peak"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 103,
+                "label": "Three upright lines, wide apart",
+                "tags": [
+                  "large_projection",
+                  "lines",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 104,
+                "label": "Four arrowheads facing in",
+                "tags": [
+                  "burst",
+                  "large_projection",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 105,
+                "label": "Two circles side by side",
+                "tags": [
+                  "chill",
+                  "circles"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 106,
+                "label": "Two circles, one above the other",
+                "tags": [
+                  "chill",
+                  "circles",
+                  "large_projection"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 107,
+                "label": "Line above, circle below",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 108,
+                "label": "Long diagonal line",
+                "tags": [
+                  "large_projection",
+                  "lines",
+                  "mid"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 109,
+                "label": "Wide dashed rainbow line",
+                "tags": [
+                  "chill",
+                  "large_projection",
+                  "lines"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 110,
+                "label": "Short dashed rainbow line 2",
+                "tags": [
+                  "chill",
+                  "lines"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 111,
+                "label": "V shape",
+                "tags": [
+                  "large_projection",
+                  "lines",
+                  "mid"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 112,
+                "label": "Stepped arch",
+                "tags": [
+                  "chill",
+                  "large_projection",
+                  "lines"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 113,
+                "label": "Striped star",
+                "tags": [
+                  "large_projection",
+                  "peak",
+                  "star"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 114,
+                "label": "Two small stars",
+                "tags": [
+                  "chill",
+                  "star"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 115,
+                "label": "Three points around a circle 2",
+                "tags": [
+                  "mid",
+                  "star"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 116,
+                "label": "Three narrow blades 2",
+                "tags": [
+                  "burst",
+                  "mid",
+                  "red-green"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 117,
+                "label": "Small circle, high right",
+                "tags": [
+                  "chill",
+                  "circles",
+                  "large_projection"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 118,
+                "label": "Wide zigzag",
+                "tags": [
+                  "large_projection",
+                  "lines",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 119,
+                "label": "Rainbow strawberry heart",
+                "tags": [
+                  "chill",
+                  "large_projection",
+                  "picture"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 120,
+                "label": "Dashed circle, red and green",
+                "tags": [
+                  "chill",
+                  "circles",
+                  "red-green"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 121,
+                "label": "Hourglass, four colours",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 122,
+                "label": "Two dashed lines, red and green",
+                "tags": [
+                  "chill",
+                  "lines",
+                  "red-green"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 123,
+                "label": "Large rainbow decagon",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 124,
+                "label": "Ring of eight dashes",
+                "tags": [
+                  "burst",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 125,
+                "label": "Circle inside a large circle",
+                "tags": [
+                  "circles",
+                  "large_projection",
+                  "mid"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 126,
+                "label": "Six-point star",
+                "tags": [
+                  "mid",
+                  "star"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 127,
+                "label": "Pinwheel star, five colours",
+                "tags": [
+                  "peak",
+                  "star"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 128,
+                "label": "Three-arm swirl",
+                "tags": [
+                  "large_projection",
+                  "peak",
+                  "spiral"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 129,
+                "label": "Three upright dashes, falling",
+                "tags": [
+                  "chill",
+                  "lines"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 130,
+                "label": "Row of five coloured dots",
+                "tags": [
+                  "chill",
+                  "dots"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 131,
+                "label": "Row of nine coloured dots",
+                "tags": [
+                  "chill",
+                  "dots"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 132,
+                "label": "Two four-point sparkles 2",
+                "tags": [
+                  "mid",
+                  "red-green",
+                  "star"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 133,
+                "label": "Pyramid 2",
+                "tags": [
+                  "mid",
+                  "red-green",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 134,
+                "label": "Tall wave",
+                "tags": [
+                  "large_projection",
+                  "peak",
+                  "wave"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 135,
+                "label": "Octagon with short ticks",
+                "tags": [
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 136,
+                "label": "Broken star",
+                "tags": [
+                  "peak",
+                  "star"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 137,
+                "label": "Two upright lines, wide apart",
+                "tags": [
+                  "large_projection",
+                  "lines",
+                  "mid"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 138,
+                "label": "Large square, white and blue",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 139,
+                "label": "Wide line, pink and blue",
+                "tags": [
+                  "chill",
+                  "large_projection",
+                  "lines"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 140,
+                "label": "Gentle wave",
+                "tags": [
+                  "chill",
+                  "large_projection",
+                  "wave"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 141,
+                "label": "Three circles in a triangle",
+                "tags": [
+                  "circles",
+                  "mid"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 142,
+                "label": "Four squares in the corners",
+                "tags": [
+                  "large_projection",
+                  "peak",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 143,
+                "label": "Large window grid",
+                "tags": [
+                  "grid",
+                  "large_projection",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 144,
+                "label": "Two flat lines, far apart",
+                "tags": [
+                  "large_projection",
+                  "lines",
+                  "mid"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 145,
+                "label": "Dashed cross",
+                "tags": [
+                  "large_projection",
+                  "lines",
+                  "mid"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 146,
+                "label": "Tall upright line, pink to blue",
+                "tags": [
+                  "chill",
+                  "large_projection",
+                  "lines"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 147,
+                "label": "Star, pink yellow blue",
+                "tags": [
+                  "large_projection",
+                  "peak",
+                  "star"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 148,
+                "label": "Wide dashed rainbow line 2",
+                "tags": [
+                  "chill",
+                  "large_projection",
+                  "lines"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 149,
+                "label": "Short flat lines, far apart",
+                "tags": [
+                  "chill",
+                  "large_projection",
+                  "lines"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 150,
+                "label": "Two dashed uprights, wide apart",
+                "tags": [
+                  "large_projection",
+                  "lines",
+                  "mid"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 151,
+                "label": "Square of four lines, pastel",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 152,
+                "label": "Large rainbow triangle",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 153,
+                "label": "Large square, white and purple",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 154,
+                "label": "Low flat line, red and green",
+                "tags": [
+                  "chill",
+                  "lines",
+                  "red-green"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 155,
+                "label": "Upright line at the left",
+                "tags": [
+                  "chill",
+                  "lines"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 156,
+                "label": "Bright thick line",
+                "tags": [
+                  "chill",
+                  "large_projection",
+                  "lines"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 157,
+                "label": "Upright line, yellow to green",
+                "tags": [
+                  "chill",
+                  "large_projection",
+                  "lines"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 158,
+                "label": "Large circle, white and blue",
+                "tags": [
+                  "chill",
+                  "circles",
+                  "large_projection"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 159,
+                "label": "Two circles on a diagonal",
+                "tags": [
+                  "chill",
+                  "circles"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 160,
+                "label": "Large heptagon",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 161,
+                "label": "Large rainbow square",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 162,
+                "label": "Ring of three arcs, rainbow",
+                "tags": [
+                  "circles",
+                  "mid"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 163,
+                "label": "Wide arrow, yellow and blue",
+                "tags": [
+                  "large_projection",
+                  "mid",
+                  "shape"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 164,
+                "label": "Ring of eight dashes 2",
+                "tags": [
+                  "burst",
+                  "peak"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 165,
+                "label": "Pinwheel star, five colours 2",
+                "tags": [
+                  "peak",
+                  "star"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 166,
+                "label": "Three-arm swirl 2",
+                "tags": [
+                  "large_projection",
+                  "peak",
+                  "spiral"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 167,
+                "label": "Large eight-ray burst",
+                "tags": [
+                  "burst",
+                  "large_projection",
+                  "peak"
+                ],
+                "rating": 5
+              },
+              {
+                "value": 168,
+                "label": "Two circles on a diagonal, red and white",
+                "tags": [
+                  "chill",
+                  "circles",
+                  "large_projection"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 169,
+                "label": "Row of seven small circles",
+                "tags": [
+                  "chill",
+                  "circles",
+                  "large_projection"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 170,
+                "label": "Line on the ceiling only",
+                "tags": [
+                  "chill",
+                  "large_projection",
+                  "lines"
+                ],
+                "rating": 1
+              },
+              {
+                "value": 171,
+                "label": "Large open spiral",
+                "tags": [
+                  "large_projection",
+                  "peak",
+                  "spiral"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 172,
+                "label": "Welcome (text)",
+                "tags": [
+                  "chill",
+                  "large_projection",
+                  "text"
+                ],
+                "rating": 1
+              },
+              {
+                "value": 173,
+                "label": "Two small squares",
+                "tags": [
+                  "chill",
+                  "shape"
+                ],
+                "rating": 2
+              },
+              {
+                "value": 174,
+                "label": "Two flat lines far apart, yellow and blue",
+                "tags": [
+                  "large_projection",
+                  "lines",
+                  "mid"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 175,
+                "label": "Large circle, yellow and white",
+                "tags": [
+                  "chill",
+                  "circles",
+                  "large_projection"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 176,
+                "label": "Tall narrow diamond",
+                "tags": [
+                  "chill",
+                  "large_projection",
+                  "shape"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 177,
+                "label": "Cross with a small red X",
+                "tags": [
+                  "burst",
+                  "peak",
+                  "red-green"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 178,
+                "label": "Five scattered dots",
+                "tags": [
+                  "chill",
+                  "dots"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 179,
+                "label": "Four scattered dots",
+                "tags": [
+                  "chill",
+                  "dots",
+                  "large_projection"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 180,
+                "label": "Three dots on a diagonal",
+                "tags": [
+                  "chill",
+                  "dots"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 181,
+                "label": "Three wide dots",
+                "tags": [
+                  "chill",
+                  "dots",
+                  "large_projection"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 182,
+                "label": "Star of dots",
+                "tags": [
+                  "dots",
+                  "mid"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 183,
+                "label": "Row of five coloured dots 2",
+                "tags": [
+                  "chill",
+                  "dots"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 184,
+                "label": "Row of nine coloured dots 2",
+                "tags": [
+                  "chill",
+                  "dots",
+                  "large_projection"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 185,
+                "label": "Dense row of dots",
+                "tags": [
+                  "dots",
+                  "large_projection",
+                  "mid"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 186,
+                "label": "Large circle of dots",
+                "tags": [
+                  "dots",
+                  "large_projection",
+                  "mid"
+                ],
+                "rating": 5
+              },
+              {
+                "value": 187,
+                "label": "Arched row of dots",
+                "tags": [
+                  "chill",
+                  "dots",
+                  "large_projection"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 188,
+                "label": "Row of six coloured dots",
+                "tags": [
+                  "chill",
+                  "dots",
+                  "large_projection"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 189,
+                "label": "Large ring of green dots",
+                "tags": [
+                  "dots",
+                  "green",
+                  "large_projection",
+                  "mid"
+                ],
+                "rating": 4
+              },
+              {
+                "value": 190,
+                "label": "Two white dots",
+                "tags": [
+                  "chill",
+                  "dots"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 191,
+                "label": "Three white dots",
+                "tags": [
+                  "chill",
+                  "dots"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 192,
+                "label": "Four white dots",
+                "tags": [
+                  "chill",
+                  "dots"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 193,
+                "label": "Five white dots",
+                "tags": [
+                  "chill",
+                  "dots",
+                  "large_projection"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 194,
+                "label": "Six white dots",
+                "tags": [
+                  "chill",
+                  "dots",
+                  "large_projection"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 195,
+                "label": "Seven white dots",
+                "tags": [
+                  "chill",
+                  "dots",
+                  "large_projection"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 196,
+                "label": "Eight white dots",
+                "tags": [
+                  "chill",
+                  "dots",
+                  "large_projection"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 197,
+                "label": "Nine white dots",
+                "tags": [
+                  "chill",
+                  "dots",
+                  "large_projection"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 198,
+                "label": "Ten white dots",
+                "tags": [
+                  "chill",
+                  "dots",
+                  "large_projection"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 199,
+                "label": "Row of white dots, close",
+                "tags": [
+                  "dots",
+                  "large_projection",
+                  "mid"
+                ],
+                "rating": 3
+              },
+              {
+                "value": 200,
+                "label": "Row of white dots, closest",
+                "tags": [
+                  "dots",
+                  "large_projection",
+                  "mid"
+                ],
+                "rating": 4
+              }
+            ]
+          },
+          {
+            "key": "p1_zoom",
+            "name": "P1 Zoom",
+            "group": "beam",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static size",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic zoom in",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic zoom out",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 255,
+                "label": "Dynamic flip zoom (faster with higher value)",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_rotation",
+            "name": "P1 Rotation",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static rotation angle",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 192,
+                "label": "Dynamic rotation 1",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 193,
+                "max": 255,
+                "label": "Dynamic rotation 2",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_position_x",
+            "name": "P1 Position X",
+            "group": "pan",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static position",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic push-up wave",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic push-down wave",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Dynamic left shift",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Dynamic right shift",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_position_y",
+            "name": "P1 Position Y",
+            "group": "tilt",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static position",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic right-push wave",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic left-push wave",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 224,
+                "label": "Dynamic move down (faster with higher value)",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 225,
+                "max": 255,
+                "label": "Dynamic move up",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_size_x",
+            "name": "P1 Size X",
+            "group": "beam",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static width",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic push-up distortion",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic push-down distortion",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Dynamic zooming",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Dynamic flip zooming",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_size_y",
+            "name": "P1 Size Y",
+            "group": "beam",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static height",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic right-push distortion",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic left-push distortion",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Dynamic zooming",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Dynamic flip zooming",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_colour_mode",
+            "name": "P1 Colour Mode",
+            "group": "color",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 0,
+                "label": "Single colour (uses Colour channel)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 1,
+                "max": 255,
+                "label": "Change colour every N points",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_colour",
+            "name": "P1 Colour",
+            "group": "color",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 7,
+                "label": "Original colours",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 8,
+                "max": 15,
+                "label": "White",
+                "color": "#ffffff",
+                "tags": []
+              },
+              {
+                "min": 16,
+                "max": 23,
+                "label": "Red",
+                "color": "#ff0000",
+                "tags": []
+              },
+              {
+                "min": 24,
+                "max": 31,
+                "label": "Yellow",
+                "color": "#ffff00",
+                "tags": []
+              },
+              {
+                "min": 32,
+                "max": 39,
+                "label": "Green",
+                "color": "#00ff00",
+                "tags": []
+              },
+              {
+                "min": 40,
+                "max": 47,
+                "label": "Indigo / Cyan",
+                "color": "#00ffff",
+                "tags": []
+              },
+              {
+                "min": 48,
+                "max": 55,
+                "label": "Blue",
+                "color": "#0000ff",
+                "tags": []
+              },
+              {
+                "min": 56,
+                "max": 63,
+                "label": "Purple",
+                "color": "#ff00ff",
+                "tags": []
+              },
+              {
+                "min": 64,
+                "max": 95,
+                "label": "Full picture R/G/B change",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 96,
+                "max": 127,
+                "label": "Full picture Y/C/P change",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Full picture colourful change",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Colourful colour change",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Forward colour chase",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Reverse colour chase",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_node_highlight",
+            "name": "P1 Node Highlight",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 63,
+                "label": "Nodes getting brighter",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 64,
+                "max": 127,
+                "label": "Broken lines",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Scanning line",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 160,
+                "max": 223,
+                "label": "Undefined (not in manual)",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Reserved",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_node_expansion",
+            "name": "P1 Node Expansion",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Expand points (Drawing 0-127) / delay after full expansion (Drawing 128-255)",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_drawing",
+            "name": "P1 Drawing",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 63,
+                "label": "Forward manual drawing (amount = Node Expansion)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 64,
+                "max": 127,
+                "label": "Reverse manual drawing (amount = Node Expansion)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Auto drawing effect A",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Auto drawing effect B",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Auto drawing effect C",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Auto drawing effect D",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_distortion",
+            "name": "P1 Distortion",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Distortion amount",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_distortion",
+            "name": "P2 Distortion",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Distortion amount",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_on_off",
+            "name": "P2 On/Off",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 0,
+                "label": "Pattern 2 off",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 1,
+                "max": 255,
+                "label": "Pattern 2 on",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_out_of_bounds_size",
+            "name": "P2 Out-of-bounds / Size",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 49,
+                "label": "Out-of-bounds: blank parts (higher = smaller)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 50,
+                "max": 99,
+                "label": "Out-of-bounds: return (higher = smaller)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 100,
+                "max": 149,
+                "label": "Out-of-bounds: fold (higher = smaller)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 150,
+                "max": 199,
+                "label": "Out-of-bounds: crossing (higher = smaller)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 200,
+                "max": 255,
+                "label": "Out-of-bounds: blanking (higher = bigger)",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_library_unused",
+            "name": "P2 Library (unused)",
+            "group": "other",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "No function (pattern 2 always uses beam library)",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_pattern",
+            "name": "P2 Pattern",
+            "group": "pattern",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 0,
+                "label": "Pattern 0 (auto/sound: play dynamic pictures in sequence)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 1,
+                "max": 255,
+                "label": "Pattern select (auto/sound: every 2 values = one dynamic picture)",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_zoom",
+            "name": "P2 Zoom",
+            "group": "beam",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static size",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic zoom in",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic zoom out",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 255,
+                "label": "Dynamic flip zoom (faster with higher value)",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_rotation",
+            "name": "P2 Rotation",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static rotation angle",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 192,
+                "label": "Dynamic rotation 1",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 193,
+                "max": 255,
+                "label": "Dynamic rotation 2",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_position_x",
+            "name": "P2 Position X",
+            "group": "pan",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static position",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic push-up wave",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic push-down wave",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Dynamic left shift",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Dynamic right shift",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_position_y",
+            "name": "P2 Position Y",
+            "group": "tilt",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static position",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic right-push wave",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic left-push wave",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 224,
+                "label": "Dynamic move up",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 225,
+                "max": 255,
+                "label": "Dynamic move down",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_flip_x",
+            "name": "P2 Flip X",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static flip",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic push-up distortion",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic push-down distortion",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Dynamic flip",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Dynamic flip zooming",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_flip_y",
+            "name": "P2 Flip Y",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static flip",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic right-push distortion",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic left-push distortion",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Dynamic flip",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Dynamic flip zooming",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_colour_mode",
+            "name": "P2 Colour Mode",
+            "group": "color",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 0,
+                "label": "Single colour (uses Colour channel)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 1,
+                "max": 255,
+                "label": "Change colour every N points",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_colour",
+            "name": "P2 Colour",
+            "group": "color",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 7,
+                "label": "Original colours",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 8,
+                "max": 15,
+                "label": "White",
+                "color": "#ffffff",
+                "tags": []
+              },
+              {
+                "min": 16,
+                "max": 23,
+                "label": "Red",
+                "color": "#ff0000",
+                "tags": []
+              },
+              {
+                "min": 24,
+                "max": 31,
+                "label": "Yellow",
+                "color": "#ffff00",
+                "tags": []
+              },
+              {
+                "min": 32,
+                "max": 39,
+                "label": "Green",
+                "color": "#00ff00",
+                "tags": []
+              },
+              {
+                "min": 40,
+                "max": 47,
+                "label": "Indigo / Cyan",
+                "color": "#00ffff",
+                "tags": []
+              },
+              {
+                "min": 48,
+                "max": 55,
+                "label": "Blue",
+                "color": "#0000ff",
+                "tags": []
+              },
+              {
+                "min": 56,
+                "max": 63,
+                "label": "Purple",
+                "color": "#ff00ff",
+                "tags": []
+              },
+              {
+                "min": 64,
+                "max": 95,
+                "label": "Full picture R/G/B change",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 96,
+                "max": 127,
+                "label": "Full picture Y/C/P change",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Full picture colourful change",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Colourful colour change",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Forward colour chase",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Reverse colour chase",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_node_highlight",
+            "name": "P2 Node Highlight",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 63,
+                "label": "Nodes getting brighter",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 64,
+                "max": 127,
+                "label": "Broken lines",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 128,
+                "max": 160,
+                "label": "Scanning line / array P1 along P2",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 161,
+                "max": 255,
+                "label": "Array, colour from P2 Colour channels",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_node_expansion",
+            "name": "P2 Node Expansion",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Expand points (Drawing 0-127) / delay after full expansion (Drawing 128-255)",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_drawing",
+            "name": "P2 Drawing",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 63,
+                "label": "Forward manual drawing (amount = Node Expansion)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 64,
+                "max": 127,
+                "label": "Reverse manual drawing (amount = Node Expansion)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Auto drawing effect A",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Auto drawing effect B",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Auto drawing effect C",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Auto drawing effect D",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          }
+        ],
+        "modes": [
+          {
+            "name": "Professional DMX 32CH",
+            "channels": [
+              "mode",
+              "p1_out_of_bounds_program_group",
+              "p1_gallery",
+              "p1_pattern",
+              "p1_zoom",
+              "p1_rotation",
+              "p1_position_x",
+              "p1_position_y",
+              "p1_size_x",
+              "p1_size_y",
+              "p1_colour_mode",
+              "p1_colour",
+              "p1_node_highlight",
+              "p1_node_expansion",
+              "p1_drawing",
+              "p1_distortion",
+              "p2_distortion",
+              "p2_on_off",
+              "p2_out_of_bounds_size",
+              "p2_library_unused",
+              "p2_pattern",
+              "p2_zoom",
+              "p2_rotation",
+              "p2_position_x",
+              "p2_position_y",
+              "p2_flip_x",
+              "p2_flip_y",
+              "p2_colour_mode",
+              "p2_colour",
+              "p2_node_highlight",
+              "p2_node_expansion",
+              "p2_drawing"
+            ],
+            "heads": [
+              {
+                "name": "P1",
+                "channels": [
+                  "mode",
+                  "p1_out_of_bounds_program_group",
+                  "p1_gallery",
+                  "p1_pattern",
+                  "p1_zoom",
+                  "p1_rotation",
+                  "p1_position_x",
+                  "p1_position_y",
+                  "p1_size_x",
+                  "p1_size_y",
+                  "p1_colour_mode",
+                  "p1_colour",
+                  "p1_node_highlight",
+                  "p1_node_expansion",
+                  "p1_drawing",
+                  "p1_distortion"
+                ]
+              },
+              {
+                "name": "P2",
+                "channels": [
+                  "p2_distortion",
+                  "p2_on_off",
+                  "p2_out_of_bounds_size",
+                  "p2_library_unused",
+                  "p2_pattern",
+                  "p2_zoom",
+                  "p2_rotation",
+                  "p2_position_x",
+                  "p2_position_y",
+                  "p2_flip_x",
+                  "p2_flip_y",
+                  "p2_colour_mode",
+                  "p2_colour",
+                  "p2_node_highlight",
+                  "p2_node_expansion",
+                  "p2_drawing"
+                ]
+              }
+            ]
+          }
+        ],
+        "notes": "Imported from QLC+ (Laser)",
+        "beam_deg": 0.0,
+        "looks": [
+          {
+            "id": "look-6o11ks8",
+            "name": "Rainbow Sweep Up/Down",
+            "head": "P1",
+            "values": {
+              "p1_colour_mode": 154,
+              "p1_pattern": 21,
+              "p1_position_y": 89
+            },
+            "tags": [
+              "chill"
+            ],
+            "rating": 4,
+            "sets": [],
+            "builtin": false,
+            "motions": {
+              "p1_position_y": {
+                "kind": "sweep",
+                "ranges": [
+                  [
+                    64,
+                    127
+                  ]
+                ],
+                "values": [],
+                "clock": "beat",
+                "period": 4.0,
+                "shape": "pingpong",
+                "step": 1,
+                "seed": 794816,
+                "source": "level",
+                "tags": [],
+                "retrigger": false,
+                "once": false,
+                "trigger": ""
+              }
+            }
+          },
+          {
+            "id": "look-s2vtfcx",
+            "name": "Double Line Up Down",
+            "head": "P1",
+            "values": {
+              "p1_colour_mode": 154,
+              "p1_pattern": 48,
+              "p1_position_y": 98
+            },
+            "tags": [],
+            "rating": 4,
+            "sets": [],
+            "builtin": false,
+            "motions": {
+              "p1_position_y": {
+                "kind": "sweep",
+                "ranges": [
+                  [
+                    75,
+                    127
+                  ]
+                ],
+                "values": [],
+                "clock": "beat",
+                "period": 4.0,
+                "shape": "pingpong",
+                "step": 1,
+                "seed": 794816,
+                "source": "level",
+                "tags": [],
+                "retrigger": false,
+                "once": false,
+                "trigger": ""
+              }
+            }
+          },
+          {
+            "id": "look-hamjzdt",
+            "name": "Double Line Up Down (Basic set)",
+            "head": "P1",
+            "values": {
+              "p1_colour_mode": 154,
+              "p1_pattern": 48,
+              "p1_position_y": 80
+            },
+            "tags": [],
+            "rating": 4,
+            "sets": [
+              "set-basic"
+            ],
+            "builtin": false,
+            "motions": {
+              "p1_position_y": {
+                "kind": "sweep",
+                "ranges": [
+                  [
+                    75,
+                    127
+                  ]
+                ],
+                "values": [],
+                "clock": "beat",
+                "period": 4.0,
+                "shape": "pingpong",
+                "step": 1,
+                "seed": 794816,
+                "source": "level",
+                "tags": [],
+                "retrigger": false,
+                "once": false,
+                "trigger": ""
+              }
+            }
+          },
+          {
+            "id": "look-motion-1",
+            "name": "Gentle Rise and Fall",
+            "head": "P1",
+            "values": {
+              "p1_pattern": 22,
+              "p1_position_x": 0,
+              "p1_position_y": 70,
+              "p1_rotation": 0,
+              "p1_zoom": 0
+            },
+            "tags": [
+              "chill"
+            ],
+            "rating": 0,
+            "sets": [],
+            "builtin": false,
+            "motions": {
+              "p1_position_y": {
+                "kind": "sweep",
+                "ranges": [
+                  [
+                    40,
+                    100
+                  ]
+                ],
+                "values": [],
+                "clock": "beat",
+                "period": 16.0,
+                "shape": "sine",
+                "step": 1,
+                "seed": 1,
+                "source": "level",
+                "tags": [],
+                "retrigger": false,
+                "once": false,
+                "trigger": ""
+              }
+            }
+          },
+          {
+            "id": "look-motion-2",
+            "name": "Slow Side Drift",
+            "head": "P1",
+            "values": {
+              "p1_pattern": 27,
+              "p1_position_x": 63,
+              "p1_position_y": 0,
+              "p1_rotation": 0,
+              "p1_zoom": 63
+            },
+            "tags": [
+              "chill"
+            ],
+            "rating": 0,
+            "sets": [],
+            "builtin": false,
+            "motions": {
+              "p1_position_x": {
+                "kind": "sweep",
+                "ranges": [
+                  [
+                    31,
+                    95
+                  ]
+                ],
+                "values": [],
+                "clock": "beat",
+                "period": 16.0,
+                "shape": "sine",
+                "step": 1,
+                "seed": 1,
+                "source": "level",
+                "tags": [],
+                "retrigger": false,
+                "once": false,
+                "trigger": ""
+              }
+            }
+          },
+          {
+            "id": "look-motion-3",
+            "name": "Slow Turn and Breathe",
+            "head": "P1",
+            "values": {
+              "p1_pattern": 78,
+              "p1_position_x": 0,
+              "p1_position_y": 0,
+              "p1_rotation": 193,
+              "p1_zoom": 31
+            },
+            "tags": [
+              "chill"
+            ],
+            "rating": 0,
+            "sets": [],
+            "builtin": false,
+            "motions": {
+              "p1_zoom": {
+                "kind": "sweep",
+                "ranges": [
+                  [
+                    0,
+                    63
+                  ]
+                ],
+                "values": [],
+                "clock": "beat",
+                "period": 16.0,
+                "shape": "sine",
+                "step": 1,
+                "seed": 1,
+                "source": "level",
+                "tags": [],
+                "retrigger": false,
+                "once": false,
+                "trigger": ""
+              }
+            }
+          },
+          {
+            "id": "look-motion-4",
+            "name": "Wave Build",
+            "head": "P1",
+            "values": {
+              "p1_pattern": 48,
+              "p1_position_x": 0,
+              "p1_position_y": 143,
+              "p1_rotation": 0,
+              "p1_zoom": 0
+            },
+            "tags": [
+              "mid"
+            ],
+            "rating": 0,
+            "sets": [],
+            "builtin": false,
+            "motions": {
+              "p1_position_y": {
+                "kind": "sweep",
+                "ranges": [
+                  [
+                    128,
+                    159
+                  ]
+                ],
+                "values": [],
+                "clock": "beat",
+                "period": 16.0,
+                "shape": "up",
+                "step": 1,
+                "seed": 1,
+                "source": "level",
+                "tags": [],
+                "retrigger": false,
+                "once": false,
+                "trigger": ""
+              }
+            }
+          },
+          {
+            "id": "look-motion-5",
+            "name": "Growing Circles Build",
+            "head": "P1",
+            "values": {
+              "p1_pattern": 125,
+              "p1_position_x": 0,
+              "p1_position_y": 0,
+              "p1_rotation": 0,
+              "p1_zoom": 47
+            },
+            "tags": [
+              "mid"
+            ],
+            "rating": 0,
+            "sets": [],
+            "builtin": false,
+            "motions": {
+              "p1_zoom": {
+                "kind": "sweep",
+                "ranges": [
+                  [
+                    0,
+                    95
+                  ]
+                ],
+                "values": [],
+                "clock": "beat",
+                "period": 16.0,
+                "shape": "down",
+                "step": 1,
+                "seed": 1,
+                "source": "level",
+                "tags": [],
+                "retrigger": false,
+                "once": false,
+                "trigger": ""
+              }
+            }
+          },
+          {
+            "id": "look-motion-6",
+            "name": "Beat Zoom Punch",
+            "head": "P1",
+            "values": {
+              "p1_pattern": 167,
+              "p1_position_x": 0,
+              "p1_position_y": 0,
+              "p1_rotation": 0,
+              "p1_zoom": 47
+            },
+            "tags": [
+              "peak"
+            ],
+            "rating": 0,
+            "sets": [],
+            "builtin": false,
+            "motions": {
+              "p1_zoom": {
+                "kind": "sweep",
+                "ranges": [
+                  [
+                    0,
+                    95
+                  ]
+                ],
+                "values": [],
+                "clock": "beat",
+                "period": 1.0,
+                "shape": "down",
+                "step": 1,
+                "seed": 1,
+                "source": "level",
+                "tags": [],
+                "retrigger": false,
+                "once": false,
+                "trigger": ""
+              }
+            }
+          },
+          {
+            "id": "look-motion-7",
+            "name": "Fast Spin",
+            "head": "P1",
+            "values": {
+              "p1_pattern": 128,
+              "p1_position_x": 0,
+              "p1_position_y": 0,
+              "p1_rotation": 255,
+              "p1_zoom": 0
+            },
+            "tags": [
+              "peak"
+            ],
+            "rating": 0,
+            "sets": [],
+            "builtin": false,
+            "motions": {}
+          },
+          {
+            "id": "look-motion-8",
+            "name": "Fast Run Up",
+            "head": "P1",
+            "values": {
+              "p1_pattern": 22,
+              "p1_position_x": 0,
+              "p1_position_y": 255,
+              "p1_rotation": 0,
+              "p1_zoom": 0
+            },
+            "tags": [
+              "peak"
+            ],
+            "rating": 0,
+            "sets": [],
+            "builtin": false,
+            "motions": {}
+          }
+        ],
+        "look_sets": [
+          {
+            "id": "set-basic",
+            "name": "Basic",
+            "color": "#7c5cff"
+          }
+        ]
+      }
+    ],
+    "fixtures": [
+      {
+        "id": "par1",
+        "name": "Par 1 (top left, left wall)",
+        "profile_id": "betopper-lpc018",
+        "mode": "7 Channel",
+        "output_id": "node",
+        "address": 1,
+        "room_id": "room",
+        "x": 0.3,
+        "y": 0.9,
+        "z": 0.1,
+        "rotation": 180.0,
+        "tilt": 82.0,
+        "beam_deg": null,
+        "enabled": true,
+        "zigbee_device": null,
+        "limits": {}
+      },
+      {
+        "id": "par2",
+        "name": "Par 2 (top left, top wall)",
+        "profile_id": "betopper-lpc018",
+        "mode": "7 Channel",
+        "output_id": "node",
+        "address": 8,
+        "room_id": "room",
+        "x": 0.9,
+        "y": 0.3,
+        "z": 0.1,
+        "rotation": 270.0,
+        "tilt": 82.0,
+        "beam_deg": null,
+        "enabled": true,
+        "zigbee_device": null,
+        "limits": {}
+      },
+      {
+        "id": "par3",
+        "name": "Par 3 (bottom left, bottom wall)",
+        "profile_id": "betopper-lpc018",
+        "mode": "7 Channel",
+        "output_id": "node",
+        "address": 15,
+        "room_id": "room",
+        "x": 4.4,
+        "y": 0.2,
+        "z": 0.1,
+        "rotation": 90.0,
+        "tilt": 82.0,
+        "beam_deg": null,
+        "enabled": true,
+        "zigbee_device": null,
+        "limits": {}
+      },
+      {
+        "id": "par4",
+        "name": "Par 4 (bottom left, left wall)",
+        "profile_id": "betopper-lpc018",
+        "mode": "7 Channel",
+        "output_id": "node",
+        "address": 22,
+        "room_id": "room",
+        "x": 0.3,
+        "y": 3.67,
+        "z": 0.1,
+        "rotation": 180.0,
+        "tilt": 82.0,
+        "beam_deg": null,
+        "enabled": true,
+        "zigbee_device": null,
+        "limits": {}
+      },
+      {
+        "id": "par5",
+        "name": "Par 5 (bottom right, right wall)",
+        "profile_id": "betopper-lpc018",
+        "mode": "7 Channel",
+        "output_id": "node",
+        "address": 29,
+        "room_id": "room",
+        "x": 4.27,
+        "y": 3.67,
+        "z": 0.1,
+        "rotation": 0.0,
+        "tilt": 82.0,
+        "beam_deg": null,
+        "enabled": true,
+        "zigbee_device": null,
+        "limits": {}
+      },
+      {
+        "id": "par6",
+        "name": "Par 6 (bottom right, bottom wall)",
+        "profile_id": "betopper-lpc018",
+        "mode": "7 Channel",
+        "output_id": "node",
+        "address": 36,
+        "room_id": "room",
+        "x": 3.67,
+        "y": 4.27,
+        "z": 0.1,
+        "rotation": 90.0,
+        "tilt": 82.0,
+        "beam_deg": null,
+        "enabled": true,
+        "zigbee_device": null,
+        "limits": {}
+      },
+      {
+        "id": "par7",
+        "name": "Par 7 (top right, top wall)",
+        "profile_id": "betopper-lpc018",
+        "mode": "7 Channel",
+        "output_id": "node",
+        "address": 43,
+        "room_id": "room",
+        "x": 3.67,
+        "y": 0.3,
+        "z": 0.1,
+        "rotation": 270.0,
+        "tilt": 82.0,
+        "beam_deg": null,
+        "enabled": true,
+        "zigbee_device": null,
+        "limits": {}
+      },
+      {
+        "id": "par8",
+        "name": "Par 8 (top right, right wall)",
+        "profile_id": "betopper-lpc018",
+        "mode": "7 Channel",
+        "output_id": "node",
+        "address": 50,
+        "room_id": "room",
+        "x": 0.3,
+        "y": 4.3,
+        "z": 0.1,
+        "rotation": 0.0,
+        "tilt": 82.0,
+        "beam_deg": null,
+        "enabled": true,
+        "zigbee_device": null,
+        "limits": {}
+      },
+      {
+        "id": "laser",
+        "name": "Laser (top left)",
+        "profile_id": "generic-3d_animation_rgb_laser_l2600_005",
+        "mode": "Professional DMX 32CH",
+        "output_id": "node",
+        "address": 57,
+        "room_id": "room",
+        "x": 0.3,
+        "y": 0.3,
+        "z": 2.1,
+        "rotation": 45.0,
+        "tilt": null,
+        "beam_deg": null,
+        "enabled": true,
+        "zigbee_device": null,
+        "limits": {
+          "mode": {
+            "lock": null,
+            "range": [
+              0,
+              99
+            ],
+            "require_tags": [],
+            "min_hold_ms": 0
+          }
+        }
+      }
+    ],
+    "rooms": [
+      {
+        "id": "room",
+        "name": "15 × 15 ft room",
+        "walls": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            4.57,
+            0.0
+          ],
+          [
+            4.57,
+            4.57
+          ],
+          [
+            0.0,
+            4.57
+          ]
+        ],
+        "ceiling_m": 2.44,
+        "focus": [
+          {
+            "id": "middle",
+            "name": "Middle",
+            "x": 2.285,
+            "y": 2.285,
+            "z": 1.0,
+            "radius": 3.3,
+            "color": "#ffd27a"
+          }
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "id": "node",
+        "name": "CR011R node",
+        "ip": "192.168.1.237",
+        "net": 0,
+        "subnet": 0,
+        "universe": 0,
+        "enabled": true
+      }
+    ],
+    "routes": [
+      {
+        "id": "club-r1",
+        "name": "Wave",
+        "group": "Warm-up",
+        "enabled": false,
+        "source": "beat",
+        "fixtures": [],
+        "groups": [
+          "all"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "middle",
+        "falloff": false,
+        "action": {
+          "type": "wave",
+          "palette": "pal-lagoon",
+          "axis": "angle",
+          "beats": 16.0,
+          "width": 0.5,
+          "base": 6
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p1",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "club-r2",
+        "name": "Sparkle · half B",
+        "group": "Warm-up",
+        "enabled": false,
+        "source": "hat",
+        "fixtures": [],
+        "groups": [
+          "diag-b"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "twinkle",
+          "palette": "pal-emerald-gold",
+          "amount": 0.3,
+          "decay_ms": 900,
+          "base": 15
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p1",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "club-r3",
+        "name": "Colour changes",
+        "group": "Build",
+        "enabled": false,
+        "source": "bar",
+        "fixtures": [],
+        "groups": [
+          "all"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "middle",
+        "falloff": false,
+        "action": {
+          "type": "palette",
+          "palette": "pal-emerald-gold",
+          "mode": "around",
+          "fade_ms": 400,
+          "brightness": 0
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p2",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "club-r4",
+        "name": "Brightness follows",
+        "group": "Build",
+        "enabled": false,
+        "source": "energy",
+        "fixtures": [],
+        "groups": [
+          "all"
+        ],
+        "rooms": [],
+        "channel": "@intensity",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "modulate",
+          "min": 40,
+          "max": 255,
+          "smoothing": 0.75
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p2",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "club-r5",
+        "name": "Colour hits",
+        "group": "Drop",
+        "enabled": false,
+        "source": "kick",
+        "fixtures": [],
+        "groups": [
+          "all"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "middle",
+        "falloff": false,
+        "action": {
+          "type": "palette",
+          "palette": "pal-emerald-gold",
+          "mode": "around",
+          "fade_ms": 80,
+          "brightness": 255
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p3",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "club-r6",
+        "name": "Strobe · half A",
+        "group": "Drop",
+        "enabled": false,
+        "source": "snare",
+        "fixtures": [],
+        "groups": [
+          "diag-a"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "strobe",
+          "rate": "4",
+          "hz": 12.0,
+          "duty": 0.3,
+          "burst_ms": 200,
+          "threshold": 0.6
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p3",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "club-r8",
+        "name": "Slow colour drift",
+        "group": "Breakdown",
+        "enabled": false,
+        "source": "bar",
+        "fixtures": [],
+        "groups": [
+          "all"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "middle",
+        "falloff": false,
+        "action": {
+          "type": "palette",
+          "palette": "pal-lagoon",
+          "mode": "around",
+          "fade_ms": 2000,
+          "brightness": 0
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p4",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "club-r7",
+        "name": "Brightness follows",
+        "group": "Breakdown",
+        "enabled": false,
+        "source": "vocals.level",
+        "fixtures": [],
+        "groups": [
+          "all"
+        ],
+        "rooms": [],
+        "channel": "@intensity",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "modulate",
+          "min": 10,
+          "max": 200,
+          "smoothing": 0.75
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p4",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "chase",
+        "name": "One corner at a time",
+        "group": "Corner chase",
+        "enabled": false,
+        "source": "beat",
+        "fixtures": [],
+        "groups": [
+          "all"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "middle",
+        "falloff": false,
+        "action": {
+          "type": "wave",
+          "palette": "pal-emerald-gold",
+          "axis": "angle",
+          "beats": 4.0,
+          "width": 0.45,
+          "base": 0
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "corner-chase",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "mic-kick",
+        "name": "Par 1: kick",
+        "group": "Mic check",
+        "enabled": false,
+        "source": "kick",
+        "fixtures": [
+          "par1"
+        ],
+        "groups": [],
+        "rooms": [],
+        "channel": "dimmer",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "flash",
+          "on": 255,
+          "off": 0,
+          "decay_ms": 250
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "mic-check",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "mic-snare",
+        "name": "Par 2: snare or clap",
+        "group": "Mic check",
+        "enabled": false,
+        "source": "snare",
+        "fixtures": [
+          "par2"
+        ],
+        "groups": [],
+        "rooms": [],
+        "channel": "dimmer",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "flash",
+          "on": 255,
+          "off": 0,
+          "decay_ms": 250
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "mic-check",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "mic-voice",
+        "name": "Par 3: voice level",
+        "group": "Mic check",
+        "enabled": false,
+        "source": "vocals.level",
+        "fixtures": [
+          "par3"
+        ],
+        "groups": [],
+        "rooms": [],
+        "channel": "dimmer",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "modulate",
+          "min": 0,
+          "max": 255,
+          "smoothing": 0.4
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "mic-check",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "mic-hat",
+        "name": "Par 4: hi-hat",
+        "group": "Mic check",
+        "enabled": false,
+        "source": "hat",
+        "fixtures": [
+          "par4"
+        ],
+        "groups": [],
+        "rooms": [],
+        "channel": "dimmer",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "flash",
+          "on": 255,
+          "off": 0,
+          "decay_ms": 150
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "mic-check",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "mic-par5",
+        "name": "Par 5: bass level",
+        "group": "Mic check",
+        "enabled": false,
+        "source": "bass.level",
+        "fixtures": [
+          "par5"
+        ],
+        "groups": [],
+        "rooms": [],
+        "channel": "dimmer",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "modulate",
+          "min": 0,
+          "max": 255,
+          "smoothing": 0.4
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "mic-check",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "mic-par6",
+        "name": "Par 6: overall energy",
+        "group": "Mic check",
+        "enabled": false,
+        "source": "energy",
+        "fixtures": [
+          "par6"
+        ],
+        "groups": [],
+        "rooms": [],
+        "channel": "dimmer",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "modulate",
+          "min": 0,
+          "max": 255,
+          "smoothing": 0.4
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "mic-check",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "mic-par7",
+        "name": "Par 7: every beat",
+        "group": "Mic check",
+        "enabled": false,
+        "source": "beat",
+        "fixtures": [
+          "par7"
+        ],
+        "groups": [],
+        "rooms": [],
+        "channel": "dimmer",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "flash",
+          "on": 255,
+          "off": 0,
+          "decay_ms": 250
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "mic-check",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "mic-par8",
+        "name": "Par 8: overall level",
+        "group": "Mic check",
+        "enabled": false,
+        "source": "level",
+        "fixtures": [
+          "par8"
+        ],
+        "groups": [],
+        "rooms": [],
+        "channel": "dimmer",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "modulate",
+          "min": 0,
+          "max": 255,
+          "smoothing": 0.4
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "mic-check",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "laser-r1",
+        "name": "Laser looks",
+        "group": "Warm-up",
+        "enabled": false,
+        "source": "bar",
+        "fixtures": [],
+        "groups": [
+          "lasers"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "look",
+          "set": "",
+          "include_defaults": true,
+          "tags": [],
+          "mode": "cycle",
+          "hold_ms": 0,
+          "heads": [],
+          "looks": [
+            "look-motion-1",
+            "look-motion-2"
+          ],
+          "follow_section": false,
+          "max_ms": 0,
+          "rest": 0.0,
+          "rest_ms": 0
+        },
+        "cooldown_ms": 0,
+        "every": 8,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p1",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "laser-r2",
+        "name": "Laser looks",
+        "group": "Build",
+        "enabled": false,
+        "source": "bar",
+        "fixtures": [],
+        "groups": [
+          "lasers"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "look",
+          "set": "",
+          "include_defaults": true,
+          "tags": [],
+          "mode": "cycle",
+          "hold_ms": 0,
+          "heads": [],
+          "looks": [
+            "look-motion-4",
+            "look-motion-5"
+          ],
+          "follow_section": false,
+          "max_ms": 0,
+          "rest": 0.0,
+          "rest_ms": 0
+        },
+        "cooldown_ms": 0,
+        "every": 4,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p2",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "laser-r3",
+        "name": "Laser looks",
+        "group": "Drop",
+        "enabled": false,
+        "source": "bar",
+        "fixtures": [],
+        "groups": [
+          "lasers"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "look",
+          "set": "",
+          "include_defaults": true,
+          "tags": [],
+          "mode": "cycle",
+          "hold_ms": 0,
+          "heads": [],
+          "looks": [
+            "look-motion-6",
+            "look-motion-7",
+            "look-motion-8"
+          ],
+          "follow_section": false,
+          "max_ms": 0,
+          "rest": 0.0,
+          "rest_ms": 0
+        },
+        "cooldown_ms": 0,
+        "every": 2,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p3",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "laser-r4",
+        "name": "Laser looks",
+        "group": "Breakdown",
+        "enabled": false,
+        "source": "bar",
+        "fixtures": [],
+        "groups": [
+          "lasers"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "look",
+          "set": "",
+          "include_defaults": true,
+          "tags": [],
+          "mode": "cycle",
+          "hold_ms": 0,
+          "heads": [],
+          "looks": [
+            "look-motion-3",
+            "look-motion-1"
+          ],
+          "follow_section": false,
+          "max_ms": 0,
+          "rest": 0.0,
+          "rest_ms": 0
+        },
+        "cooldown_ms": 0,
+        "every": 8,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p4",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "laser-k1",
+        "name": "Laser size follows bass",
+        "group": "Warm-up",
+        "enabled": false,
+        "source": "bass.level",
+        "fixtures": [],
+        "groups": [
+          "lasers"
+        ],
+        "rooms": [],
+        "channel": "p1_zoom",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "modulate",
+          "min": 80,
+          "max": 20,
+          "smoothing": 0.8
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p1",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "laser-k2",
+        "name": "Laser quarter turn on kicks",
+        "group": "Build",
+        "enabled": false,
+        "source": "kick",
+        "fixtures": [],
+        "groups": [
+          "lasers"
+        ],
+        "rooms": [],
+        "channel": "p1_rotation",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "cycle",
+          "values": [
+            0,
+            31,
+            63,
+            95
+          ]
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p2",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "laser-k3",
+        "name": "Laser punch on kicks",
+        "group": "Drop",
+        "enabled": false,
+        "source": "kick",
+        "fixtures": [],
+        "groups": [
+          "lasers"
+        ],
+        "rooms": [],
+        "channel": "p1_zoom",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "motion",
+          "motion": {
+            "kind": "sweep",
+            "ranges": [
+              [
+                0,
+                95
+              ]
+            ],
+            "values": [],
+            "clock": "time",
+            "period": 0.3,
+            "shape": "down",
+            "step": 1,
+            "seed": 1,
+            "source": "level",
+            "tags": [],
+            "retrigger": true,
+            "once": true,
+            "trigger": ""
+          },
+          "spread": 0.0
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p3",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "laser-k4",
+        "name": "Laser jumps sideways on snares",
+        "group": "Drop",
+        "enabled": false,
+        "source": "snare",
+        "fixtures": [],
+        "groups": [
+          "lasers"
+        ],
+        "rooms": [],
+        "channel": "p1_position_x",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "cycle",
+          "values": [
+            0,
+            31,
+            0,
+            95
+          ]
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p3",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "laser-k5",
+        "name": "Laser size follows vocals",
+        "group": "Breakdown",
+        "enabled": false,
+        "source": "vocals.level",
+        "fixtures": [],
+        "groups": [
+          "lasers"
+        ],
+        "rooms": [],
+        "channel": "p1_zoom",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "modulate",
+          "min": 63,
+          "max": 0,
+          "smoothing": 0.85
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p4",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "laser-t1",
+        "name": "Laser punch on kicks",
+        "group": "Laser test",
+        "enabled": false,
+        "source": "kick",
+        "fixtures": [],
+        "groups": [
+          "lasers"
+        ],
+        "rooms": [],
+        "channel": "p1_zoom",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "motion",
+          "motion": {
+            "kind": "sweep",
+            "ranges": [
+              [
+                0,
+                95
+              ]
+            ],
+            "values": [],
+            "clock": "time",
+            "period": 0.3,
+            "shape": "down",
+            "step": 1,
+            "seed": 1,
+            "source": "level",
+            "tags": [],
+            "retrigger": true,
+            "once": true,
+            "trigger": ""
+          },
+          "spread": 0.0
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "laser-test",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "laser-t2",
+        "name": "Laser quarter turn on snares",
+        "group": "Laser test",
+        "enabled": false,
+        "source": "snare",
+        "fixtures": [],
+        "groups": [
+          "lasers"
+        ],
+        "rooms": [],
+        "channel": "p1_rotation",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "cycle",
+          "values": [
+            0,
+            31,
+            63,
+            95
+          ]
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "laser-test",
+        "motions": {},
+        "switches": []
+      }
+    ],
+    "audio": {
+      "device": null,
+      "gain_db": -4.5,
+      "sensitivity": 0.5,
+      "bands": [
+        {
+          "id": "kick",
+          "name": "Kick",
+          "enabled": true,
+          "ranges": [
+            {
+              "lo_hz": 46.0,
+              "hi_hz": 198.0,
+              "weight": 1.0
+            }
+          ],
+          "detect": "kick",
+          "level_threshold": 0.6,
+          "gain_db": 0.0,
+          "sensitivity": 0.5,
+          "min_gap_ms": 140,
+          "release": 0.85,
+          "color": "#ff5c6c"
+        },
+        {
+          "id": "bass",
+          "name": "Bass",
+          "enabled": true,
+          "ranges": [
+            {
+              "lo_hz": 31.0,
+              "hi_hz": 61.0,
+              "weight": 1.0
+            }
+          ],
+          "detect": "level",
+          "level_threshold": 0.96,
+          "gain_db": 0.0,
+          "sensitivity": 0.35,
+          "min_gap_ms": 220,
+          "release": 0.92,
+          "color": "#ff9a4d"
+        },
+        {
+          "id": "snare",
+          "name": "Snare",
+          "enabled": true,
+          "ranges": [
+            {
+              "lo_hz": 162.0,
+              "hi_hz": 250.0,
+              "weight": 1.0
+            },
+            {
+              "lo_hz": 1800.0,
+              "hi_hz": 5000.0,
+              "weight": 1.0
+            }
+          ],
+          "detect": "transient",
+          "level_threshold": 0.6,
+          "gain_db": 0.0,
+          "sensitivity": 0.0,
+          "min_gap_ms": 140,
+          "release": 0.85,
+          "color": "#f2b54a"
+        },
+        {
+          "id": "vocals",
+          "name": "Vocals",
+          "enabled": true,
+          "ranges": [
+            {
+              "lo_hz": 300.0,
+              "hi_hz": 3000.0,
+              "weight": 1.0
+            }
+          ],
+          "detect": "level",
+          "level_threshold": 0.6,
+          "gain_db": 0.0,
+          "sensitivity": 0.3,
+          "min_gap_ms": 250,
+          "release": 0.93,
+          "color": "#45d39a"
+        },
+        {
+          "id": "hat",
+          "name": "Hi-hat",
+          "enabled": true,
+          "ranges": [
+            {
+              "lo_hz": 6000.0,
+              "hi_hz": 16000.0,
+              "weight": 1.0
+            }
+          ],
+          "detect": "transient",
+          "level_threshold": 0.6,
+          "gain_db": 0.0,
+          "sensitivity": 0.5,
+          "min_gap_ms": 70,
+          "release": 0.8,
+          "color": "#4fb3ff"
+        }
+      ]
+    },
+    "zigbee": {
+      "enabled": false,
+      "mode": "usb",
+      "serial_port": "",
+      "adapter": "ember",
+      "channel": 25,
+      "names": {},
+      "host": "localhost",
+      "port": 1883,
+      "username": "",
+      "password": "",
+      "base_topic": "zigbee2mqtt",
+      "max_rate_hz": 10.0,
+      "transition_s": 0.0
+    },
+    "groups": [
+      {
+        "id": "all",
+        "name": "All pars",
+        "color": "#ff5c6c",
+        "fixtures": [
+          "par1",
+          "par2",
+          "par3",
+          "par4",
+          "par5",
+          "par6",
+          "par7",
+          "par8"
+        ]
+      },
+      {
+        "id": "diag-a",
+        "name": "Corners top left + bottom right",
+        "color": "#ffb84d",
+        "fixtures": [
+          "par1",
+          "par2",
+          "par5",
+          "par6"
+        ]
+      },
+      {
+        "id": "diag-b",
+        "name": "Corners top right + bottom left",
+        "color": "#4fd1ff",
+        "fixtures": [
+          "par3",
+          "par4",
+          "par7",
+          "par8"
+        ]
+      },
+      {
+        "id": "lasers",
+        "name": "Laser",
+        "color": "#45d39a",
+        "fixtures": [
+          "laser"
+        ]
+      }
+    ],
+    "presets": [
+      {
+        "id": "line-check",
+        "name": "Line check",
+        "color": "#ffffff",
+        "values": [],
+        "routes": {
+          "chase": false,
+          "club-r1": false,
+          "club-r2": false,
+          "club-r3": false,
+          "club-r4": false,
+          "club-r5": false,
+          "club-r6": false,
+          "club-r7": false,
+          "club-r8": false,
+          "laser-k1": false,
+          "laser-k2": false,
+          "laser-k3": false,
+          "laser-k4": false,
+          "laser-k5": false,
+          "laser-r1": false,
+          "laser-r2": false,
+          "laser-r3": false,
+          "laser-r4": false,
+          "laser-t1": false,
+          "laser-t2": false,
+          "mic-hat": false,
+          "mic-kick": false,
+          "mic-par5": false,
+          "mic-par6": false,
+          "mic-par7": false,
+          "mic-par8": false,
+          "mic-snare": false,
+          "mic-voice": false
+        },
+        "exclusive": false,
+        "sections": [],
+        "looks": [],
+        "base": [
+          {
+            "fixture": "par1",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par1",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par1",
+            "channel": "green",
+            "value": 0
+          },
+          {
+            "fixture": "par1",
+            "channel": "blue",
+            "value": 0
+          },
+          {
+            "fixture": "par1",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par2",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par2",
+            "channel": "red",
+            "value": 0
+          },
+          {
+            "fixture": "par2",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par2",
+            "channel": "blue",
+            "value": 0
+          },
+          {
+            "fixture": "par2",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par3",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par3",
+            "channel": "red",
+            "value": 0
+          },
+          {
+            "fixture": "par3",
+            "channel": "green",
+            "value": 0
+          },
+          {
+            "fixture": "par3",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par3",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par4",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par4",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par4",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par4",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par4",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par5",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par5",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par5",
+            "channel": "green",
+            "value": 0
+          },
+          {
+            "fixture": "par5",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par5",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par6",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par6",
+            "channel": "red",
+            "value": 0
+          },
+          {
+            "fixture": "par6",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par6",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par6",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par7",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par7",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par7",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par7",
+            "channel": "blue",
+            "value": 0
+          },
+          {
+            "fixture": "par7",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par8",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par8",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par8",
+            "channel": "green",
+            "value": 80
+          },
+          {
+            "fixture": "par8",
+            "channel": "blue",
+            "value": 0
+          },
+          {
+            "fixture": "par8",
+            "channel": "strobe",
+            "value": 0
+          }
+        ]
+      },
+      {
+        "id": "strobe-check",
+        "name": "Strobe check",
+        "color": "#c0c0c0",
+        "values": [],
+        "routes": {
+          "chase": false,
+          "club-r1": false,
+          "club-r2": false,
+          "club-r3": false,
+          "club-r4": false,
+          "club-r5": false,
+          "club-r6": false,
+          "club-r7": false,
+          "club-r8": false,
+          "laser-k1": false,
+          "laser-k2": false,
+          "laser-k3": false,
+          "laser-k4": false,
+          "laser-k5": false,
+          "laser-r1": false,
+          "laser-r2": false,
+          "laser-r3": false,
+          "laser-r4": false,
+          "laser-t1": false,
+          "laser-t2": false,
+          "mic-hat": false,
+          "mic-kick": false,
+          "mic-par5": false,
+          "mic-par6": false,
+          "mic-par7": false,
+          "mic-par8": false,
+          "mic-snare": false,
+          "mic-voice": false
+        },
+        "exclusive": false,
+        "sections": [],
+        "looks": [],
+        "base": [
+          {
+            "fixture": "par1",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par1",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par1",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par1",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par1",
+            "channel": "strobe",
+            "value": 60
+          },
+          {
+            "fixture": "par2",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par2",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par2",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par2",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par2",
+            "channel": "strobe",
+            "value": 60
+          },
+          {
+            "fixture": "par3",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par3",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par3",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par3",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par3",
+            "channel": "strobe",
+            "value": 60
+          },
+          {
+            "fixture": "par4",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par4",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par4",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par4",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par4",
+            "channel": "strobe",
+            "value": 60
+          },
+          {
+            "fixture": "par5",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par5",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par5",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par5",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par5",
+            "channel": "strobe",
+            "value": 60
+          },
+          {
+            "fixture": "par6",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par6",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par6",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par6",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par6",
+            "channel": "strobe",
+            "value": 60
+          },
+          {
+            "fixture": "par7",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par7",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par7",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par7",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par7",
+            "channel": "strobe",
+            "value": 60
+          },
+          {
+            "fixture": "par8",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par8",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par8",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par8",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par8",
+            "channel": "strobe",
+            "value": 60
+          }
+        ]
+      },
+      {
+        "id": "mic-check",
+        "name": "Mic check",
+        "color": "#45d39a",
+        "values": [],
+        "routes": {
+          "chase": false,
+          "club-r1": false,
+          "club-r2": false,
+          "club-r3": false,
+          "club-r4": false,
+          "club-r5": false,
+          "club-r6": false,
+          "club-r7": false,
+          "club-r8": false,
+          "laser-k1": false,
+          "laser-k2": false,
+          "laser-k3": false,
+          "laser-k4": false,
+          "laser-k5": false,
+          "laser-r1": false,
+          "laser-r2": false,
+          "laser-r3": false,
+          "laser-r4": false,
+          "laser-t1": false,
+          "laser-t2": false,
+          "mic-hat": true,
+          "mic-kick": true,
+          "mic-par5": true,
+          "mic-par6": true,
+          "mic-par7": true,
+          "mic-par8": true,
+          "mic-snare": true,
+          "mic-voice": true
+        },
+        "exclusive": false,
+        "sections": [],
+        "looks": [],
+        "base": [
+          {
+            "fixture": "par1",
+            "channel": "dimmer",
+            "value": 0
+          },
+          {
+            "fixture": "par1",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par1",
+            "channel": "green",
+            "value": 0
+          },
+          {
+            "fixture": "par1",
+            "channel": "blue",
+            "value": 0
+          },
+          {
+            "fixture": "par1",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par2",
+            "channel": "dimmer",
+            "value": 0
+          },
+          {
+            "fixture": "par2",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par2",
+            "channel": "green",
+            "value": 160
+          },
+          {
+            "fixture": "par2",
+            "channel": "blue",
+            "value": 0
+          },
+          {
+            "fixture": "par2",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par3",
+            "channel": "dimmer",
+            "value": 0
+          },
+          {
+            "fixture": "par3",
+            "channel": "red",
+            "value": 0
+          },
+          {
+            "fixture": "par3",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par3",
+            "channel": "blue",
+            "value": 0
+          },
+          {
+            "fixture": "par3",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par4",
+            "channel": "dimmer",
+            "value": 0
+          },
+          {
+            "fixture": "par4",
+            "channel": "red",
+            "value": 0
+          },
+          {
+            "fixture": "par4",
+            "channel": "green",
+            "value": 0
+          },
+          {
+            "fixture": "par4",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par4",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par5",
+            "channel": "dimmer",
+            "value": 0
+          },
+          {
+            "fixture": "par5",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par5",
+            "channel": "green",
+            "value": 0
+          },
+          {
+            "fixture": "par5",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par5",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par6",
+            "channel": "dimmer",
+            "value": 0
+          },
+          {
+            "fixture": "par6",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par6",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par6",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par6",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par7",
+            "channel": "dimmer",
+            "value": 0
+          },
+          {
+            "fixture": "par7",
+            "channel": "red",
+            "value": 0
+          },
+          {
+            "fixture": "par7",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par7",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par7",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par8",
+            "channel": "dimmer",
+            "value": 0
+          },
+          {
+            "fixture": "par8",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par8",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par8",
+            "channel": "blue",
+            "value": 0
+          },
+          {
+            "fixture": "par8",
+            "channel": "strobe",
+            "value": 0
+          }
+        ]
+      },
+      {
+        "id": "club-p1",
+        "name": "Warm-up",
+        "color": "#ff9000",
+        "values": [],
+        "routes": {
+          "chase": false,
+          "club-r1": true,
+          "club-r2": true,
+          "club-r3": false,
+          "club-r4": false,
+          "club-r5": false,
+          "club-r6": false,
+          "club-r7": false,
+          "club-r8": false,
+          "laser-k1": true,
+          "laser-k2": false,
+          "laser-k3": false,
+          "laser-k4": false,
+          "laser-k5": false,
+          "laser-r1": true,
+          "laser-r2": false,
+          "laser-r3": false,
+          "laser-r4": false,
+          "laser-t1": false,
+          "laser-t2": false,
+          "mic-hat": false,
+          "mic-kick": false,
+          "mic-par5": false,
+          "mic-par6": false,
+          "mic-par7": false,
+          "mic-par8": false,
+          "mic-snare": false,
+          "mic-voice": false
+        },
+        "exclusive": false,
+        "sections": [
+          "breakdown",
+          "groove"
+        ],
+        "looks": [
+          {
+            "target": {
+              "rooms": [],
+              "groups": [
+                "lasers"
+              ],
+              "fixtures": []
+            },
+            "look": "look-motion-1",
+            "heads": []
+          }
+        ],
+        "base": [
+          {
+            "fixture": "laser",
+            "channel": "mode",
+            "value": 50
+          }
+        ]
+      },
+      {
+        "id": "club-p2",
+        "name": "Build",
+        "color": "#00c850",
+        "values": [],
+        "routes": {
+          "chase": false,
+          "club-r1": false,
+          "club-r2": false,
+          "club-r3": true,
+          "club-r4": true,
+          "club-r5": false,
+          "club-r6": false,
+          "club-r7": false,
+          "club-r8": false,
+          "laser-k1": false,
+          "laser-k2": true,
+          "laser-k3": false,
+          "laser-k4": false,
+          "laser-k5": false,
+          "laser-r1": false,
+          "laser-r2": true,
+          "laser-r3": false,
+          "laser-r4": false,
+          "laser-t1": false,
+          "laser-t2": false,
+          "mic-hat": false,
+          "mic-kick": false,
+          "mic-par5": false,
+          "mic-par6": false,
+          "mic-par7": false,
+          "mic-par8": false,
+          "mic-snare": false,
+          "mic-voice": false
+        },
+        "exclusive": false,
+        "sections": [
+          "build"
+        ],
+        "looks": [
+          {
+            "target": {
+              "rooms": [],
+              "groups": [
+                "lasers"
+              ],
+              "fixtures": []
+            },
+            "look": "look-motion-4",
+            "heads": []
+          }
+        ],
+        "base": [
+          {
+            "fixture": "laser",
+            "channel": "mode",
+            "value": 50
+          }
+        ]
+      },
+      {
+        "id": "club-p3",
+        "name": "Drop",
+        "color": "#0050ff",
+        "values": [],
+        "routes": {
+          "chase": false,
+          "club-r1": false,
+          "club-r2": false,
+          "club-r3": false,
+          "club-r4": false,
+          "club-r5": true,
+          "club-r6": true,
+          "club-r7": false,
+          "club-r8": false,
+          "laser-k1": false,
+          "laser-k2": false,
+          "laser-k3": true,
+          "laser-k4": true,
+          "laser-k5": false,
+          "laser-r1": false,
+          "laser-r2": false,
+          "laser-r3": true,
+          "laser-r4": false,
+          "laser-t1": false,
+          "laser-t2": false,
+          "mic-hat": false,
+          "mic-kick": false,
+          "mic-par5": false,
+          "mic-par6": false,
+          "mic-par7": false,
+          "mic-par8": false,
+          "mic-snare": false,
+          "mic-voice": false
+        },
+        "exclusive": false,
+        "sections": [
+          "drop"
+        ],
+        "looks": [
+          {
+            "target": {
+              "rooms": [],
+              "groups": [
+                "lasers"
+              ],
+              "fixtures": []
+            },
+            "look": "look-motion-6",
+            "heads": []
+          }
+        ],
+        "base": [
+          {
+            "fixture": "laser",
+            "channel": "mode",
+            "value": 50
+          }
+        ]
+      },
+      {
+        "id": "club-p4",
+        "name": "Breakdown",
+        "color": "#00b4a0",
+        "values": [],
+        "routes": {
+          "chase": false,
+          "club-r1": false,
+          "club-r2": false,
+          "club-r3": false,
+          "club-r4": false,
+          "club-r5": false,
+          "club-r6": false,
+          "club-r7": true,
+          "club-r8": true,
+          "laser-k1": false,
+          "laser-k2": false,
+          "laser-k3": false,
+          "laser-k4": false,
+          "laser-k5": true,
+          "laser-r1": false,
+          "laser-r2": false,
+          "laser-r3": false,
+          "laser-r4": true,
+          "laser-t1": false,
+          "laser-t2": false,
+          "mic-hat": false,
+          "mic-kick": false,
+          "mic-par5": false,
+          "mic-par6": false,
+          "mic-par7": false,
+          "mic-par8": false,
+          "mic-snare": false,
+          "mic-voice": false
+        },
+        "exclusive": false,
+        "sections": [
+          "breakdown"
+        ],
+        "looks": [
+          {
+            "target": {
+              "rooms": [],
+              "groups": [
+                "lasers"
+              ],
+              "fixtures": []
+            },
+            "look": "look-motion-3",
+            "heads": []
+          }
+        ],
+        "base": [
+          {
+            "fixture": "laser",
+            "channel": "mode",
+            "value": 50
+          }
+        ]
+      },
+      {
+        "id": "corner-chase",
+        "name": "Corner chase",
+        "color": "#00ffa0",
+        "values": [],
+        "routes": {
+          "chase": true,
+          "club-r1": false,
+          "club-r2": false,
+          "club-r3": false,
+          "club-r4": false,
+          "club-r5": false,
+          "club-r6": false,
+          "club-r7": false,
+          "club-r8": false,
+          "laser-k1": false,
+          "laser-k2": false,
+          "laser-k3": false,
+          "laser-k4": false,
+          "laser-k5": false,
+          "laser-r1": false,
+          "laser-r2": false,
+          "laser-r3": false,
+          "laser-r4": false,
+          "laser-t1": false,
+          "laser-t2": false,
+          "mic-hat": false,
+          "mic-kick": false,
+          "mic-par5": false,
+          "mic-par6": false,
+          "mic-par7": false,
+          "mic-par8": false,
+          "mic-snare": false,
+          "mic-voice": false
+        },
+        "exclusive": false,
+        "sections": [],
+        "looks": [],
+        "base": []
+      },
+      {
+        "id": "laser-test",
+        "name": "Laser test",
+        "color": "#ff3c78",
+        "values": [],
+        "routes": {
+          "chase": false,
+          "club-r1": false,
+          "club-r2": false,
+          "club-r3": false,
+          "club-r4": false,
+          "club-r5": true,
+          "club-r6": false,
+          "club-r7": false,
+          "club-r8": false,
+          "laser-k1": false,
+          "laser-k2": false,
+          "laser-k3": false,
+          "laser-k4": false,
+          "laser-k5": false,
+          "laser-r1": false,
+          "laser-r2": false,
+          "laser-r3": false,
+          "laser-r4": false,
+          "laser-t1": true,
+          "laser-t2": true,
+          "mic-hat": false,
+          "mic-kick": false,
+          "mic-par5": false,
+          "mic-par6": false,
+          "mic-par7": false,
+          "mic-par8": false,
+          "mic-snare": false,
+          "mic-voice": false
+        },
+        "exclusive": false,
+        "sections": [],
+        "looks": [],
+        "base": [
+          {
+            "fixture": "laser",
+            "channel": "mode",
+            "value": 50
+          },
+          {
+            "fixture": "laser",
+            "channel": "p1_pattern",
+            "value": 75
+          }
+        ]
+      }
+    ],
+    "palettes": [
+      {
+        "id": "pal-club",
+        "name": "Club",
+        "colors": [
+          "#ff0040",
+          "#7c00ff",
+          "#0040ff",
+          "#00e0ff"
+        ]
+      },
+      {
+        "id": "pal-sunset",
+        "name": "Sunset",
+        "colors": [
+          "#ff2a00",
+          "#ff7a00",
+          "#ffc000",
+          "#ff0060"
+        ]
+      },
+      {
+        "id": "pal-ice",
+        "name": "Ice",
+        "colors": [
+          "#ffffff",
+          "#80d8ff",
+          "#0080ff",
+          "#4040ff"
+        ]
+      },
+      {
+        "id": "pal-rainbow",
+        "name": "Rainbow",
+        "colors": [
+          "#ff0000",
+          "#ff8000",
+          "#ffff00",
+          "#00ff00",
+          "#00ffff",
+          "#0000ff",
+          "#ff00ff"
+        ]
+      },
+      {
+        "id": "pal-forest",
+        "name": "Forest",
+        "colors": [
+          "#00ff40",
+          "#80ff00",
+          "#00c080",
+          "#ffe000"
+        ]
+      },
+      {
+        "id": "pal-white",
+        "name": "White",
+        "colors": [
+          "#ffffff"
+        ]
+      },
+      {
+        "id": "pal-lagoon",
+        "name": "Lagoon (soft green, blue, gold)",
+        "colors": [
+          "#00c850",
+          "#0050ff",
+          "#ff9000",
+          "#00b4a0"
+        ]
+      },
+      {
+        "id": "pal-emerald-gold",
+        "name": "Emerald & gold",
+        "colors": [
+          "#00ff40",
+          "#ff9800",
+          "#0040ff",
+          "#00ffa0"
+        ]
+      }
+    ],
+    "controls": [
+      {
+        "id": "key-1",
+        "name": "Line check",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "1",
+          "mode": "on"
+        },
+        "action": {
+          "type": "preset",
+          "preset": "line-check"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-2",
+        "name": "Strobe check",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "2",
+          "mode": "on"
+        },
+        "action": {
+          "type": "preset",
+          "preset": "strobe-check"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-3",
+        "name": "Mic check",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "3",
+          "mode": "on"
+        },
+        "action": {
+          "type": "preset",
+          "preset": "mic-check"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-4",
+        "name": "Warm-up",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "4",
+          "mode": "on"
+        },
+        "action": {
+          "type": "preset",
+          "preset": "club-p1"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-5",
+        "name": "Build",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "5",
+          "mode": "on"
+        },
+        "action": {
+          "type": "preset",
+          "preset": "club-p2"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-6",
+        "name": "Drop",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "6",
+          "mode": "on"
+        },
+        "action": {
+          "type": "preset",
+          "preset": "club-p3"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-7",
+        "name": "Breakdown",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "7",
+          "mode": "on"
+        },
+        "action": {
+          "type": "preset",
+          "preset": "club-p4"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-8",
+        "name": "Corner chase",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "8",
+          "mode": "on"
+        },
+        "action": {
+          "type": "preset",
+          "preset": "corner-chase"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-9",
+        "name": "Laser test",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "9",
+          "mode": "on"
+        },
+        "action": {
+          "type": "preset",
+          "preset": "laser-test"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-q",
+        "name": "Hold top left corner at full",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "q",
+          "mode": "momentary"
+        },
+        "action": {
+          "type": "channel_value",
+          "target": {
+            "rooms": [],
+            "groups": [],
+            "fixtures": [
+              "par1",
+              "par2"
+            ]
+          },
+          "channel": "dimmer",
+          "min": 0,
+          "max": 255
+        },
+        "color": ""
+      },
+      {
+        "id": "key-w",
+        "name": "Hold top right corner at full",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "w",
+          "mode": "momentary"
+        },
+        "action": {
+          "type": "channel_value",
+          "target": {
+            "rooms": [],
+            "groups": [],
+            "fixtures": [
+              "par7",
+              "par8"
+            ]
+          },
+          "channel": "dimmer",
+          "min": 0,
+          "max": 255
+        },
+        "color": ""
+      },
+      {
+        "id": "key-x",
+        "name": "Hold bottom right corner at full",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "x",
+          "mode": "momentary"
+        },
+        "action": {
+          "type": "channel_value",
+          "target": {
+            "rooms": [],
+            "groups": [],
+            "fixtures": [
+              "par5",
+              "par6"
+            ]
+          },
+          "channel": "dimmer",
+          "min": 0,
+          "max": 255
+        },
+        "color": ""
+      },
+      {
+        "id": "key-z",
+        "name": "Hold bottom left corner at full",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "z",
+          "mode": "momentary"
+        },
+        "action": {
+          "type": "channel_value",
+          "target": {
+            "rooms": [],
+            "groups": [],
+            "fixtures": [
+              "par3",
+              "par4"
+            ]
+          },
+          "channel": "dimmer",
+          "min": 0,
+          "max": 255
+        },
+        "color": ""
+      },
+      {
+        "id": "key-a",
+        "name": "Autopilot",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "a",
+          "mode": "toggle"
+        },
+        "action": {
+          "type": "autopilot"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-b",
+        "name": "Blackout",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "b",
+          "mode": "toggle"
+        },
+        "action": {
+          "type": "blackout"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-t",
+        "name": "Tap tempo",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "t",
+          "mode": "on"
+        },
+        "action": {
+          "type": "tempo",
+          "op": "tap"
+        },
+        "color": ""
+      }
+    ],
+    "midi": {
+      "enabled": false,
+      "inputs": [],
+      "feedback": true,
+      "feedback_style": ""
+    },
+    "active_room": "room",
+    "autopilot": {
+      "min_bars": 8,
+      "max_bars": 32,
+      "drop_bars": 2,
+      "pause_s": 30,
+      "phrase_bars": 8,
+      "before_drop": 0.4,
+      "energy": 2,
+      "rules": {}
+    },
+    "fades": {
+      "hand_ms": 500,
+      "auto_beats": 4
+    }
+  }
+}
