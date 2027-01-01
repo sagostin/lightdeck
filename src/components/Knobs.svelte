@@ -1,7 +1,7 @@
 <script lang="ts">
   // What each controller knob does and where it is, with the live sound in its frequency range.
   import { app } from "../lib/store.svelte";
-  import { bandEase, knobViews } from "../lib/controllers";
+  import { bandEase, hitLine, knobViews } from "../lib/controllers";
   import { bandSpan, type BandDef } from "../lib/types";
 
   const bands = $derived(app.show?.audio.bands ?? []);
@@ -10,14 +10,12 @@
   const bandOf = (id: string | null) => bands.find((b) => b.id === id);
   const pct = (v: number) => `${Math.round(v * 100)}%`;
 
-  // Where the line is drawn: level bands have a real one; for the others the sound is shown
-  // relative to what it takes to hit.
-  const LINE = 0.7;
-  const line = (b: BandDef) => (b.detect === "level" ? b.level_threshold : LINE);
+  const line = (b: BandDef) => hitLine(app.show!, b);
   const sound = (b: BandDef) => {
     const o = app.frame?.features.bands.find((x) => x.id === b.id);
     if (!o || !b.enabled) return 0;
-    return b.detect === "level" ? o.level : Math.min(1, (o.flux / Math.max(o.threshold, 1e-6)) * LINE);
+    // (drums: scaled so the bar reaches the line exactly when it's enough to hit)
+    return b.detect === "level" ? o.level : Math.min(1, (o.flux / Math.max(o.threshold, 1e-6)) * line(b));
   };
 </script>
 

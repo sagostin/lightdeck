@@ -202,6 +202,16 @@ export interface KnobView {
 export const bandEase = (b: BandDef) =>
   b.detect === "level" ? Math.min(1, Math.max(0, (1 - b.level_threshold) / 0.95)) : b.sensitivity;
 
+/**
+ * Where a band's trigger line is drawn, 0..1: further left is easier to pass. Level bands have
+ * a real one. A kick's is its share of the usual kick's loudness (as in punch.rs), and other
+ * drums are drawn on the same scale. Global sensitivity nudges those two, as in audio.rs.
+ */
+export function hitLine(show: Show, b: BandDef): number {
+  if (b.detect === "level") return b.level_threshold;
+  return 0.87 - 0.4 * Math.min(1, Math.max(0, b.sensitivity + show.audio.sensitivity - 0.5));
+}
+
 /** The show's knobs and faders in controller order. */
 export function knobViews(show: Show, master: number, manual: Record<string, Record<string, number>>): KnobView[] {
   const knobs = show.controls.filter((c) => c.enabled && c.trigger.source === "midi" && c.trigger.kind === "cc"

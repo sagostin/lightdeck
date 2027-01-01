@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BUILTIN_CONTROLLERS, DEFAULT_AUTOMAP, MAP_PREFIX, applyAutomap, automap, knobViews, learnInput } from "../src/lib/controllers.ts";
+import { BUILTIN_CONTROLLERS, DEFAULT_AUTOMAP, MAP_PREFIX, applyAutomap, automap, hitLine, knobViews, learnInput } from "../src/lib/controllers.ts";
 import { buildTemplate } from "../src/lib/templates.ts";
 import type { ControllerProfile } from "../src/lib/types.ts";
 import { clubRig, planProblems } from "./rig.ts";
@@ -157,4 +157,15 @@ test("the Live screen names knobs, their bands and where they are", () => {
   assert.equal(knobViews(show, 1, { [fx]: { [ch]: 255 } }).find((k) => k.id === dim.id)!.value, 1);
   show.controls[show.controls.indexOf(dim)].trigger.number = 99;
   assert.ok(knobViews(show, 1, {}).every((k) => k.input.startsWith("CC ")), "an unknown layout shows CC numbers");
+});
+
+test("turning up any band's sensitivity moves its line down", () => {
+  const show = clubRig();
+  const b = show.audio.bands[0];
+  for (const detect of ["kick", "transient", "level"] as const) {
+    b.detect = detect;
+    const at = (v: number) => { b.sensitivity = v; b.level_threshold = 1 - v * 0.95; return hitLine(show, b); };
+    assert.ok(at(0) - at(0.5) > 0.15 && at(0.5) - at(1) > 0.15, detect);
+    assert.ok(at(0) <= 1 && at(1) >= 0, `${detect} stays on the bar`);
+  }
 });
