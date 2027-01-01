@@ -28510,7 +28510,7 @@
         "id": "apc-loff",
         "name": "Laser off",
         "group": "APC laser",
-        "enabled": false,
+        "enabled": true,
         "source": "bar",
         "fixtures": [],
         "groups": [
@@ -28556,7 +28556,7 @@
           "detect": "kick",
           "level_threshold": 0.6,
           "gain_db": 0.0,
-          "sensitivity": 0.58661413,
+          "sensitivity": 0.29133892,
           "min_gap_ms": 140,
           "release": 0.85,
           "color": "#ff5c6c"
@@ -28573,9 +28573,9 @@
             }
           ],
           "detect": "level",
-          "level_threshold": 0.96,
+          "level_threshold": 0.8055118,
           "gain_db": 0.0,
-          "sensitivity": 0.58267695,
+          "sensitivity": 0.57480294,
           "min_gap_ms": 220,
           "release": 0.92,
           "color": "#ff9a4d"
@@ -28637,7 +28637,7 @@
           "detect": "transient",
           "level_threshold": 0.6,
           "gain_db": 0.0,
-          "sensitivity": 0.5,
+          "sensitivity": 0.590551,
           "min_gap_ms": 70,
           "release": 0.8,
           "color": "#4fb3ff"
@@ -32735,7 +32735,7 @@
       },
       {
         "id": "apc-track-8",
-        "name": "Laser test",
+        "name": "Autopilot on/off",
         "enabled": true,
         "trigger": {
           "source": "midi",
@@ -32743,11 +32743,10 @@
           "channel": 1,
           "number": 71,
           "key": "",
-          "mode": "on"
+          "mode": "toggle"
         },
         "action": {
-          "type": "preset",
-          "preset": "laser-test"
+          "type": "autopilot"
         },
         "color": ""
       },
