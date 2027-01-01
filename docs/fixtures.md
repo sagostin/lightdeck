@@ -98,6 +98,26 @@ Preview takes manual control of the channels you touch; **Release preview** or l
 
 While the browser is open, it **takes over the preview fixture**: routes and the playing scene leave it alone (a **routes paused on …** tag shows this), so the fixture and every slider show only what you set there, even with the show running. Everything else keeps playing. Untick **pause routes on it** to see the fixture with the show on top, and leaving the pattern browser hands it back to the routes.
 
+### Photographing the patterns with a webcam
+
+`scripts/laser-scan.py` steps a laser through its patterns and photographs each one, so you (or an AI client that can see images) can name and tag them from the pictures. It runs from a copy of this repository and needs `ffmpeg`.
+
+**Point the camera at the wall the laser lands on, from beside or behind the laser. A beam into the lens can destroy the camera.** Dim the room, keep people out of the beam, and stay by the laser's power switch.
+
+1. Save the show and quit LightDeck, so only the scanner sends to the node. If the scan is cut off by a crash or a lost network, the node may hold its last values: use the laser's own switch.
+2. Run a short test first, then the full scan (about 10 minutes):
+
+   ```bash
+   python3 scripts/laser-scan.py scan shows/my-show.lightdeck --values 0-10
+   ```
+
+3. Look through the numbered contact sheets in the new `laser-scans/` folder, and write what you see in a `notes.json` there: `[{"value": 21, "label": "Line", "tags": ["chill"], "rating": 4}]`.
+4. `python3 scripts/laser-scan.py apply laser-scans/<folder> shows/my-show.lightdeck` makes a fixture file. Import it on **Fixture types** and choose **Merge**. Values you'd already catalogued stay as they are. With `--direct`, and LightDeck closed, it writes them into the show instead and keeps a copy of the files it changed.
+
+`aim` takes one photo to check where the camera points, with the laser left alone. `cameras` lists the cameras for `--camera`. `--set p1_gallery=244` scans the animation gallery; those become looks, because the pattern needs that setting too. `--out` with an earlier folder carries on where it stopped. The scanner keeps to the show's blocked values and limits.
+
+`motion` tests the channels that move a pattern: zoom, rotation, then position. It holds one pattern (an arrow, 75), tries still positions and both ends of each moving range, and saves `motion-01.jpg`… with a row of photos over time for each value. Position can push the beam to places the pattern scan never reached, so give it `--stay-in laser-scans/<folder>` with the camera in the same place: the laser goes off if light lands outside the area that scan covered. If lit equipment such as a mixer is at the bottom of the picture, add `--equipment-below 0.85` so its glints don't count. It only sees what the camera sees, so it doesn't replace a clear room.
+
 ### Looks: a pattern plus secondary options
 
 Often a pattern only looks right with other settings: the beam gallery, a dynamic zoom, a rotation, a colour chase. A **look** saves them together as one option.
