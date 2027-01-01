@@ -100,8 +100,9 @@
       action: { type: "preset", preset: p.id },
     };
     show.controls.push(m);
+    const midiWas = show.midi.enabled;
     startLearn(m.id);
-    toast(source === "key" ? "Press the key for this scene… (Esc cancels)" : "Press the pad for this scene…");
+    toast(source === "key" ? "Press the key for this scene… (Esc cancels)" : `${midiWas ? "" : "Switched MIDI on. "}Press the pad for this scene…`);
   }
   $effect(() => {
     // A cancelled key Learn leaves an empty control behind: remove it.

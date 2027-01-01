@@ -15,8 +15,9 @@ use crate::model::*;
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::mpsc::{channel, Sender};
+use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, RwLock};
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
 type Key = (String, String);
@@ -44,6 +45,7 @@ pub enum Input {
 pub struct BandState {
     pub enabled: bool,
     pub sensitivity: f32,
+    pub level_threshold: f32,
 }
 
 #[derive(Serialize, Clone, Default)]
@@ -61,6 +63,9 @@ pub struct ControlState {
     /// The mapping that just fired, for on-screen feedback.
     pub fired: Option<String>,
 }
+
+/// A turning knob sends far more steps than the screen can show: it gets this many apart.
+const KNOB_UPDATES: Duration = Duration::from_millis(40);
 
 pub struct Controls {
     pub show: Arc<RwLock<Show>>,
@@ -111,15 +116,38 @@ impl Controls {
         std::thread::Builder::new()
             .name("controls".into())
             .spawn(move || {
-                while let Ok(input) = rx.recv() {
-                    me.handle(input);
+                // When to tell the screen about knob moves, and the control that moved.
+                let mut due: Option<(Instant, Option<String>)> = None;
+                loop {
+                    let input = match &due {
+                        None => rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
+                        Some((at, _)) => rx.recv_timeout(at.saturating_duration_since(Instant::now())),
+                    };
+                    match input {
+                        Ok(input) => {
+                            let knob = matches!(&input, Input::Midi(ev) if ev.kind == "cc");
+                            let fired = me.handle(input);
+                            let at = match &due {
+                                _ if !knob => Instant::now(),
+                                Some((at, _)) => *at,
+                                None => Instant::now() + KNOB_UPDATES,
+                            };
+                            due = Some((at, fired.or(due.and_then(|d| d.1))));
+                        }
+                        Err(RecvTimeoutError::Timeout) => {}
+                        Err(RecvTimeoutError::Disconnected) => break,
+                    }
+                    if due.as_ref().is_some_and(|(at, _)| *at <= Instant::now()) {
+                        me.emit_state(due.take().and_then(|d| d.1));
+                    }
                 }
             })
             .unwrap();
         (c, tx)
     }
 
-    fn handle(&self, input: Input) {
+    /// Returns the mapping that fired.
+    fn handle(&self, input: Input) -> Option<String> {
         let mappings: Vec<ControlMapping> =
             self.show.read().unwrap().controls.iter().filter(|m| m.enabled).cloned().collect();
         let mut fired = None;
@@ -127,6 +155,11 @@ impl Controls {
             Input::Midi(ev) => {
                 let _ = self.app.emit("midi", &ev);
                 for m in mappings.iter().filter(|m| midi_matches(&m.trigger, &ev)) {
+                    if ev.relative {
+                        self.turn(m, ev.turned());
+                        fired = Some(m.id.clone());
+                        continue;
+                    }
                     let (pressed, value) = match ev.kind.as_str() {
                         "cc" => (ev.value >= 64, Some(ev.value as f32 / 127.0)),
                         "program" => (true, None),
@@ -174,7 +207,7 @@ impl Controls {
             Input::AutopilotDo { op } => self.steer(&op, Some(!self.autopilot.staying())),
             Input::Energy { level } => self.set_energy(|_| level),
         }
-        self.emit_state(fired);
+        fired
     }
 
     /// Resolve a button press/release into a new on/off state given the trigger mode.
@@ -185,6 +218,43 @@ impl Controls {
             ("off", true) => Some(false),
             ("toggle", true) | ("", true) => Some(!current),
             _ => None,
+        }
+    }
+
+    /// An endless knob turned: move levels from where they are now; on/off actions go on to
+    /// the right and off to the left. Anything else wants a press, so a knob does nothing.
+    fn turn(&self, m: &ControlMapping, steps: i32) {
+        if steps == 0 {
+            return;
+        }
+        match &m.action {
+            ControlAction::Master {} => {
+                let now = f32::from_bits(self.master.load(Ordering::Relaxed));
+                self.run(m, false, Some(nudge(now, steps)));
+            }
+            ControlAction::BandSensitivity { band } => {
+                let now = self.show.read().unwrap().audio.bands.iter().find(|b| &b.id == band).map(|b| b.ease());
+                if let Some(now) = now {
+                    self.run(m, false, Some(nudge(now, steps)));
+                }
+            }
+            ControlAction::ChannelValue { target, channel, min, max } => {
+                let keys = target_keys(&self.show.read().unwrap(), target, channel);
+                let mut manual = self.manual.lock().unwrap();
+                // Nothing set by hand yet: start from the top.
+                let now = keys.iter().find_map(|k| manual.get(k).copied()).unwrap_or(*max);
+                let to = nudge_between(now, steps, *min, *max);
+                for k in keys {
+                    manual.insert(k, to);
+                }
+            }
+            ControlAction::Routes { .. } | ControlAction::RouteGroup { .. } | ControlAction::Bands { .. }
+            | ControlAction::Blackout {} | ControlAction::Autopilot {} => {
+                let mut m = m.clone();
+                m.trigger.mode = "fader".into();
+                self.run(&m, steps > 0, Some(if steps > 0 { 1.0 } else { 0.0 }));
+            }
+            _ => {}
         }
     }
 
@@ -218,7 +288,7 @@ impl Controls {
                 if let Some(v) = value {
                     let mut show = self.show.write().unwrap();
                     if let Some(b) = show.audio.bands.iter_mut().find(|b| &b.id == band) {
-                        b.sensitivity = v.clamp(0.0, 1.0);
+                        b.set_ease(v);
                     }
                     self.audio.set(show.audio.gain_db, show.audio.sensitivity, &show.audio.bands);
                 }
@@ -507,7 +577,7 @@ impl Controls {
                 .audio
                 .bands
                 .iter()
-                .map(|b| (b.id.clone(), BandState { enabled: b.enabled, sensitivity: b.sensitivity }))
+                .map(|b| (b.id.clone(), BandState { enabled: b.enabled, sensitivity: b.sensitivity, level_threshold: b.level_threshold }))
                 .collect(),
             blackout: self.blackout.load(Ordering::Relaxed),
             master: f32::from_bits(self.master.load(Ordering::Relaxed)),
@@ -558,6 +628,19 @@ fn still_held(keys: &[Key], manual: &HashMap<Key, u8>) -> bool {
     keys.iter().any(|k| manual.contains_key(k))
 }
 
+/// A 0..1 level after an endless knob turned `steps`, as fine as a MIDI fader.
+fn nudge(now: f32, steps: i32) -> f32 {
+    (now + steps as f32 / 127.0).clamp(0.0, 1.0)
+}
+
+/// The same between `min` and `max` (which may be the wrong way round); always moves.
+fn nudge_between(now: u8, steps: i32, min: u8, max: u8) -> u8 {
+    let range = max as i32 - min as i32;
+    let by = (steps as f32 * range as f32 / 127.0).round() as i32;
+    let by = if by == 0 { steps.signum() * range.signum() } else { by };
+    (now as i32 + by).clamp(min.min(max) as i32, min.max(max) as i32) as u8
+}
+
 fn midi_matches(t: &ControlTrigger, ev: &MidiEvent) -> bool {
     t.source == "midi" && t.kind == ev.kind && t.number == ev.number && (t.channel == 0 || t.channel == ev.channel)
 }
@@ -579,11 +662,37 @@ mod tests {
     #[test]
     fn matching() {
         let t = ControlTrigger { source: "midi".into(), kind: "note".into(), channel: 0, number: 36, ..Default::default() };
-        let ev = |ch, n| MidiEvent { port: "x".into(), kind: "note".into(), channel: ch, number: n, value: 100 };
+        let ev = |ch, n| MidiEvent { port: "x".into(), kind: "note".into(), channel: ch, number: n, value: 100, relative: false };
         assert!(midi_matches(&t, &ev(10, 36)));
         assert!(!midi_matches(&t, &ev(10, 37)));
         let t2 = ControlTrigger { channel: 2, ..t };
         assert!(!midi_matches(&t2, &ev(1, 36)));
+    }
+
+    #[test]
+    fn sensitivity_knobs_work_on_every_kind_of_band() {
+        for detect in ["kick", "transient", "level"] {
+            let mut b = crate::model::BandDef { detect: detect.into(), ..Default::default() };
+            b.set_ease(0.3);
+            assert!((b.ease() - 0.3).abs() < 0.001, "{detect}");
+            let (sens, line) = (b.sensitivity, b.level_threshold);
+            b.set_ease(nudge(b.ease(), 5));
+            if detect == "level" { assert!(b.level_threshold < line) } else { assert!(b.sensitivity > sens) }
+            b.set_ease(1.0);
+            assert!(b.level_threshold >= 0.049);
+        }
+    }
+
+    #[test]
+    fn endless_knobs_move_from_where_things_are() {
+        assert!((nudge(0.5, 1) - 0.5079).abs() < 0.001);
+        assert!(nudge(0.5, -1) < 0.5);
+        assert_eq!((nudge(1.0, 3), nudge(0.0, -3)), (1.0, 0.0));
+        assert_eq!(nudge_between(255, -1, 0, 255), 253);
+        assert_eq!(nudge_between(255, 1, 0, 255), 255);
+        assert_eq!(nudge_between(10, 1, 0, 20), 11, "small ranges still move");
+        assert_eq!(nudge_between(200, 1, 255, 0), 198, "upside down");
+        assert_eq!(nudge_between(9, 1, 9, 9), 9);
     }
 
     #[test]

@@ -2,7 +2,7 @@
   // Pick a controller profile and auto-map the show to it; make or edit your own profiles by Learn.
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
-  import { app, toast, uid } from "../lib/store.svelte";
+  import { app, listenToMidi, toast, uid } from "../lib/store.svelte";
   import { BUILTIN_CONTROLLERS, DEFAULT_AUTOMAP, applyAutomap, automap, learnInput, mappingStatus, type AutomapOptions } from "../lib/controllers";
   import type { ControllerInput, ControllerProfile } from "../lib/types";
 
@@ -49,6 +49,7 @@
     editing = p;
     learning = from ? null : "pads";
     learnFrom = Date.now();
+    if (learning) listenToMidi();
   }
   function edit(p: ControllerProfile) {
     editing = structuredClone($state.snapshot(p));
@@ -72,6 +73,7 @@
   function learn(as: "pads" | "faders") {
     learning = learning === as ? null : as;
     learnFrom = Date.now();
+    if (learning) listenToMidi();
   }
   // Every new note-on / CC adds an input while learning.
   $effect(() => {

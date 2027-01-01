@@ -35,6 +35,7 @@ How pads are lit depends on the controller, so LightDeck works it out from the c
 | Style | For |
 |---|---|
 | Akai APC mini mk2 (RGB) | Full colour on the grid; track and scene buttons on/off |
+| Akai APC Key 25 mk2 (RGB) | Full colour on the grid; track buttons light red and scene buttons green |
 | Akai APC mini (green/red/yellow) | The original APC mini |
 | Novation Launchpad (RGB palette) | Launchpad X and Mini mk3: LightDeck switches them to Programmer mode for you |
 | Korg nanoKONTROL2 | Set *LED mode* to **External** in Korg Kontrol Editor first |
@@ -57,7 +58,7 @@ Click **+ MIDI control** or **+ Keyboard key**. Learn starts straight away: touc
 | Master brightness | Full / zero | Sets the master level |
 | Set a channel | Sets **On**; switching off gives the channel back to routes | Moves the channel between **From** and **To** |
 | Mute/unmute detection bands | Selected bands | Same |
-| Band sensitivity | – | Sets a band's hit sensitivity |
+| Band sensitivity | – | Sets how easily a band hits: its hit sensitivity, or for *Level crossing* bands the line the level has to pass (turn up for a lower line) |
 | Release all manual control | Clears every manual value and switches off the pads that set them | – |
 | Autopilot on/off | Switches the [autopilot](scenes.md#autopilot) | Top half on, bottom half off |
 | Steer the autopilot | [Next scene, stay, heard wrong, more or less energy](scenes.md#steer-it-while-it-plays) | Top half presses it |
@@ -65,6 +66,8 @@ Click **+ MIDI control** or **+ Keyboard key**. Learn starts straight away: touc
 | Tempo | Tap tempo, set the 1, half time, double time or follow the music (see [Tempo and the beat](audio.md#tempo-and-the-beat)) | – |
 
 **Set a channel** uses the same room → group/device → channel picker as routes, so one fader can dim *All brightness channels* in *Front pars*.
+
+The **Live** screen shows every mapped knob and fader under the room: what it does, where it is, and for band sensitivity the frequency range with its sound and trigger line.
 
 ### Button behaviour
 
@@ -110,6 +113,7 @@ Built-in layouts:
 | Controller | Layout |
 |---|---|
 | Akai APC mini mk2 | 8×8 grid from the top-left, then track and scene buttons; master fader, then faders 1–8 |
+| Akai APC Key 25 mk2 | 5×8 grid from the top-left, then track, scene, stop, play and record buttons; knobs 1–8 turn levels from where they are. Its piano keys show as channel 2, so they don't press pads |
 | Novation Launchpad X / Mini mk3 | 8×8 grid in Programmer mode, from the top-left; no faders |
 | Korg nanoKONTROL2 | S, M, R buttons and transport (CC mode); faders, then knobs |
 | Generic pad controller | Notes 36–51 and CC 1–8, as most MPD/LPD-style pads send by default |

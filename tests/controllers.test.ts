@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BUILTIN_CONTROLLERS, DEFAULT_AUTOMAP, MAP_PREFIX, applyAutomap, automap, learnInput } from "../src/lib/controllers.ts";
+import { BUILTIN_CONTROLLERS, DEFAULT_AUTOMAP, MAP_PREFIX, applyAutomap, automap, knobViews, learnInput } from "../src/lib/controllers.ts";
 import { buildTemplate } from "../src/lib/templates.ts";
 import type { ControllerProfile } from "../src/lib/types.ts";
 import { clubRig, planProblems } from "./rig.ts";
@@ -21,6 +21,10 @@ test("built-in layouts are valid and have no duplicate inputs", () => {
   assert.deepEqual(apc.pads.slice(0, 2).map((p) => p.number), [56, 57], "APC: top-left pad first");
   assert.equal(apc.pads[63].number, 7);
   assert.deepEqual(apc.faders[0], { kind: "cc", number: 56, label: "Master fader" });
+  const key25 = BUILTIN_CONTROLLERS.find((c) => c.id === "akai-apc-key-25-mk2")!;
+  assert.equal(key25.pads.length, 56);
+  assert.deepEqual([key25.pads[0].number, key25.pads[39].number], [32, 7], "APC Key 25: top-left to bottom-right");
+  assert.equal(key25.channel, 1, "its piano keys are on channel 2");
   assert.deepEqual(launchpad.pads.slice(0, 2).map((p) => p.number), [81, 82]);
   assert.equal(launchpad.pads[63].number, 18);
   assert.ok(nano.pads.every((p) => p.kind === "cc"), "nanoKONTROL buttons send CC");
@@ -131,4 +135,26 @@ test("mapping status notices changed scenes and dead controls", async () => {
   show.fixtures = show.fixtures.filter((f) => f.id !== "fog");
   applyAutomap(show, automap(show, apc, DEFAULT_AUTOMAP));
   assert.ok(!show.controls.some((c) => c.name.startsWith("Fog")), "no fog machine, no fog pad");
+});
+
+test("the Live screen names knobs, their bands and where they are", () => {
+  const show = clubRig();
+  const key25 = BUILTIN_CONTROLLERS.find((p) => p.id === "akai-apc-key-25-mk2")!;
+  applyAutomap(show, automap(show, key25, { ...DEFAULT_AUTOMAP, keys: false }));
+  const views = knobViews(show, 0.5, {});
+  assert.deepEqual([views[0].input, views[0].name, views[0].value], ["Knob 1", "Master", 0.5]);
+  const level = show.audio.bands[1];
+  level.detect = "level";
+  level.level_threshold = 0.05;
+  const all = knobViews(show, 1, {});
+  assert.equal(all.find((k) => k.band === level.id)?.value, 1, "a low line is easy to pass");
+  const dim = show.controls.find((c) => c.action.type === "channel_value" && c.trigger.kind === "cc")!;
+  assert.equal(all.find((k) => k.id === dim.id)!.value, null, "the show decides");
+  const a = dim.action as Extract<typeof dim.action, { type: "channel_value" }>;
+  const fx = show.groups.find((g) => g.id === a.target.groups[0])!.fixtures[0];
+  const p = show.profiles.find((x) => x.id === show.fixtures.find((f) => f.id === fx)!.profile_id)!;
+  const ch = p.channels.find((c) => c.group === "intensity")!.key;
+  assert.equal(knobViews(show, 1, { [fx]: { [ch]: 255 } }).find((k) => k.id === dim.id)!.value, 1);
+  show.controls[show.controls.indexOf(dim)].trigger.number = 99;
+  assert.ok(knobViews(show, 1, {}).every((k) => k.input.startsWith("CC ")), "an unknown layout shows CC numbers");
 });

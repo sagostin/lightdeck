@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { AutopilotStatus, ChannelDef, ControlState, Fixture, Frame, MidiEvent, Profile, ProjectInfo, RehearsalStatus, Show } from "./types";
-import { tick } from "svelte";
+import { tick, untrack } from "svelte";
 import { mergeInto } from "./library";
 
 export const app = $state({
@@ -15,6 +15,10 @@ export const app = $state({
   project: { path: null, name: "Untitled", recent: [] } as ProjectInfo,
   /** JSON of the show as last opened/saved to its project file. */
   savedJson: "" as string,
+  /** Unsaved changes, as of the last time the show settled. Cheap to read, unlike isDirty(). */
+  dirty: false,
+  /** Bumped when edits pause, to look the whole show over again (see watchShow). */
+  settled: 0,
   toast: "" as string,
   /** Bumped when a different show is loaded so views remount. */
   epoch: 0,
@@ -24,7 +28,7 @@ export const app = $state({
   scene: null as string | null,
   /** Last control mapping that fired + when (for flashing it in the UI). */
   fired: { id: "", at: 0 },
-  midiLog: [] as (MidiEvent & { at: number })[],
+  midiLog: [] as (MidiEvent & { at: number; n: number })[],
   /** A mapping waiting for MIDI/key learn; global key handling pauses meanwhile. */
   learning: null as string | null,
   /** When Learn started; MIDI received before this doesn't count. */
@@ -46,8 +50,9 @@ export function toast(msg: string) {
   toastTimer = setTimeout(() => (app.toast = ""), 3500);
 }
 
-export function updateTitle() {
-  const t = `${isDirty() ? "• " : ""}${app.project.name} — LightDeck`;
+export function updateTitle(json = JSON.stringify(app.show)) {
+  app.dirty = !!app.show && json !== app.savedJson;
+  const t = `${app.dirty ? "• " : ""}${app.project.name} — LightDeck`;
   getCurrentWindow().setTitle(t).catch(() => {});
 }
 
@@ -107,14 +112,37 @@ export async function saveProject(saveAs = false) {
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
-export function scheduleSave() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(saveNow, 250);
+let settleTimer: ReturnType<typeof setTimeout> | undefined;
+let unsaved = false;
+let seen = -1;
+
+/**
+ * Save whenever the show changes; run inside an effect. Looking a big show over takes long
+ * enough that doing it on every step of a turning knob froze the screen. So after a change
+ * it stops watching, looks again 200 ms later, and saves once nothing has moved for 100 ms.
+ */
+export function watchShow() {
+  const look = app.settled;
+  if (!app.show) return;
+  if (look === seen) {
+    unsaved = true;
+    clearTimeout(saveTimer);
+    saveTimer = undefined;
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => { settleTimer = undefined; app.settled++; }, 200);
+    return;
+  }
+  seen = look;
+  const json = JSON.stringify(app.show); // reads, and so watches, all of it
+  untrack(() => updateTitle(json));
+  if (unsaved) saveTimer = setTimeout(saveNow, 100);
 }
 
 async function saveNow() {
   clearTimeout(saveTimer);
   saveTimer = undefined;
+  // Still settling: changes from here on aren't seen until then, so that look saves again.
+  unsaved = !!settleTimer;
   if (!app.show) return;
   try {
     await invoke("save_show", { show: $state.snapshot(app.show) });
@@ -128,14 +156,14 @@ async function saveNow() {
  *  or it would play the scene as it was before them. */
 export async function recallPreset(preset: string) {
   await tick();
-  if (saveTimer) await saveNow();
+  if (unsaved) await saveNow();
   await invoke("preset_apply", { preset });
 }
 
 /** Take a scene or preset off. */
 export async function releasePreset(preset: string) {
   await tick();
-  if (saveTimer) await saveNow();
+  if (unsaved) await saveNow();
   await invoke("preset_release", { preset });
 }
 
@@ -154,7 +182,7 @@ export async function init() {
   });
   await listen<ControlState>("control_state", (e) => applyControlState(e.payload));
   await listen<MidiEvent>("midi", (e) => {
-    app.midiLog = [{ ...e.payload, at: Date.now() }, ...app.midiLog].slice(0, 30);
+    app.midiLog = [{ ...e.payload, at: Date.now(), n: (app.midiLog[0]?.n ?? 0) + 1 }, ...app.midiLog].slice(0, 30);
   });
   await listen<AutopilotStatus>("autopilot", (e) => (app.autopilot = e.payload));
   applyControlState(await invoke<ControlState>("control_state"));
@@ -248,6 +276,7 @@ export function applyControlState(cs: ControlState) {
       if (!st) continue;
       if (b.enabled !== st.enabled) b.enabled = st.enabled;
       if (Math.abs(b.sensitivity - st.sensitivity) > 0.001) b.sensitivity = st.sensitivity;
+      if (Math.abs(b.level_threshold - st.level_threshold) > 0.001) b.level_threshold = st.level_threshold;
     }
     if (show.autopilot && cs.energy !== undefined && show.autopilot.energy !== cs.energy) show.autopilot.energy = cs.energy;
   }
@@ -270,4 +299,12 @@ export function fixtureHasChannel(f: Fixture, channel: string) {
 export function startLearn(id: string) {
   app.learning = app.learning === id ? null : id;
   app.learnStarted = Date.now();
+  if (app.learning && app.show?.controls.find((c) => c.id === id)?.trigger.source === "midi") listenToMidi();
+}
+
+/** Learn can't hear a controller while MIDI is off (as it is in a new show), so switch it on. */
+export function listenToMidi() {
+  if (!app.show || app.show.midi.enabled) return;
+  app.show.midi.enabled = true;
+  toast("Switched MIDI on");
 }

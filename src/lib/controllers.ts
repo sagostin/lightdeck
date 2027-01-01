@@ -2,9 +2,9 @@
 // faders in the order they're handed out; auto-mapping assigns scenes, route groups,
 // strobe, fog and blackout to pads, and master, group dimmers and band sensitivity to
 // faders, from whatever the show has now. Re-run it after changing scenes or the rig.
-import type { ControlMapping, ControllerInput, ControllerProfile, Preset, Route, Show } from "./types";
+import type { BandDef, ControlMapping, ControllerInput, ControllerProfile, Preset, Route, Show } from "./types";
 import { clone } from "./clone";
-import { activeFixtures, groupMembers, hasType } from "./rig";
+import { activeFixtures, groupMembers, hasType, profileFor } from "./rig";
 
 const notes = (nums: number[], label: (i: number) => string): ControllerInput[] => nums.map((number, i) => ({ kind: "note", number, label: label(i) }));
 const ccs = (nums: number[], label: (i: number) => string): ControllerInput[] => nums.map((number, i) => ({ kind: "cc", number, label: label(i) }));
@@ -12,6 +12,7 @@ const range = (a: number, n: number) => Array.from({ length: n }, (_, i) => a + 
 
 // Grid controllers hand out pads from the top row down, left to right.
 const apcGrid = range(0, 8).flatMap((row) => range((7 - row) * 8, 8));
+const apcKeyGrid = range(0, 5).flatMap((row) => range((4 - row) * 8, 8));
 const lpGrid = range(0, 8).flatMap((row) => range((8 - row) * 10 + 1, 8));
 
 export const BUILTIN_CONTROLLERS: ControllerProfile[] = [
@@ -21,6 +22,15 @@ export const BUILTIN_CONTROLLERS: ControllerProfile[] = [
     pads: [...notes(apcGrid, (i) => `Row ${Math.floor(i / 8) + 1} pad ${(i % 8) + 1}`),
       ...notes(range(100, 8), (i) => `Track button ${i + 1}`), ...notes(range(112, 8), (i) => `Scene button ${i + 1}`)],
     faders: [...ccs([56], () => "Master fader"), ...ccs(range(48, 8), (i) => `Fader ${i + 1}`)],
+  },
+  {
+    // Channel 1 only: its piano keys send the same notes, reported on channel 2 (see midi.rs).
+    id: "akai-apc-key-25-mk2", name: "Akai APC Key 25 mk2", channel: 1, builtin: true,
+    notes: "5×8 pad grid (top row first), then the track, scene, stop, play and record buttons. Knobs 1–8 turn levels from where they are. The piano keys stay free.",
+    pads: [...notes(apcKeyGrid, (i) => `Row ${Math.floor(i / 8) + 1} pad ${(i % 8) + 1}`),
+      ...notes(range(64, 8), (i) => `Track button ${i + 1}`), ...notes(range(82, 5), (i) => `Scene button ${i + 1}`),
+      ...notes([81, 91, 93], (i) => ["Stop all clips", "Play", "Record"][i])],
+    faders: ccs(range(48, 8), (i) => `Knob ${i + 1}`),
   },
   {
     id: "novation-launchpad", name: "Novation Launchpad X / Mini mk3 (Programmer mode)", channel: 0, builtin: true,
@@ -174,4 +184,56 @@ export function mappingStatus(show: Show, preview: AutomapResult) {
     dead: current.filter((c) => isDead(show, c)).length,
     changed: current.length > 0 && JSON.stringify(a) !== JSON.stringify(b),
   };
+}
+
+/** What a knob or fader controls, and where it is now, for the Live screen. */
+export interface KnobView {
+  id: string;
+  /** "Knob 2" on a controller we know, else "CC 49". */
+  input: string;
+  name: string;
+  /** The detection band it tunes. */
+  band: string | null;
+  /** 0..1; null when nothing is set by hand, so the show decides. */
+  value: number | null;
+}
+
+/** How easily a band hits, 0..1: what its knob turns (ease() in model.rs). */
+export const bandEase = (b: BandDef) =>
+  b.detect === "level" ? Math.min(1, Math.max(0, (1 - b.level_threshold) / 0.95)) : b.sensitivity;
+
+/** The show's knobs and faders in controller order. */
+export function knobViews(show: Show, master: number, manual: Record<string, Record<string, number>>): KnobView[] {
+  const knobs = show.controls.filter((c) => c.enabled && c.trigger.source === "midi" && c.trigger.kind === "cc"
+    && ["master", "channel_value", "band_sensitivity"].includes(c.action.type) && !isDead(show, c));
+  // Name them as printed when exactly one controller we know has them all.
+  const fits = BUILTIN_CONTROLLERS.filter((p) => knobs.every((c) => c.trigger.channel === p.channel
+    && p.faders.some((f) => f.kind === "cc" && f.number === c.trigger.number)));
+  const label = (n: number) => (fits.length === 1 && fits[0].faders.find((f) => f.number === n)?.label) || `CC ${n}`;
+  return knobs.sort((a, b) => a.trigger.number - b.trigger.number).map((c) => {
+    const a = c.action;
+    const band = a.type === "band_sensitivity" ? show.audio.bands.find((b) => b.id === a.band) : undefined;
+    let value: number | null = null;
+    if (a.type === "master") value = master;
+    else if (band) value = bandEase(band);
+    else if (a.type === "channel_value") {
+      const set = setByHand(show, a, manual);
+      if (set !== undefined) value = a.max === a.min ? 1 : Math.min(1, Math.max(0, (set - a.min) / (a.max - a.min)));
+    }
+    return { id: c.id, input: label(c.trigger.number), name: c.name || band?.name || c.id, band: band?.id ?? null, value };
+  });
+}
+
+/** The value set by hand on the first of a control's channels that has one. */
+function setByHand(show: Show, a: Extract<ControlMapping["action"], { type: "channel_value" }>, manual: Record<string, Record<string, number>>) {
+  const { rooms, groups, fixtures } = a.target;
+  const inGroups = new Set(groups.flatMap((g) => groupMembers(show, g).map((f) => f.id)));
+  const all = !rooms.length && !groups.length && !fixtures.length;
+  for (const f of activeFixtures(show)) {
+    const set = manual[f.id];
+    if (!set || !(all || (f.room_id !== null && rooms.includes(f.room_id)) || inGroups.has(f.id) || fixtures.includes(f.id))) continue;
+    const chans = profileFor(show, f)?.channels ?? [];
+    const key = Object.keys(set).find((k) => a.channel.startsWith("@") ? chans.some((c) => c.key === k && c.group === a.channel.slice(1)) : k === a.channel);
+    if (key) return set[key];
+  }
 }

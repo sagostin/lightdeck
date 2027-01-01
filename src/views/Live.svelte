@@ -1,6 +1,7 @@
 <script lang="ts">
   import RoomCanvas from "../components/RoomCanvas.svelte";
   import Meters from "../components/Meters.svelte";
+  import Knobs from "../components/Knobs.svelte";
   import Autopilot from "../components/Autopilot.svelte";
   import { isScene } from "../lib/scenes";
   import { app, modeChannels, capabilityAt, profileOf, recallPreset, releasePreset } from "../lib/store.svelte";
@@ -28,6 +29,8 @@
     {:else}
       <div class="empty panel">No rooms yet. Add one in Rooms.</div>
     {/if}
+
+    <Knobs />
 
     {#if show.presets.length}
       <div class="panel">

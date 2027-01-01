@@ -171,10 +171,10 @@
     <ControllerSetup />
     <div class="panel col">
       <h3>Incoming</h3>
-      {#each app.midiLog.slice(0, 10) as e (e.at + e.number + e.kind + e.value)}
-        <div class="small mono row"><span class="grow">{e.kind === "cc" ? "CC" : e.kind === "note" ? "Note" : "Prog"} {e.number} · ch {e.channel}</span><span class="faint">{e.value}</span></div>
+      {#each app.midiLog.slice(0, 10) as e (e.n)}
+        <div class="small mono row"><span class="grow">{e.kind === "cc" ? "CC" : e.kind === "note" ? "Note" : "Prog"} {e.number} · ch {e.channel}</span><span class="faint">{e.relative ? (e.value < 64 ? `+${e.value}` : e.value - 128) : e.value}</span></div>
       {:else}
-        <span class="small faint">Press a pad or move a knob to see it here.</span>
+        <span class="small faint">{show.midi.enabled ? "Press a pad or move a knob to see it here." : "MIDI is off. Enable it above to see pads and knobs here."}</span>
       {/each}
     </div>
   </div>
