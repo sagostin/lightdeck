@@ -273,6 +273,7 @@ export const FEEDBACK_STYLES: [string, string][] = [
   ["", "Automatic (from the controller's name)"],
   ["generic", "On/off (velocity or CC 127)"],
   ["apc_mini_mk2", "Akai APC mini mk2 (RGB)"],
+  ["apc_key_25_mk2", "Akai APC Key 25 mk2 (RGB)"],
   ["apc_mini", "Akai APC mini (green/red/yellow)"],
   ["launchpad", "Novation Launchpad (RGB palette)"],
   ["nanokontrol2", "Korg nanoKONTROL2 (LED mode External)"],
@@ -300,10 +301,12 @@ export interface ControlMapping {
   /** Pad colour for MIDI feedback; "" or missing = a colour for the action. */
   color?: string;
 }
-export interface MidiEvent { port: string; kind: "note" | "cc" | "program"; channel: number; number: number; value: number }
+export interface MidiEvent { port: string; kind: "note" | "cc" | "program"; channel: number; number: number; value: number;
+  /** An endless knob: the value is how far it turned (1… right, 127… left). */
+  relative?: boolean }
 export interface MidiStatus { enabled: boolean; available: string[]; connected: string[]; feedback?: [string, string][]; error: string | null }
 export interface ControlState {
-  routes: Record<string, boolean>; bands: Record<string, { enabled: boolean; sensitivity: number }>;
+  routes: Record<string, boolean>; bands: Record<string, { enabled: boolean; sensitivity: number; level_threshold: number }>;
   blackout: boolean; master: number; manual: Record<string, Record<string, number>>; active_presets: string[]; scene?: string | null; autopilot?: boolean; energy?: number; fired: string | null;
 }
 

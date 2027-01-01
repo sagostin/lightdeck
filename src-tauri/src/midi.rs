@@ -21,6 +21,15 @@ pub struct MidiEvent {
     pub number: u8,
     /// Note velocity / CC value / 0 for program change. Note-off reports 0.
     pub value: u8,
+    /// An endless knob: the value is how far it turned (see `turned`), not where it is.
+    pub relative: bool,
+}
+
+impl MidiEvent {
+    /// Steps an endless knob turned: 1, 2… to the right, 127, 126… (-1, -2…) to the left.
+    pub fn turned(&self) -> i32 {
+        if self.value < 64 { self.value as i32 } else { self.value as i32 - 128 }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -51,7 +60,7 @@ pub struct Midi {
 pub fn parse(port: &str, msg: &[u8]) -> Option<MidiEvent> {
     let status = *msg.first()?;
     let channel = (status & 0x0f) + 1;
-    let ev = |kind: &str, number: u8, value: u8| MidiEvent { port: port.into(), kind: kind.into(), channel, number, value };
+    let ev = |kind: &str, number: u8, value: u8| MidiEvent { port: port.into(), kind: kind.into(), channel, number, value, relative: false };
     match status & 0xf0 {
         0x90 => Some(ev("note", *msg.get(1)?, *msg.get(2)?)), // velocity 0 = note off
         0x80 => Some(ev("note", *msg.get(1)?, 0)),
@@ -59,6 +68,38 @@ pub fn parse(port: &str, msg: &[u8]) -> Option<MidiEvent> {
         0xc0 => Some(ev("program", *msg.get(1)?, 0)),
         _ => None,
     }
+}
+
+/// Wait between looks for controllers. CoreMIDI only notices controllers plugged in or out
+/// while the thread that made the first MIDI client runs its run loop, so run it meanwhile.
+#[cfg(target_os = "macos")]
+fn wait(d: Duration) {
+    use core_foundation::runloop::{kCFRunLoopDefaultMode, CFRunLoop};
+    let end = std::time::Instant::now() + d;
+    while let Some(left) = end.checked_duration_since(std::time::Instant::now()).filter(|l| !l.is_zero()) {
+        CFRunLoop::run_in_mode(unsafe { kCFRunLoopDefaultMode }, left.min(Duration::from_millis(200)), false);
+        // (returns at once when there is nothing to run: don't spin)
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn wait(d: Duration) {
+    std::thread::sleep(d);
+}
+
+/// Settle what a controller sends differently from others.
+fn quirks(mut ev: MidiEvent) -> MidiEvent {
+    let port = ev.port.to_lowercase();
+    if port.contains("apc key 25 mk2") {
+        // Its piano keys send the same notes on the same channel as its pads and buttons, told
+        // apart only by port. Report them on channel 2, so playing them doesn't press pads.
+        if port.contains("keys") && ev.channel == 1 {
+            ev.channel = 2;
+        }
+        ev.relative = ev.kind == "cc" && (48..=55).contains(&ev.number);
+    }
+    ev
 }
 
 impl Midi {
@@ -82,7 +123,8 @@ impl Midi {
     pub fn send_leds(&self, leds: &[Led]) {
         let mut outs = self.outputs.lock().unwrap();
         for o in outs.iter_mut() {
-            let mut want: HashMap<(bool, u8, u8), Vec<u8>> = leds.iter().map(|l| (l.key(), feedback::encode(o.style, l))).collect();
+            let mut want: HashMap<(bool, u8, u8), Vec<u8>> =
+                leds.iter().filter(|l| feedback::has_light(o.style, l)).map(|l| (l.key(), feedback::encode(o.style, l))).collect();
             for (k, msg) in &o.sent {
                 if !want.contains_key(k) {
                     let off = Led { kind: if k.0 { "cc" } else { "note" }.into(), channel: k.1, number: k.2, lit: false, color: [0, 0, 0] };
@@ -149,7 +191,7 @@ impl Midi {
                 let tx = tx.clone();
                 let pname = name.clone();
                 match mi.connect(&port, "lightdeck-in", move |_, msg, _| {
-                    if let Some(ev) = parse(&pname, msg) {
+                    if let Some(ev) = parse(&pname, msg).map(quirks) {
                         let _ = tx.send(ev);
                     }
                 }, ()) {
@@ -167,14 +209,70 @@ impl Midi {
                 st.feedback = fb;
                 st.error = error;
             }
-            std::thread::sleep(Duration::from_millis(1500));
+            wait(Duration::from_millis(1500));
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::parse;
+    use super::{parse, quirks};
+
+    #[test]
+    fn apc_key_25_keys_and_knobs() {
+        let ev = |port: &str, msg: &[u8]| quirks(parse(port, msg).unwrap());
+        assert_eq!(ev("APC Key 25 mk2 Control", &[0x90, 64, 127]).channel, 1);
+        assert_eq!(ev("APC Key 25 mk2 Keys", &[0x90, 64, 90]).channel, 2);
+        let knob = |v| ev("APC Key 25 mk2 Control", &[0xb0, 48, v]);
+        assert!(knob(1).relative);
+        assert_eq!((knob(1).turned(), knob(3).turned(), knob(127).turned(), knob(125).turned()), (1, 3, -1, -3));
+        assert!(!ev("APC Key 25 mk2 Keys", &[0xb0, 64, 127]).relative, "sustain pedal");
+        assert!(!ev("APC mini mk2 Control", &[0xb0, 48, 1]).relative, "the mini has real faders");
+    }
+
+    /// A controller plugged in after the start is found, and heard.
+    #[cfg(target_os = "macos")]
+    #[test]
+    #[ignore] // needs the CoreMIDI server, which CI machines may not run
+    fn hears_a_controller_plugged_in_later() {
+        use super::{Midi, MidiSettings};
+        use std::io::{BufRead, BufReader};
+        use std::time::{Duration, Instant};
+        const NAME: &str = "LightDeck hot-plug test";
+        // The "controller" has to be another process: a source of our own is seen at once.
+        if std::env::var("LIGHTDECK_FAKE_MIDI").is_ok() {
+            use midir::os::unix::VirtualOutput;
+            let mut c = midir::MidiOutput::new("fake").unwrap().create_virtual(NAME).unwrap();
+            println!("ready");
+            for _ in 0..80 {
+                std::thread::sleep(Duration::from_millis(100));
+                let _ = c.send(&[0x90, 36, 100]);
+            }
+            return;
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        let settings = MidiSettings { enabled: true, inputs: vec![NAME.into()], feedback: false, ..Default::default() };
+        let midi = Midi::start(settings, tx);
+        std::thread::sleep(Duration::from_millis(2000));
+        assert!(!midi.status().available.contains(&NAME.to_string()));
+        let mut fake = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["midi::tests::hears_a_controller_plugged_in_later", "--exact", "--ignored", "--nocapture"])
+            .env("LIGHTDECK_FAKE_MIDI", "1")
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut out = BufReader::new(fake.stdout.take().unwrap());
+        let mut line = String::new();
+        while !line.contains("ready") && out.read_line(&mut line).unwrap() > 0 {}
+        let from = Instant::now();
+        let ev = rx.recv_timeout(Duration::from_secs(6));
+        let _ = fake.kill();
+        let _ = fake.wait();
+        let ev = ev.expect("the controller was never heard");
+        assert_eq!((ev.port.as_str(), ev.number, ev.value), (NAME, 36, 100));
+        assert!(from.elapsed() < Duration::from_secs(5));
+    }
+
     #[test]
     fn parses_messages() {
         let n = parse("p", &[0x91, 36, 100]).unwrap();

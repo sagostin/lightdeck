@@ -1,11 +1,11 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
-  import { app, isDirty, newProject, openProject, saveProject, toast } from "../lib/store.svelte";
+  import { app, newProject, openProject, saveProject, toast } from "../lib/store.svelte";
 
   let open = $state(false);
   // When there are unsaved changes, New/Open need a second click.
   let armed = $state<string | null>(null);
-  const dirty = $derived(app.show ? isDirty() : false);
+  const dirty = $derived(app.dirty);
 
   function guarded(key: string, fn: () => void) {
     if (dirty && armed !== key) { armed = key; return; }

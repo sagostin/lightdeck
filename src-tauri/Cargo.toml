@@ -31,6 +31,10 @@ base64 = "0.22"
 getrandom = "0.3"
 symphonia = { version = "0.5", default-features = false, features = ["mp3", "aac", "isomp4", "alac", "flac", "wav", "aiff", "pcm", "adpcm", "ogg", "vorbis"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+# Run loop for MIDI hot-plug (midi.rs).
+core-foundation = "0.10"
+
 [profile.dev.package."*"]
 opt-level = 2
 

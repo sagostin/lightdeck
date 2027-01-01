@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { app, init, scheduleSave, setBlackout, clearManual, updateTitle } from "./lib/store.svelte";
+  import { app, init, watchShow, setBlackout, clearManual } from "./lib/store.svelte";
   import FileMenu from "./components/FileMenu.svelte";
   import Live from "./views/Live.svelte";
   import Rooms from "./views/Rooms.svelte";
@@ -64,14 +64,7 @@
   });
 
   // Persist whenever the show changes.
-  let first = true;
-  $effect(() => {
-    if (!app.show) return;
-    JSON.stringify(app.show);
-    updateTitle();
-    if (first) { first = false; return; }
-    scheduleSave();
-  });
+  $effect(watchShow);
 
   const f = $derived(app.frame?.features);
   const beat = $derived(f ? f.beats % 4 : -1);

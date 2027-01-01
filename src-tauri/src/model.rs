@@ -773,6 +773,28 @@ pub struct BandDef {
     pub hi_hz: Option<f32>,
 }
 
+/// The lowest a level band's line goes.
+const LINE_MIN: f32 = 0.05;
+
+impl BandDef {
+    /// How easily the band hits, 0..1: what a sensitivity knob turns. Level bands hit when the
+    /// level passes their line, so for them more sensitive is a lower line.
+    pub fn ease(&self) -> f32 {
+        match self.detect.as_str() {
+            "level" => ((1.0 - self.level_threshold) / (1.0 - LINE_MIN)).clamp(0.0, 1.0),
+            _ => self.sensitivity,
+        }
+    }
+
+    pub fn set_ease(&mut self, v: f32) {
+        let v = v.clamp(0.0, 1.0);
+        match self.detect.as_str() {
+            "level" => self.level_threshold = 1.0 - v * (1.0 - LINE_MIN),
+            _ => self.sensitivity = v,
+        }
+    }
+}
+
 impl Default for BandDef {
     fn default() -> Self {
         Self {

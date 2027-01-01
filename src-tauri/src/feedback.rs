@@ -21,9 +21,10 @@ impl Led {
 }
 
 /// Styles you can pick, with names for the UI.
-pub const STYLES: [(&str, &str); 6] = [
+pub const STYLES: [(&str, &str); 7] = [
     ("generic", "On/off (velocity or CC 127)"),
     ("apc_mini_mk2", "Akai APC mini mk2 (RGB)"),
+    ("apc_key_25_mk2", "Akai APC Key 25 mk2 (RGB)"),
     ("apc_mini", "Akai APC mini (green/red/yellow)"),
     ("launchpad", "Novation Launchpad (RGB palette)"),
     ("nanokontrol2", "Korg nanoKONTROL2 (LED mode External)"),
@@ -34,13 +35,15 @@ pub const STYLES: [(&str, &str); 6] = [
 pub fn style_for(port: &str, chosen: &str) -> Option<&'static str> {
     let n = port.to_lowercase();
     // Second ports that never take LED messages.
-    if n.contains("daw") || (n.contains("apc mini mk2") && n.contains("notes")) {
+    if n.contains("daw") || (n.contains("apc mini mk2") && n.contains("notes")) || (n.contains("apc key 25") && n.contains("keys")) {
         return None;
     }
     if !chosen.is_empty() {
         return STYLES.iter().map(|(s, _)| *s).find(|s| *s == chosen && *s != "off");
     }
-    Some(if n.contains("apc mini mk2") || n.contains("apc mini mk 2") {
+    Some(if n.contains("apc key 25 mk2") {
+        "apc_key_25_mk2"
+    } else if n.contains("apc mini mk2") || n.contains("apc mini mk 2") {
         "apc_mini_mk2"
     } else if n.contains("apc mini") || n.contains("apc_mini") {
         "apc_mini"
@@ -69,6 +72,12 @@ pub fn init_messages(port: &str, style: &str) -> Vec<Vec<u8>> {
     vec![vec![0xf0, 0x00, 0x20, 0x29, 0x02, device, 0x0e, 0x01, 0xf7]]
 }
 
+/// Is there a light for `led`? The APC Key 25's piano keys (channel 2, see `midi::quirks`) and
+/// knobs have none, and share numbers with pads that do.
+pub fn has_light(style: &str, led: &Led) -> bool {
+    style != "apc_key_25_mk2" || (led.kind == "note" && led.channel <= 1)
+}
+
 /// Messages that show `led` in `style`.
 pub fn encode(style: &str, led: &Led) -> Vec<u8> {
     let ch = led.channel.saturating_sub(1).min(15);
@@ -81,6 +90,12 @@ pub fn encode(style: &str, led: &Led) -> Vec<u8> {
             let (c, _) = palette(led.color);
             vec![if led.lit { 0x96 } else { 0x90 }, n, c]
         }
+        // The same messages on a 5×8 grid; its buttons light red (track) or green (scene).
+        "apc_key_25_mk2" if !cc && n < 40 => {
+            let (c, _) = palette(led.color);
+            vec![if led.lit { 0x96 } else { 0x90 }, n, c]
+        }
+        "apc_key_25_mk2" if !cc => vec![0x90, n, led.lit as u8],
         // Track and scene buttons have one colour: 1 = on.
         "apc_mini_mk2" if !cc && ((100..=107).contains(&n) || (112..=119).contains(&n)) => vec![0x90, n, led.lit as u8],
         "apc_mini" if !cc && n < 64 => vec![0x90, n, if led.lit { apc_colour(led.color) } else { 0 }],
@@ -187,6 +202,8 @@ mod tests {
         assert_eq!(style_for("APC mini mk2 Control", ""), Some("apc_mini_mk2"));
         assert_eq!(style_for("APC mini mk2 Notes", ""), None);
         assert_eq!(style_for("APC MINI", ""), Some("apc_mini"));
+        assert_eq!(style_for("APC Key 25 mk2 Control", ""), Some("apc_key_25_mk2"));
+        assert_eq!(style_for("APC Key 25 mk2 Keys", ""), None);
         assert_eq!(style_for("LPX MIDI", ""), Some("launchpad"));
         assert_eq!(style_for("LPX DAW", ""), None);
         assert_eq!(style_for("nanoKONTROL2 SLIDER/KNOB", ""), Some("nanokontrol2"));
@@ -203,6 +220,13 @@ mod tests {
         assert_eq!(encode("apc_mini_mk2", &red), vec![0x96, 56, 5]);
         assert_eq!(encode("apc_mini_mk2", &Led { lit: false, ..red.clone() }), vec![0x90, 56, 5], "dim, not off");
         assert_eq!(encode("apc_mini_mk2", &led("note", 112, true, "#ff0000")), vec![0x90, 112, 1]);
+        let pad = led("note", 32, true, "#ff0000");
+        assert_eq!(encode("apc_key_25_mk2", &pad), vec![0x96, 32, 5]);
+        assert_eq!(encode("apc_key_25_mk2", &Led { lit: false, ..pad.clone() }), vec![0x90, 32, 5], "dim, not off");
+        assert_eq!(encode("apc_key_25_mk2", &led("note", 82, true, "#ff0000")), vec![0x90, 82, 1]);
+        assert!(has_light("apc_key_25_mk2", &pad));
+        assert!(!has_light("apc_key_25_mk2", &Led { channel: 2, ..pad.clone() }), "a piano key");
+        assert!(!has_light("apc_key_25_mk2", &led("cc", 48, true, "#fff")), "a knob");
         assert_eq!(encode("apc_mini", &red), vec![0x90, 56, 3]);
         assert_eq!(encode("apc_mini", &Led { lit: false, ..red.clone() }), vec![0x90, 56, 0]);
         assert_eq!(encode("launchpad", &Led { lit: false, ..red.clone() }), vec![0x90, 56, 6]);

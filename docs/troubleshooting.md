@@ -77,7 +77,7 @@ It's in an auto or sound mode. Lock its Mode channel to a DMX-manual value under
 
 ## MIDI
 
-- Tick **Enabled** on the Control screen and check the controller is listed and *connected*.
+- Learn switches MIDI on if it was off. Otherwise tick **Enabled** on the Control screen, and check the controller is listed and *connected*.
 - Use the **Incoming** list to see what a pad actually sends; pads that send CC instead of notes need a *CC* trigger.
 - If a mapping fires but nothing changes, check its action's settings (routes or bands selected, a channel picked).
 

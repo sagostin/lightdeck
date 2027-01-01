@@ -324,6 +324,25 @@ impl Band {
         }
     }
 
+    /// Take new settings without starting over, so the detector keeps what it has learned
+    /// while a knob turns. False if it has to be rebuilt: it listens elsewhere now.
+    fn retune(&mut self, def: &BandDef) -> bool {
+        if self.def.id != def.id || self.def.ranges != def.ranges || self.def.detect != def.detect {
+            return false;
+        }
+        let gain = 10f32.powf(def.gain_db / 20.0);
+        if gain != self.gain {
+            // As if the last reading had this gain too, or the change would sound like a hit.
+            let ratio = gain / self.gain;
+            for v in self.ranges.iter_mut().flat_map(|r| &mut r.prev) {
+                *v = (1.0 + (v.exp() - 1.0) * ratio).ln();
+            }
+            self.gain = gain;
+        }
+        self.def = def.clone();
+        true
+    }
+
     /// Returns (detector value, threshold) and counts hits. For transient bands the
     /// detector is spectral flux, for kick bands the loudness, for level bands the smoothed level.
     fn process(&mut self, mags: &[f32], global_sens: f32, now: f64) -> (f32, f32) {
@@ -457,7 +476,8 @@ impl Analyzer {
         self.hops as f64 * HOP as f64 / self.sr as f64
     }
 
-    /// Rebuild band detectors when the user edits them, keeping hit counters and rhythms.
+    /// Pass the user's edits on to the band detectors. Only bands that listen elsewhere are
+    /// rebuilt, and those keep their hit counters and rhythms.
     fn sync_bands(&mut self) {
         let v = self.params.bands_version.load(Ordering::Relaxed);
         if v == self.bands_version {
@@ -466,12 +486,17 @@ impl Analyzer {
         self.bands_version = v;
         let now = self.now();
         let defs = self.params.bands.lock().unwrap().clone();
-        let mut old: HashMap<String, (u64, Rhythm)> = self.bands.drain(..).map(|b| (b.def.id, (b.hits, b.rhythm))).collect();
+        let mut old: HashMap<String, Band> = self.bands.drain(..).map(|b| (b.def.id.clone(), b)).collect();
         self.bands = defs
             .iter()
-            .map(|d| {
-                let (hits, rhythm) = old.remove(&d.id).unwrap_or_default();
-                Band { rhythm, ..Band::new(self.sr, d, hits, now) }
+            .map(|d| match old.remove(&d.id) {
+                Some(mut b) => {
+                    if b.retune(d) {
+                        return b;
+                    }
+                    Band { rhythm: b.rhythm, ..Band::new(self.sr, d, b.hits, now) }
+                }
+                None => Band::new(self.sr, d, 0, now),
             })
             .collect();
     }
@@ -646,6 +671,29 @@ mod tests {
             let want = (14.0 * bpm / 60.0) as i64;
             assert!((f.bands[0].hits as i64 - want).abs() <= 3, "{bpm} {bass}: {} kicks of {want}", f.bands[0].hits);
         }
+    }
+
+    /// Turning a sensitivity knob sends dozens of small changes a second.
+    #[test]
+    fn keeps_hearing_while_a_knob_turns() {
+        let mut still = analyser();
+        play(&mut still, 0.0, 12.0, 124.0, true, true);
+        let mut a = analyser();
+        let mut bands = default_bands();
+        let snare = bands.iter().position(|b| b.id == "snare").unwrap();
+        let mut rng = 12345;
+        for i in 0..12 * SR as usize {
+            if i % 800 == 0 {
+                bands[snare].sensitivity = 0.5 + (i / 800 % 10) as f32 / 1000.0;
+                bands[snare].gain_db = (i / 800 % 2) as f32 * 0.5;
+                a.params.set(0.0, 0.5, &bands);
+            }
+            a.push(sample(i as f64 / SR as f64, 124.0, true, true, &mut rng));
+        }
+        for (b, want) in a.bands.iter().zip(&still.bands) {
+            assert!(b.hits.abs_diff(want.hits) <= 2, "{}: {} hits, {} with the knob still", b.def.id, b.hits, want.hits);
+        }
+        assert!(a.bands[0].hits > 20);
     }
 
     /// 85 BPM with a steady bass in eighths sounds just like 170: the half button settles it.
