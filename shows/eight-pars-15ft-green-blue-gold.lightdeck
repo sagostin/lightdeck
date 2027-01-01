@@ -1,0 +1,3841 @@
+{
+  "format": "lightdeck-project",
+  "app_version": "0.1.8",
+  "show": {
+    "version": 4,
+    "profiles": [
+      {
+        "id": "betopper-lpc018",
+        "manufacturer": "Betopper",
+        "model": "LPC018",
+        "kind": "par",
+        "channels": [
+          {
+            "key": "dimmer",
+            "name": "Dimmer",
+            "group": "intensity",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Dark → bright",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "red",
+            "name": "Red",
+            "group": "color",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Red",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "green",
+            "name": "Green",
+            "group": "color",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Green",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "blue",
+            "name": "Blue",
+            "group": "color",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Blue",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "strobe",
+            "name": "Strobe",
+            "group": "strobe",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 0,
+                "label": "No strobe",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 1,
+                "max": 9,
+                "label": "LEDs off",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 10,
+                "max": 255,
+                "label": "Strobe slow → fast",
+                "color": null,
+                "tags": [
+                  "strobe"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "macro",
+            "name": "Macro",
+            "group": "mode",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 50,
+                "label": "No function",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 51,
+                "max": 100,
+                "label": "Colour jump",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 101,
+                "max": 150,
+                "label": "Colour fade",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 151,
+                "max": 200,
+                "label": "Colour pulse",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 201,
+                "max": 255,
+                "label": "Sound active",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "macro_speed",
+            "name": "Macro speed",
+            "group": "speed",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Slow → fast",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          }
+        ],
+        "modes": [
+          {
+            "name": "7 Channel",
+            "channels": [
+              "dimmer",
+              "red",
+              "green",
+              "blue",
+              "strobe",
+              "macro",
+              "macro_speed"
+            ],
+            "heads": []
+          }
+        ],
+        "notes": "7-channel mode. Strobe 1-9 turns the LEDs off, and macro 51-255 runs the built-in programs over your RGB, so both are blocked.",
+        "beam_deg": 0.0,
+        "looks": [],
+        "look_sets": []
+      },
+      {
+        "id": "generic-3d_animation_rgb_laser_l2600_005",
+        "manufacturer": "Generic",
+        "model": "3D Animation RGB Laser L2600-005",
+        "kind": "laser",
+        "channels": [
+          {
+            "key": "mode",
+            "name": "Mode",
+            "group": "mode",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 0,
+                "label": "Laser off",
+                "color": null,
+                "tags": [
+                  "off"
+                ]
+              },
+              {
+                "min": 1,
+                "max": 99,
+                "label": "DMX manual control (1-99)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 100,
+                "max": 199,
+                "label": "DMX sound control (100-199)",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 200,
+                "max": 219,
+                "label": "Auto program library (200-219)",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 220,
+                "max": 249,
+                "label": "Sound-active program library (220-249)",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 250,
+                "max": 255,
+                "label": "Laser off (250-255)",
+                "color": null,
+                "tags": [
+                  "off"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_out_of_bounds_program_group",
+            "name": "P1 Out-of-bounds / Program group",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 49,
+                "label": "Blank parts (higher = smaller) | Auto/Sound: group 1",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 50,
+                "max": 63,
+                "label": "Return (higher = smaller) | Auto/Sound: group 1",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 64,
+                "max": 99,
+                "label": "Return (higher = smaller) | Auto/Sound: group 2",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 100,
+                "max": 127,
+                "label": "Fold (higher = smaller) | Auto/Sound: group 2",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 128,
+                "max": 149,
+                "label": "Fold (higher = smaller)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 150,
+                "max": 199,
+                "label": "Crossing (higher = smaller)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 200,
+                "max": 255,
+                "label": "Blanking (higher = bigger)",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_gallery",
+            "name": "P1 Gallery",
+            "group": "pattern",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 239,
+                "label": "Beam gallery",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 240,
+                "max": 243,
+                "label": "Undefined (gap in manual)",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 244,
+                "max": 255,
+                "label": "Animation gallery",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_pattern",
+            "name": "P1 Pattern",
+            "group": "pattern",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 0,
+                "label": "Pattern 0 (auto/sound: play dynamic pictures in sequence)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 1,
+                "max": 255,
+                "label": "Pattern select (auto/sound: every 2 values = one dynamic picture)",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_zoom",
+            "name": "P1 Zoom",
+            "group": "beam",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static size",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic zoom in",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic zoom out",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 255,
+                "label": "Dynamic flip zoom (faster with higher value)",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_rotation",
+            "name": "P1 Rotation",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static rotation angle",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 192,
+                "label": "Dynamic rotation 1",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 193,
+                "max": 255,
+                "label": "Dynamic rotation 2",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_position_x",
+            "name": "P1 Position X",
+            "group": "pan",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static position",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic push-up wave",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic push-down wave",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Dynamic left shift",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Dynamic right shift",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_position_y",
+            "name": "P1 Position Y",
+            "group": "tilt",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static position",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic right-push wave",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic left-push wave",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Dynamic move up",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Dynamic move down",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_size_x",
+            "name": "P1 Size X",
+            "group": "beam",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static width",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic push-up distortion",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic push-down distortion",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Dynamic zooming",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Dynamic flip zooming",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_size_y",
+            "name": "P1 Size Y",
+            "group": "beam",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static height",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic right-push distortion",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic left-push distortion",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Dynamic zooming",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Dynamic flip zooming",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_colour_mode",
+            "name": "P1 Colour Mode",
+            "group": "color",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 0,
+                "label": "Single colour (uses Colour channel)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 1,
+                "max": 255,
+                "label": "Change colour every N points",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_colour",
+            "name": "P1 Colour",
+            "group": "color",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 7,
+                "label": "Original colours",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 8,
+                "max": 15,
+                "label": "White",
+                "color": "#ffffff",
+                "tags": []
+              },
+              {
+                "min": 16,
+                "max": 23,
+                "label": "Red",
+                "color": "#ff0000",
+                "tags": []
+              },
+              {
+                "min": 24,
+                "max": 31,
+                "label": "Yellow",
+                "color": "#ffff00",
+                "tags": []
+              },
+              {
+                "min": 32,
+                "max": 39,
+                "label": "Green",
+                "color": "#00ff00",
+                "tags": []
+              },
+              {
+                "min": 40,
+                "max": 47,
+                "label": "Indigo / Cyan",
+                "color": "#00ffff",
+                "tags": []
+              },
+              {
+                "min": 48,
+                "max": 55,
+                "label": "Blue",
+                "color": "#0000ff",
+                "tags": []
+              },
+              {
+                "min": 56,
+                "max": 63,
+                "label": "Purple",
+                "color": "#ff00ff",
+                "tags": []
+              },
+              {
+                "min": 64,
+                "max": 95,
+                "label": "Full picture R/G/B change",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 96,
+                "max": 127,
+                "label": "Full picture Y/C/P change",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Full picture colourful change",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Colourful colour change",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Forward colour chase",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Reverse colour chase",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_node_highlight",
+            "name": "P1 Node Highlight",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 63,
+                "label": "Nodes getting brighter",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 64,
+                "max": 127,
+                "label": "Broken lines",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Scanning line",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 160,
+                "max": 223,
+                "label": "Undefined (not in manual)",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Reserved",
+                "color": null,
+                "tags": [
+                  "blocked"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_node_expansion",
+            "name": "P1 Node Expansion",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Expand points (Drawing 0-127) / delay after full expansion (Drawing 128-255)",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_drawing",
+            "name": "P1 Drawing",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 63,
+                "label": "Forward manual drawing (amount = Node Expansion)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 64,
+                "max": 127,
+                "label": "Reverse manual drawing (amount = Node Expansion)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Auto drawing effect A",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Auto drawing effect B",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Auto drawing effect C",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Auto drawing effect D",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p1_distortion",
+            "name": "P1 Distortion",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Distortion amount",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_distortion",
+            "name": "P2 Distortion",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Distortion amount",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_on_off",
+            "name": "P2 On/Off",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 0,
+                "label": "Pattern 2 off",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 1,
+                "max": 255,
+                "label": "Pattern 2 on",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_out_of_bounds_size",
+            "name": "P2 Out-of-bounds / Size",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 49,
+                "label": "Out-of-bounds: blank parts (higher = smaller)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 50,
+                "max": 99,
+                "label": "Out-of-bounds: return (higher = smaller)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 100,
+                "max": 149,
+                "label": "Out-of-bounds: fold (higher = smaller)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 150,
+                "max": 199,
+                "label": "Out-of-bounds: crossing (higher = smaller)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 200,
+                "max": 255,
+                "label": "Out-of-bounds: blanking (higher = bigger)",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_library_unused",
+            "name": "P2 Library (unused)",
+            "group": "other",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "No function (pattern 2 always uses beam library)",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_pattern",
+            "name": "P2 Pattern",
+            "group": "pattern",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 0,
+                "label": "Pattern 0 (auto/sound: play dynamic pictures in sequence)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 1,
+                "max": 255,
+                "label": "Pattern select (auto/sound: every 2 values = one dynamic picture)",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_zoom",
+            "name": "P2 Zoom",
+            "group": "beam",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static size",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic zoom in",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic zoom out",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 255,
+                "label": "Dynamic flip zoom (faster with higher value)",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_rotation",
+            "name": "P2 Rotation",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static rotation angle",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 192,
+                "label": "Dynamic rotation 1",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 193,
+                "max": 255,
+                "label": "Dynamic rotation 2",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_position_x",
+            "name": "P2 Position X",
+            "group": "pan",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static position",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic push-up wave",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic push-down wave",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Dynamic left shift",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Dynamic right shift",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_position_y",
+            "name": "P2 Position Y",
+            "group": "tilt",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static position",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic right-push wave",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic left-push wave",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 224,
+                "label": "Dynamic move up",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 225,
+                "max": 255,
+                "label": "Dynamic move down",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_flip_x",
+            "name": "P2 Flip X",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static flip",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic push-up distortion",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic push-down distortion",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Dynamic flip",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Dynamic flip zooming",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_flip_y",
+            "name": "P2 Flip Y",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 127,
+                "label": "Static flip",
+                "color": null,
+                "tags": [
+                  "static"
+                ]
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Dynamic right-push distortion",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Dynamic left-push distortion",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Dynamic flip",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Dynamic flip zooming",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_colour_mode",
+            "name": "P2 Colour Mode",
+            "group": "color",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 0,
+                "label": "Single colour (uses Colour channel)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 1,
+                "max": 255,
+                "label": "Change colour every N points",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_colour",
+            "name": "P2 Colour",
+            "group": "color",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 7,
+                "label": "Original colours",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 8,
+                "max": 15,
+                "label": "White",
+                "color": "#ffffff",
+                "tags": []
+              },
+              {
+                "min": 16,
+                "max": 23,
+                "label": "Red",
+                "color": "#ff0000",
+                "tags": []
+              },
+              {
+                "min": 24,
+                "max": 31,
+                "label": "Yellow",
+                "color": "#ffff00",
+                "tags": []
+              },
+              {
+                "min": 32,
+                "max": 39,
+                "label": "Green",
+                "color": "#00ff00",
+                "tags": []
+              },
+              {
+                "min": 40,
+                "max": 47,
+                "label": "Indigo / Cyan",
+                "color": "#00ffff",
+                "tags": []
+              },
+              {
+                "min": 48,
+                "max": 55,
+                "label": "Blue",
+                "color": "#0000ff",
+                "tags": []
+              },
+              {
+                "min": 56,
+                "max": 63,
+                "label": "Purple",
+                "color": "#ff00ff",
+                "tags": []
+              },
+              {
+                "min": 64,
+                "max": 95,
+                "label": "Full picture R/G/B change",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 96,
+                "max": 127,
+                "label": "Full picture Y/C/P change",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Full picture colourful change",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Colourful colour change",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Forward colour chase",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Reverse colour chase",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_node_highlight",
+            "name": "P2 Node Highlight",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 63,
+                "label": "Nodes getting brighter",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 64,
+                "max": 127,
+                "label": "Broken lines",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 128,
+                "max": 160,
+                "label": "Scanning line / array P1 along P2",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 161,
+                "max": 255,
+                "label": "Array, colour from P2 Colour channels",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_node_expansion",
+            "name": "P2 Node Expansion",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 255,
+                "label": "Expand points (Drawing 0-127) / delay after full expansion (Drawing 128-255)",
+                "color": null,
+                "tags": []
+              }
+            ],
+            "values": []
+          },
+          {
+            "key": "p2_drawing",
+            "name": "P2 Drawing",
+            "group": "effect",
+            "default": 0,
+            "capabilities": [
+              {
+                "min": 0,
+                "max": 63,
+                "label": "Forward manual drawing (amount = Node Expansion)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 64,
+                "max": 127,
+                "label": "Reverse manual drawing (amount = Node Expansion)",
+                "color": null,
+                "tags": []
+              },
+              {
+                "min": 128,
+                "max": 159,
+                "label": "Auto drawing effect A",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 160,
+                "max": 191,
+                "label": "Auto drawing effect B",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 192,
+                "max": 223,
+                "label": "Auto drawing effect C",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              },
+              {
+                "min": 224,
+                "max": 255,
+                "label": "Auto drawing effect D",
+                "color": null,
+                "tags": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "values": []
+          }
+        ],
+        "modes": [
+          {
+            "name": "Professional DMX 32CH",
+            "channels": [
+              "mode",
+              "p1_out_of_bounds_program_group",
+              "p1_gallery",
+              "p1_pattern",
+              "p1_zoom",
+              "p1_rotation",
+              "p1_position_x",
+              "p1_position_y",
+              "p1_size_x",
+              "p1_size_y",
+              "p1_colour_mode",
+              "p1_colour",
+              "p1_node_highlight",
+              "p1_node_expansion",
+              "p1_drawing",
+              "p1_distortion",
+              "p2_distortion",
+              "p2_on_off",
+              "p2_out_of_bounds_size",
+              "p2_library_unused",
+              "p2_pattern",
+              "p2_zoom",
+              "p2_rotation",
+              "p2_position_x",
+              "p2_position_y",
+              "p2_flip_x",
+              "p2_flip_y",
+              "p2_colour_mode",
+              "p2_colour",
+              "p2_node_highlight",
+              "p2_node_expansion",
+              "p2_drawing"
+            ],
+            "heads": [
+              {
+                "name": "P1",
+                "channels": [
+                  "mode",
+                  "p1_out_of_bounds_program_group",
+                  "p1_gallery",
+                  "p1_pattern",
+                  "p1_zoom",
+                  "p1_rotation",
+                  "p1_position_x",
+                  "p1_position_y",
+                  "p1_size_x",
+                  "p1_size_y",
+                  "p1_colour_mode",
+                  "p1_colour",
+                  "p1_node_highlight",
+                  "p1_node_expansion",
+                  "p1_drawing",
+                  "p1_distortion"
+                ]
+              },
+              {
+                "name": "P2",
+                "channels": [
+                  "p2_distortion",
+                  "p2_on_off",
+                  "p2_out_of_bounds_size",
+                  "p2_library_unused",
+                  "p2_pattern",
+                  "p2_zoom",
+                  "p2_rotation",
+                  "p2_position_x",
+                  "p2_position_y",
+                  "p2_flip_x",
+                  "p2_flip_y",
+                  "p2_colour_mode",
+                  "p2_colour",
+                  "p2_node_highlight",
+                  "p2_node_expansion",
+                  "p2_drawing"
+                ]
+              }
+            ]
+          }
+        ],
+        "notes": "Imported from QLC+ (Laser)",
+        "beam_deg": 0.0,
+        "looks": [],
+        "look_sets": []
+      }
+    ],
+    "fixtures": [
+      {
+        "id": "par1",
+        "name": "Par 1 (top left, left wall)",
+        "profile_id": "betopper-lpc018",
+        "mode": "7 Channel",
+        "output_id": "node",
+        "address": 1,
+        "room_id": "room",
+        "x": 0.3,
+        "y": 0.9,
+        "z": 0.1,
+        "rotation": 180.0,
+        "tilt": 82.0,
+        "beam_deg": null,
+        "enabled": true,
+        "zigbee_device": null,
+        "limits": {}
+      },
+      {
+        "id": "par2",
+        "name": "Par 2 (top left, top wall)",
+        "profile_id": "betopper-lpc018",
+        "mode": "7 Channel",
+        "output_id": "node",
+        "address": 8,
+        "room_id": "room",
+        "x": 0.9,
+        "y": 0.3,
+        "z": 0.1,
+        "rotation": 270.0,
+        "tilt": 82.0,
+        "beam_deg": null,
+        "enabled": true,
+        "zigbee_device": null,
+        "limits": {}
+      },
+      {
+        "id": "par3",
+        "name": "Par 3 (top right, top wall)",
+        "profile_id": "betopper-lpc018",
+        "mode": "7 Channel",
+        "output_id": "node",
+        "address": 15,
+        "room_id": "room",
+        "x": 3.67,
+        "y": 0.3,
+        "z": 0.1,
+        "rotation": 270.0,
+        "tilt": 82.0,
+        "beam_deg": null,
+        "enabled": true,
+        "zigbee_device": null,
+        "limits": {}
+      },
+      {
+        "id": "par4",
+        "name": "Par 4 (top right, right wall)",
+        "profile_id": "betopper-lpc018",
+        "mode": "7 Channel",
+        "output_id": "node",
+        "address": 22,
+        "room_id": "room",
+        "x": 4.27,
+        "y": 0.9,
+        "z": 0.1,
+        "rotation": 0.0,
+        "tilt": 82.0,
+        "beam_deg": null,
+        "enabled": true,
+        "zigbee_device": null,
+        "limits": {}
+      },
+      {
+        "id": "par5",
+        "name": "Par 5 (bottom right, right wall)",
+        "profile_id": "betopper-lpc018",
+        "mode": "7 Channel",
+        "output_id": "node",
+        "address": 29,
+        "room_id": "room",
+        "x": 4.27,
+        "y": 3.67,
+        "z": 0.1,
+        "rotation": 0.0,
+        "tilt": 82.0,
+        "beam_deg": null,
+        "enabled": true,
+        "zigbee_device": null,
+        "limits": {}
+      },
+      {
+        "id": "par6",
+        "name": "Par 6 (bottom right, bottom wall)",
+        "profile_id": "betopper-lpc018",
+        "mode": "7 Channel",
+        "output_id": "node",
+        "address": 36,
+        "room_id": "room",
+        "x": 3.67,
+        "y": 4.27,
+        "z": 0.1,
+        "rotation": 90.0,
+        "tilt": 82.0,
+        "beam_deg": null,
+        "enabled": true,
+        "zigbee_device": null,
+        "limits": {}
+      },
+      {
+        "id": "par7",
+        "name": "Par 7 (bottom left, bottom wall)",
+        "profile_id": "betopper-lpc018",
+        "mode": "7 Channel",
+        "output_id": "node",
+        "address": 43,
+        "room_id": "room",
+        "x": 0.9,
+        "y": 4.27,
+        "z": 0.1,
+        "rotation": 90.0,
+        "tilt": 82.0,
+        "beam_deg": null,
+        "enabled": true,
+        "zigbee_device": null,
+        "limits": {}
+      },
+      {
+        "id": "par8",
+        "name": "Par 8 (bottom left, left wall)",
+        "profile_id": "betopper-lpc018",
+        "mode": "7 Channel",
+        "output_id": "node",
+        "address": 50,
+        "room_id": "room",
+        "x": 0.3,
+        "y": 3.67,
+        "z": 0.1,
+        "rotation": 180.0,
+        "tilt": 82.0,
+        "beam_deg": null,
+        "enabled": true,
+        "zigbee_device": null,
+        "limits": {}
+      }
+    ],
+    "rooms": [
+      {
+        "id": "room",
+        "name": "15 × 15 ft room",
+        "walls": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            4.57,
+            0.0
+          ],
+          [
+            4.57,
+            4.57
+          ],
+          [
+            0.0,
+            4.57
+          ]
+        ],
+        "ceiling_m": 2.44,
+        "focus": [
+          {
+            "id": "middle",
+            "name": "Middle",
+            "x": 2.285,
+            "y": 2.285,
+            "z": 1.0,
+            "radius": 3.3,
+            "color": "#ffd27a"
+          }
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "id": "node",
+        "name": "CR011R node",
+        "ip": "192.168.1.237",
+        "net": 0,
+        "subnet": 0,
+        "universe": 0,
+        "enabled": true
+      }
+    ],
+    "routes": [
+      {
+        "id": "club-r1",
+        "name": "Wave",
+        "group": "Warm-up",
+        "enabled": false,
+        "source": "beat",
+        "fixtures": [],
+        "groups": [
+          "all"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "middle",
+        "falloff": false,
+        "action": {
+          "type": "wave",
+          "palette": "pal-lagoon",
+          "axis": "angle",
+          "beats": 16.0,
+          "width": 0.5,
+          "base": 6
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p1",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "club-r2",
+        "name": "Sparkle · half B",
+        "group": "Warm-up",
+        "enabled": false,
+        "source": "hat",
+        "fixtures": [],
+        "groups": [
+          "diag-b"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "twinkle",
+          "palette": "pal-emerald-gold",
+          "amount": 0.3,
+          "decay_ms": 900,
+          "base": 15
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p1",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "club-r3",
+        "name": "Colour changes",
+        "group": "Build",
+        "enabled": false,
+        "source": "bar",
+        "fixtures": [],
+        "groups": [
+          "all"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "middle",
+        "falloff": false,
+        "action": {
+          "type": "palette",
+          "palette": "pal-emerald-gold",
+          "mode": "around",
+          "fade_ms": 400,
+          "brightness": 0
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p2",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "club-r4",
+        "name": "Brightness follows",
+        "group": "Build",
+        "enabled": false,
+        "source": "energy",
+        "fixtures": [],
+        "groups": [
+          "all"
+        ],
+        "rooms": [],
+        "channel": "@intensity",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "modulate",
+          "min": 40,
+          "max": 255,
+          "smoothing": 0.75
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p2",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "club-r5",
+        "name": "Colour hits",
+        "group": "Drop",
+        "enabled": true,
+        "source": "kick",
+        "fixtures": [],
+        "groups": [
+          "all"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "middle",
+        "falloff": false,
+        "action": {
+          "type": "palette",
+          "palette": "pal-emerald-gold",
+          "mode": "around",
+          "fade_ms": 80,
+          "brightness": 255
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p3",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "club-r6",
+        "name": "Strobe · half A",
+        "group": "Drop",
+        "enabled": true,
+        "source": "snare",
+        "fixtures": [],
+        "groups": [
+          "diag-a"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "strobe",
+          "rate": "4",
+          "hz": 12.0,
+          "duty": 0.3,
+          "burst_ms": 200,
+          "threshold": 0.6
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p3",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "club-r8",
+        "name": "Slow colour drift",
+        "group": "Breakdown",
+        "enabled": false,
+        "source": "bar",
+        "fixtures": [],
+        "groups": [
+          "all"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "middle",
+        "falloff": false,
+        "action": {
+          "type": "palette",
+          "palette": "pal-lagoon",
+          "mode": "around",
+          "fade_ms": 2000,
+          "brightness": 0
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p4",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "club-r7",
+        "name": "Brightness follows",
+        "group": "Breakdown",
+        "enabled": false,
+        "source": "vocals.level",
+        "fixtures": [],
+        "groups": [
+          "all"
+        ],
+        "rooms": [],
+        "channel": "@intensity",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "modulate",
+          "min": 10,
+          "max": 200,
+          "smoothing": 0.75
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "club-p4",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "chase",
+        "name": "One corner at a time",
+        "group": "Corner chase",
+        "enabled": false,
+        "source": "beat",
+        "fixtures": [],
+        "groups": [
+          "all"
+        ],
+        "rooms": [],
+        "channel": "",
+        "focus": "middle",
+        "falloff": false,
+        "action": {
+          "type": "wave",
+          "palette": "pal-emerald-gold",
+          "axis": "angle",
+          "beats": 4.0,
+          "width": 0.45,
+          "base": 0
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "corner-chase",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "mic-kick",
+        "name": "Par 1: kick",
+        "group": "Mic check",
+        "enabled": false,
+        "source": "kick",
+        "fixtures": [
+          "par1"
+        ],
+        "groups": [],
+        "rooms": [],
+        "channel": "dimmer",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "flash",
+          "on": 255,
+          "off": 0,
+          "decay_ms": 250
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "mic-check",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "mic-snare",
+        "name": "Par 2: snare or clap",
+        "group": "Mic check",
+        "enabled": false,
+        "source": "snare",
+        "fixtures": [
+          "par2"
+        ],
+        "groups": [],
+        "rooms": [],
+        "channel": "dimmer",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "flash",
+          "on": 255,
+          "off": 0,
+          "decay_ms": 250
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "mic-check",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "mic-voice",
+        "name": "Par 3: voice level",
+        "group": "Mic check",
+        "enabled": false,
+        "source": "vocals.level",
+        "fixtures": [
+          "par3"
+        ],
+        "groups": [],
+        "rooms": [],
+        "channel": "dimmer",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "modulate",
+          "min": 0,
+          "max": 255,
+          "smoothing": 0.4
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "mic-check",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "mic-hat",
+        "name": "Par 4: hi-hat",
+        "group": "Mic check",
+        "enabled": false,
+        "source": "hat",
+        "fixtures": [
+          "par4"
+        ],
+        "groups": [],
+        "rooms": [],
+        "channel": "dimmer",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "flash",
+          "on": 255,
+          "off": 0,
+          "decay_ms": 150
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "mic-check",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "mic-par5",
+        "name": "Par 5: bass level",
+        "group": "Mic check",
+        "enabled": false,
+        "source": "bass.level",
+        "fixtures": [
+          "par5"
+        ],
+        "groups": [],
+        "rooms": [],
+        "channel": "dimmer",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "modulate",
+          "min": 0,
+          "max": 255,
+          "smoothing": 0.4
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "mic-check",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "mic-par6",
+        "name": "Par 6: overall energy",
+        "group": "Mic check",
+        "enabled": false,
+        "source": "energy",
+        "fixtures": [
+          "par6"
+        ],
+        "groups": [],
+        "rooms": [],
+        "channel": "dimmer",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "modulate",
+          "min": 0,
+          "max": 255,
+          "smoothing": 0.4
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "mic-check",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "mic-par7",
+        "name": "Par 7: every beat",
+        "group": "Mic check",
+        "enabled": false,
+        "source": "beat",
+        "fixtures": [
+          "par7"
+        ],
+        "groups": [],
+        "rooms": [],
+        "channel": "dimmer",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "flash",
+          "on": 255,
+          "off": 0,
+          "decay_ms": 250
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "mic-check",
+        "motions": {},
+        "switches": []
+      },
+      {
+        "id": "mic-par8",
+        "name": "Par 8: overall level",
+        "group": "Mic check",
+        "enabled": false,
+        "source": "level",
+        "fixtures": [
+          "par8"
+        ],
+        "groups": [],
+        "rooms": [],
+        "channel": "dimmer",
+        "focus": "",
+        "falloff": false,
+        "action": {
+          "type": "modulate",
+          "min": 0,
+          "max": 255,
+          "smoothing": 0.4
+        },
+        "cooldown_ms": 0,
+        "every": 1,
+        "probability": 1.0,
+        "predict": false,
+        "lead_ms": 0,
+        "sections": [],
+        "scene": "mic-check",
+        "motions": {},
+        "switches": []
+      }
+    ],
+    "audio": {
+      "device": null,
+      "gain_db": -4.5,
+      "sensitivity": 0.5,
+      "bands": [
+        {
+          "id": "kick",
+          "name": "Kick",
+          "enabled": true,
+          "ranges": [
+            {
+              "lo_hz": 46.0,
+              "hi_hz": 198.0,
+              "weight": 1.0
+            }
+          ],
+          "detect": "kick",
+          "level_threshold": 0.6,
+          "gain_db": 0.0,
+          "sensitivity": 0.5,
+          "min_gap_ms": 140,
+          "release": 0.85,
+          "color": "#ff5c6c"
+        },
+        {
+          "id": "bass",
+          "name": "Bass",
+          "enabled": true,
+          "ranges": [
+            {
+              "lo_hz": 31.0,
+              "hi_hz": 61.0,
+              "weight": 1.0
+            }
+          ],
+          "detect": "level",
+          "level_threshold": 0.96,
+          "gain_db": 0.0,
+          "sensitivity": 0.35,
+          "min_gap_ms": 220,
+          "release": 0.92,
+          "color": "#ff9a4d"
+        },
+        {
+          "id": "snare",
+          "name": "Snare",
+          "enabled": true,
+          "ranges": [
+            {
+              "lo_hz": 162.0,
+              "hi_hz": 250.0,
+              "weight": 1.0
+            },
+            {
+              "lo_hz": 1800.0,
+              "hi_hz": 5000.0,
+              "weight": 1.0
+            }
+          ],
+          "detect": "transient",
+          "level_threshold": 0.6,
+          "gain_db": 0.0,
+          "sensitivity": 0.0,
+          "min_gap_ms": 140,
+          "release": 0.85,
+          "color": "#f2b54a"
+        },
+        {
+          "id": "vocals",
+          "name": "Vocals",
+          "enabled": true,
+          "ranges": [
+            {
+              "lo_hz": 300.0,
+              "hi_hz": 3000.0,
+              "weight": 1.0
+            }
+          ],
+          "detect": "level",
+          "level_threshold": 0.6,
+          "gain_db": 0.0,
+          "sensitivity": 0.3,
+          "min_gap_ms": 250,
+          "release": 0.93,
+          "color": "#45d39a"
+        },
+        {
+          "id": "hat",
+          "name": "Hi-hat",
+          "enabled": true,
+          "ranges": [
+            {
+              "lo_hz": 6000.0,
+              "hi_hz": 16000.0,
+              "weight": 1.0
+            }
+          ],
+          "detect": "transient",
+          "level_threshold": 0.6,
+          "gain_db": 0.0,
+          "sensitivity": 0.5,
+          "min_gap_ms": 70,
+          "release": 0.8,
+          "color": "#4fb3ff"
+        }
+      ]
+    },
+    "zigbee": {
+      "enabled": false,
+      "mode": "usb",
+      "serial_port": "",
+      "adapter": "ember",
+      "channel": 25,
+      "names": {},
+      "host": "localhost",
+      "port": 1883,
+      "username": "",
+      "password": "",
+      "base_topic": "zigbee2mqtt",
+      "max_rate_hz": 10.0,
+      "transition_s": 0.0
+    },
+    "groups": [
+      {
+        "id": "all",
+        "name": "All pars",
+        "color": "#ff5c6c",
+        "fixtures": [
+          "par1",
+          "par2",
+          "par3",
+          "par4",
+          "par5",
+          "par6",
+          "par7",
+          "par8"
+        ]
+      },
+      {
+        "id": "diag-a",
+        "name": "Corners top left + bottom right",
+        "color": "#ffb84d",
+        "fixtures": [
+          "par1",
+          "par2",
+          "par5",
+          "par6"
+        ]
+      },
+      {
+        "id": "diag-b",
+        "name": "Corners top right + bottom left",
+        "color": "#4fd1ff",
+        "fixtures": [
+          "par3",
+          "par4",
+          "par7",
+          "par8"
+        ]
+      }
+    ],
+    "presets": [
+      {
+        "id": "line-check",
+        "name": "Line check",
+        "color": "#ffffff",
+        "values": [],
+        "routes": {
+          "chase": false,
+          "club-r1": false,
+          "club-r2": false,
+          "club-r3": false,
+          "club-r4": false,
+          "club-r5": false,
+          "club-r6": false,
+          "club-r7": false,
+          "club-r8": false,
+          "mic-hat": false,
+          "mic-kick": false,
+          "mic-par5": false,
+          "mic-par6": false,
+          "mic-par7": false,
+          "mic-par8": false,
+          "mic-snare": false,
+          "mic-voice": false
+        },
+        "exclusive": false,
+        "sections": [],
+        "looks": [],
+        "base": [
+          {
+            "fixture": "par1",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par1",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par1",
+            "channel": "green",
+            "value": 0
+          },
+          {
+            "fixture": "par1",
+            "channel": "blue",
+            "value": 0
+          },
+          {
+            "fixture": "par1",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par2",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par2",
+            "channel": "red",
+            "value": 0
+          },
+          {
+            "fixture": "par2",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par2",
+            "channel": "blue",
+            "value": 0
+          },
+          {
+            "fixture": "par2",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par3",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par3",
+            "channel": "red",
+            "value": 0
+          },
+          {
+            "fixture": "par3",
+            "channel": "green",
+            "value": 0
+          },
+          {
+            "fixture": "par3",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par3",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par4",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par4",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par4",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par4",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par4",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par5",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par5",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par5",
+            "channel": "green",
+            "value": 0
+          },
+          {
+            "fixture": "par5",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par5",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par6",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par6",
+            "channel": "red",
+            "value": 0
+          },
+          {
+            "fixture": "par6",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par6",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par6",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par7",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par7",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par7",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par7",
+            "channel": "blue",
+            "value": 0
+          },
+          {
+            "fixture": "par7",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par8",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par8",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par8",
+            "channel": "green",
+            "value": 80
+          },
+          {
+            "fixture": "par8",
+            "channel": "blue",
+            "value": 0
+          },
+          {
+            "fixture": "par8",
+            "channel": "strobe",
+            "value": 0
+          }
+        ]
+      },
+      {
+        "id": "strobe-check",
+        "name": "Strobe check",
+        "color": "#c0c0c0",
+        "values": [],
+        "routes": {
+          "chase": false,
+          "club-r1": false,
+          "club-r2": false,
+          "club-r3": false,
+          "club-r4": false,
+          "club-r5": false,
+          "club-r6": false,
+          "club-r7": false,
+          "club-r8": false,
+          "mic-hat": false,
+          "mic-kick": false,
+          "mic-par5": false,
+          "mic-par6": false,
+          "mic-par7": false,
+          "mic-par8": false,
+          "mic-snare": false,
+          "mic-voice": false
+        },
+        "exclusive": false,
+        "sections": [],
+        "looks": [],
+        "base": [
+          {
+            "fixture": "par1",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par1",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par1",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par1",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par1",
+            "channel": "strobe",
+            "value": 60
+          },
+          {
+            "fixture": "par2",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par2",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par2",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par2",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par2",
+            "channel": "strobe",
+            "value": 60
+          },
+          {
+            "fixture": "par3",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par3",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par3",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par3",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par3",
+            "channel": "strobe",
+            "value": 60
+          },
+          {
+            "fixture": "par4",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par4",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par4",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par4",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par4",
+            "channel": "strobe",
+            "value": 60
+          },
+          {
+            "fixture": "par5",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par5",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par5",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par5",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par5",
+            "channel": "strobe",
+            "value": 60
+          },
+          {
+            "fixture": "par6",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par6",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par6",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par6",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par6",
+            "channel": "strobe",
+            "value": 60
+          },
+          {
+            "fixture": "par7",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par7",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par7",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par7",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par7",
+            "channel": "strobe",
+            "value": 60
+          },
+          {
+            "fixture": "par8",
+            "channel": "dimmer",
+            "value": 200
+          },
+          {
+            "fixture": "par8",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par8",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par8",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par8",
+            "channel": "strobe",
+            "value": 60
+          }
+        ]
+      },
+      {
+        "id": "mic-check",
+        "name": "Mic check",
+        "color": "#45d39a",
+        "values": [],
+        "routes": {
+          "chase": false,
+          "club-r1": false,
+          "club-r2": false,
+          "club-r3": false,
+          "club-r4": false,
+          "club-r5": false,
+          "club-r6": false,
+          "club-r7": false,
+          "club-r8": false,
+          "mic-hat": true,
+          "mic-kick": true,
+          "mic-par5": true,
+          "mic-par6": true,
+          "mic-par7": true,
+          "mic-par8": true,
+          "mic-snare": true,
+          "mic-voice": true
+        },
+        "exclusive": false,
+        "sections": [],
+        "looks": [],
+        "base": [
+          {
+            "fixture": "par1",
+            "channel": "dimmer",
+            "value": 0
+          },
+          {
+            "fixture": "par1",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par1",
+            "channel": "green",
+            "value": 0
+          },
+          {
+            "fixture": "par1",
+            "channel": "blue",
+            "value": 0
+          },
+          {
+            "fixture": "par1",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par2",
+            "channel": "dimmer",
+            "value": 0
+          },
+          {
+            "fixture": "par2",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par2",
+            "channel": "green",
+            "value": 160
+          },
+          {
+            "fixture": "par2",
+            "channel": "blue",
+            "value": 0
+          },
+          {
+            "fixture": "par2",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par3",
+            "channel": "dimmer",
+            "value": 0
+          },
+          {
+            "fixture": "par3",
+            "channel": "red",
+            "value": 0
+          },
+          {
+            "fixture": "par3",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par3",
+            "channel": "blue",
+            "value": 0
+          },
+          {
+            "fixture": "par3",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par4",
+            "channel": "dimmer",
+            "value": 0
+          },
+          {
+            "fixture": "par4",
+            "channel": "red",
+            "value": 0
+          },
+          {
+            "fixture": "par4",
+            "channel": "green",
+            "value": 0
+          },
+          {
+            "fixture": "par4",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par4",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par5",
+            "channel": "dimmer",
+            "value": 0
+          },
+          {
+            "fixture": "par5",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par5",
+            "channel": "green",
+            "value": 0
+          },
+          {
+            "fixture": "par5",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par5",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par6",
+            "channel": "dimmer",
+            "value": 0
+          },
+          {
+            "fixture": "par6",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par6",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par6",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par6",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par7",
+            "channel": "dimmer",
+            "value": 0
+          },
+          {
+            "fixture": "par7",
+            "channel": "red",
+            "value": 0
+          },
+          {
+            "fixture": "par7",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par7",
+            "channel": "blue",
+            "value": 255
+          },
+          {
+            "fixture": "par7",
+            "channel": "strobe",
+            "value": 0
+          },
+          {
+            "fixture": "par8",
+            "channel": "dimmer",
+            "value": 0
+          },
+          {
+            "fixture": "par8",
+            "channel": "red",
+            "value": 255
+          },
+          {
+            "fixture": "par8",
+            "channel": "green",
+            "value": 255
+          },
+          {
+            "fixture": "par8",
+            "channel": "blue",
+            "value": 0
+          },
+          {
+            "fixture": "par8",
+            "channel": "strobe",
+            "value": 0
+          }
+        ]
+      },
+      {
+        "id": "club-p1",
+        "name": "Warm-up",
+        "color": "#ff9000",
+        "values": [],
+        "routes": {
+          "chase": false,
+          "club-r1": true,
+          "club-r2": true,
+          "club-r3": false,
+          "club-r4": false,
+          "club-r5": false,
+          "club-r6": false,
+          "club-r7": false,
+          "club-r8": false,
+          "mic-hat": false,
+          "mic-kick": false,
+          "mic-par5": false,
+          "mic-par6": false,
+          "mic-par7": false,
+          "mic-par8": false,
+          "mic-snare": false,
+          "mic-voice": false
+        },
+        "exclusive": false,
+        "sections": [
+          "breakdown",
+          "groove"
+        ],
+        "looks": [],
+        "base": []
+      },
+      {
+        "id": "club-p2",
+        "name": "Build",
+        "color": "#00c850",
+        "values": [],
+        "routes": {
+          "chase": false,
+          "club-r1": false,
+          "club-r2": false,
+          "club-r3": true,
+          "club-r4": true,
+          "club-r5": false,
+          "club-r6": false,
+          "club-r7": false,
+          "club-r8": false,
+          "mic-hat": false,
+          "mic-kick": false,
+          "mic-par5": false,
+          "mic-par6": false,
+          "mic-par7": false,
+          "mic-par8": false,
+          "mic-snare": false,
+          "mic-voice": false
+        },
+        "exclusive": false,
+        "sections": [
+          "build"
+        ],
+        "looks": [],
+        "base": []
+      },
+      {
+        "id": "club-p3",
+        "name": "Drop",
+        "color": "#0050ff",
+        "values": [],
+        "routes": {
+          "chase": false,
+          "club-r1": false,
+          "club-r2": false,
+          "club-r3": false,
+          "club-r4": false,
+          "club-r5": true,
+          "club-r6": true,
+          "club-r7": false,
+          "club-r8": false,
+          "mic-hat": false,
+          "mic-kick": false,
+          "mic-par5": false,
+          "mic-par6": false,
+          "mic-par7": false,
+          "mic-par8": false,
+          "mic-snare": false,
+          "mic-voice": false
+        },
+        "exclusive": false,
+        "sections": [
+          "drop"
+        ],
+        "looks": [],
+        "base": []
+      },
+      {
+        "id": "club-p4",
+        "name": "Breakdown",
+        "color": "#00b4a0",
+        "values": [],
+        "routes": {
+          "chase": false,
+          "club-r1": false,
+          "club-r2": false,
+          "club-r3": false,
+          "club-r4": false,
+          "club-r5": false,
+          "club-r6": false,
+          "club-r7": true,
+          "club-r8": true,
+          "mic-hat": false,
+          "mic-kick": false,
+          "mic-par5": false,
+          "mic-par6": false,
+          "mic-par7": false,
+          "mic-par8": false,
+          "mic-snare": false,
+          "mic-voice": false
+        },
+        "exclusive": false,
+        "sections": [
+          "breakdown"
+        ],
+        "looks": [],
+        "base": []
+      },
+      {
+        "id": "corner-chase",
+        "name": "Corner chase",
+        "color": "#00ffa0",
+        "values": [],
+        "routes": {
+          "chase": true,
+          "club-r1": false,
+          "club-r2": false,
+          "club-r3": false,
+          "club-r4": false,
+          "club-r5": false,
+          "club-r6": false,
+          "club-r7": false,
+          "club-r8": false,
+          "mic-hat": false,
+          "mic-kick": false,
+          "mic-par5": false,
+          "mic-par6": false,
+          "mic-par7": false,
+          "mic-par8": false,
+          "mic-snare": false,
+          "mic-voice": false
+        },
+        "exclusive": false,
+        "sections": [],
+        "looks": [],
+        "base": []
+      }
+    ],
+    "palettes": [
+      {
+        "id": "pal-club",
+        "name": "Club",
+        "colors": [
+          "#ff0040",
+          "#7c00ff",
+          "#0040ff",
+          "#00e0ff"
+        ]
+      },
+      {
+        "id": "pal-sunset",
+        "name": "Sunset",
+        "colors": [
+          "#ff2a00",
+          "#ff7a00",
+          "#ffc000",
+          "#ff0060"
+        ]
+      },
+      {
+        "id": "pal-ice",
+        "name": "Ice",
+        "colors": [
+          "#ffffff",
+          "#80d8ff",
+          "#0080ff",
+          "#4040ff"
+        ]
+      },
+      {
+        "id": "pal-rainbow",
+        "name": "Rainbow",
+        "colors": [
+          "#ff0000",
+          "#ff8000",
+          "#ffff00",
+          "#00ff00",
+          "#00ffff",
+          "#0000ff",
+          "#ff00ff"
+        ]
+      },
+      {
+        "id": "pal-forest",
+        "name": "Forest",
+        "colors": [
+          "#00ff40",
+          "#80ff00",
+          "#00c080",
+          "#ffe000"
+        ]
+      },
+      {
+        "id": "pal-white",
+        "name": "White",
+        "colors": [
+          "#ffffff"
+        ]
+      },
+      {
+        "id": "pal-lagoon",
+        "name": "Lagoon (soft green, blue, gold)",
+        "colors": [
+          "#00c850",
+          "#0050ff",
+          "#ff9000",
+          "#00b4a0"
+        ]
+      },
+      {
+        "id": "pal-emerald-gold",
+        "name": "Emerald & gold",
+        "colors": [
+          "#00ff40",
+          "#ff9800",
+          "#0040ff",
+          "#00ffa0"
+        ]
+      }
+    ],
+    "controls": [
+      {
+        "id": "key-1",
+        "name": "Line check",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "1",
+          "mode": "on"
+        },
+        "action": {
+          "type": "preset",
+          "preset": "line-check"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-2",
+        "name": "Strobe check",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "2",
+          "mode": "on"
+        },
+        "action": {
+          "type": "preset",
+          "preset": "strobe-check"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-3",
+        "name": "Mic check",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "3",
+          "mode": "on"
+        },
+        "action": {
+          "type": "preset",
+          "preset": "mic-check"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-4",
+        "name": "Warm-up",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "4",
+          "mode": "on"
+        },
+        "action": {
+          "type": "preset",
+          "preset": "club-p1"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-5",
+        "name": "Build",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "5",
+          "mode": "on"
+        },
+        "action": {
+          "type": "preset",
+          "preset": "club-p2"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-6",
+        "name": "Drop",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "6",
+          "mode": "on"
+        },
+        "action": {
+          "type": "preset",
+          "preset": "club-p3"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-7",
+        "name": "Breakdown",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "7",
+          "mode": "on"
+        },
+        "action": {
+          "type": "preset",
+          "preset": "club-p4"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-8",
+        "name": "Corner chase",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "8",
+          "mode": "on"
+        },
+        "action": {
+          "type": "preset",
+          "preset": "corner-chase"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-q",
+        "name": "Hold top left corner at full",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "q",
+          "mode": "momentary"
+        },
+        "action": {
+          "type": "channel_value",
+          "target": {
+            "rooms": [],
+            "groups": [],
+            "fixtures": [
+              "par1",
+              "par2"
+            ]
+          },
+          "channel": "dimmer",
+          "min": 0,
+          "max": 255
+        },
+        "color": ""
+      },
+      {
+        "id": "key-w",
+        "name": "Hold top right corner at full",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "w",
+          "mode": "momentary"
+        },
+        "action": {
+          "type": "channel_value",
+          "target": {
+            "rooms": [],
+            "groups": [],
+            "fixtures": [
+              "par3",
+              "par4"
+            ]
+          },
+          "channel": "dimmer",
+          "min": 0,
+          "max": 255
+        },
+        "color": ""
+      },
+      {
+        "id": "key-x",
+        "name": "Hold bottom right corner at full",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "x",
+          "mode": "momentary"
+        },
+        "action": {
+          "type": "channel_value",
+          "target": {
+            "rooms": [],
+            "groups": [],
+            "fixtures": [
+              "par5",
+              "par6"
+            ]
+          },
+          "channel": "dimmer",
+          "min": 0,
+          "max": 255
+        },
+        "color": ""
+      },
+      {
+        "id": "key-z",
+        "name": "Hold bottom left corner at full",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "z",
+          "mode": "momentary"
+        },
+        "action": {
+          "type": "channel_value",
+          "target": {
+            "rooms": [],
+            "groups": [],
+            "fixtures": [
+              "par7",
+              "par8"
+            ]
+          },
+          "channel": "dimmer",
+          "min": 0,
+          "max": 255
+        },
+        "color": ""
+      },
+      {
+        "id": "key-a",
+        "name": "Autopilot",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "a",
+          "mode": "toggle"
+        },
+        "action": {
+          "type": "autopilot"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-b",
+        "name": "Blackout",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "b",
+          "mode": "toggle"
+        },
+        "action": {
+          "type": "blackout"
+        },
+        "color": ""
+      },
+      {
+        "id": "key-t",
+        "name": "Tap tempo",
+        "enabled": true,
+        "trigger": {
+          "source": "key",
+          "kind": "note",
+          "channel": 0,
+          "number": 0,
+          "key": "t",
+          "mode": "on"
+        },
+        "action": {
+          "type": "tempo",
+          "op": "tap"
+        },
+        "color": ""
+      }
+    ],
+    "midi": {
+      "enabled": false,
+      "inputs": [],
+      "feedback": true,
+      "feedback_style": ""
+    },
+    "active_room": "room",
+    "autopilot": {
+      "min_bars": 8,
+      "max_bars": 32,
+      "drop_bars": 2,
+      "pause_s": 30,
+      "phrase_bars": 8,
+      "before_drop": 0.4,
+      "energy": 2,
+      "rules": {}
+    },
+    "fades": {
+      "hand_ms": 500,
+      "auto_beats": 4
+    }
+  }
+}
